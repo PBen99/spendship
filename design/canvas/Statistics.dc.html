@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Statistics</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Statistics</h1>
+      <button type="button" aria-label="Choose sheet" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--surface-2); display: grid; place-items: center; cursor: pointer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg></button>
+    </div>
+    <div role="group" aria-label="Month" style="display: flex; justify-content: space-between">
+      <sc-for list="{{months}}" as="m" hint-placeholder-count="5">
+        <button type="button" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button>
+      </sc-for>
+    </div>
+    <div style="text-align: center"><div style="font-size: .78rem; color: var(--muted)">Personal Expenses · November</div><div style="font-size: 1.6rem; font-weight: 600">VND 3,150,000</div></div>
+    <div style="position: relative; width: 190px; height: 190px; margin: 4px auto 0">
+      <svg viewBox="0 0 42 42" width="190" height="190" role="img" aria-label="Category share: Food 42%, Home 23%, Transport 18%, Fun 11%, Other 6%">
+        <g transform="rotate(-90 21 21)" style="fill: none; stroke-width: 4.5; stroke-linecap: round">
+          <circle cx="21" cy="21" r="15.9" style="stroke: #0066ff; stroke-dasharray: 40.5 59.5; stroke-dashoffset: 0"></circle>
+          <circle cx="21" cy="21" r="15.9" style="stroke: #e77fb0; stroke-dasharray: 21.5 78.5; stroke-dashoffset: -42"></circle>
+          <circle cx="21" cy="21" r="15.9" style="stroke: #3cc3a2; stroke-dasharray: 16.5 83.5; stroke-dashoffset: -65"></circle>
+          <circle cx="21" cy="21" r="15.9" style="stroke: #f2a33a; stroke-dasharray: 9.5 90.5; stroke-dashoffset: -83"></circle>
+          <circle cx="21" cy="21" r="15.9" style="stroke: #9b7bf0; stroke-dasharray: 4.5 95.5; stroke-dashoffset: -94"></circle>
+        </g>
+      </svg>
+      <div style="position: absolute; inset: 0; display: grid; place-content: center; text-align: center"><b style="font-size: 1.8rem">42%</b><span style="font-size: .75rem; color: var(--muted)">Food</span></div>
+    </div>
+    <ul style="display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none">
+      <li><div style="display: flex; justify-content: space-between; font-size: .88rem"><span><span style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #0066ff"></span>Food</span><b>VND 1,323,000</b></div><div style="height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px"><span style="display: block; height: 100%; border-radius: 3px; width: 42%; background: #0066ff"></span></div></li>
+      <li><div style="display: flex; justify-content: space-between; font-size: .88rem"><span><span style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #e77fb0"></span>Home</span><b>VND 724,500</b></div><div style="height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px"><span style="display: block; height: 100%; border-radius: 3px; width: 23%; background: #e77fb0"></span></div></li>
+      <li><div style="display: flex; justify-content: space-between; font-size: .88rem"><span><span style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #3cc3a2"></span>Transport</span><b>VND 567,000</b></div><div style="height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px"><span style="display: block; height: 100%; border-radius: 3px; width: 18%; background: #3cc3a2"></span></div></li>
+      <li><div style="display: flex; justify-content: space-between; font-size: .88rem"><span><span style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #f2a33a"></span>Fun</span><b>VND 346,500</b></div><div style="height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px"><span style="display: block; height: 100%; border-radius: 3px; width: 11%; background: #f2a33a"></span></div></li>
+    </ul>
+    <p style="margin: 0; font-size: .78rem; color: var(--muted)">Ready expenses only. Preview of 1 pending change: VND 48,000, not yet included.</p>
+  </div>
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 18px; background: var(--surface); border-top: 1px solid var(--line)">
+    <a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>Home</a>
+    <a href="SheetList.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Sheets</a>
+    <a href="Statistics.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--primary-text); font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"></path><path d="M20.5 15A9 9 0 1 1 9 3.5"></path></svg>Statistics</a>
+    <a href="Settings.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Settings</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const picked = s.month ?? 'Nov';
+    const base = 'min-height: 36px; padding: 0 10px; border-radius: 999px; border: 0; display: inline-flex; align-items: center; font-size: .82rem; cursor: pointer;';
+    const on = base + ' background: #0066ff; color: #ffffff; font-weight: 600;';
+    const off = base + ' background: transparent; color: var(--muted);';
+    const months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov'].map((label) => ({
+      label,
+      pressed: label === picked ? 'true' : 'false',
+      style: label === picked ? on : off,
+      pick: () => this.setState({ month: label })
+    }));
+    return { months };
+  }
+}
+</script>
+</body>
+</html>

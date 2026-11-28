@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Itemized split, not balanced</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input,button{font:inherit;color:inherit}
+input:focus-visible{outline:none}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+.amt:focus-within{border-color:var(--primary-text) !important}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="AddSharedExpense.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Split expense</h1>
+      <span></span>
+    </div>
+    <div style="background: var(--surface); border-radius: 18px; padding: 16px; display: flex; justify-content: space-between; align-items: center">
+      <div><div style="font-size: .78rem; color: var(--muted)">Boat tour tickets · Paid by An</div><div style="font-weight: 700; font-size: 1.2rem">VND 100,000</div></div>
+      <span style="width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v7M12 10l-6 6v5M12 10l6 6v5"></path></svg></span>
+    </div>
+    <div role="group" aria-label="Split method" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--surface-2)">
+      <a href="Split.dc.html" style="min-height: 40px; border-radius: 10px; font-weight: 600; font-size: .85rem; color: var(--muted); text-decoration: none; display: grid; place-items: center">Equal</a>
+      <button type="button" aria-pressed="true" style="min-height: 40px; border: 0; border-radius: 10px; font-weight: 600; font-size: .85rem; background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12)">Itemized</button>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">Amount per person</h2><span style="font-size: .78rem; color: var(--muted)">VND</span></div>
+    <ul style="display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none">
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+        <li style="display: grid; grid-template-columns: 40px 1fr 130px; gap: 12px; align-items: center">
+          <span aria-hidden="true" style="{{p.avatarStyle}}">{{p.initials}}</span>
+          <label for="{{p.inputId}}" style="font-weight: 600; font-size: .92rem">{{p.name}}</label>
+          <div class="amt" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface)"><input id="{{p.inputId}}" inputmode="numeric" value="{{p.value}}" onChange="{{p.onChange}}" style="width: 100%; min-width: 0; border: 0; background: transparent; text-align: right; font-weight: 600; font-size: .92rem"></div>
+        </li>
+      </sc-for>
+    </ul>
+    <div style="{{sumStyle}}">
+      <div style="font-size: .72rem; color: var(--muted)">Total<b style="display: block; font-size: .92rem; color: var(--text); margin-top: 2px">100,000</b></div>
+      <div style="font-size: .72rem; color: var(--muted)">Assigned<b style="display: block; font-size: .92rem; color: var(--text); margin-top: 2px">{{assigned}}</b></div>
+      <div style="font-size: .72rem; color: var(--muted)">{{diffLabel}}<b style="{{diffStyle}}">{{diff}}</b></div>
+    </div>
+    <div id="split-msg" role="status" style="{{msgStyle}}">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16v.01"></path></svg>
+      <span style="flex: 1">{{message}}</span>
+      <sc-if value="{{canFix}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{fix}}" style="border: 0; background: transparent; padding: 0; font-weight: 700; font-size: .8rem; color: inherit; text-decoration: underline; cursor: pointer; white-space: nowrap">{{fixLabel}}</button></sc-if>
+    </div>
+    <sc-if value="{{balanced}}" hint-placeholder-val="{{ false }}">
+      <a href="SharedSheet.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff; margin-top: auto">Save split</a>
+    </sc-if>
+    <sc-if value="{{unbalanced}}" hint-placeholder-val="{{ true }}">
+      <button type="button" disabled="{{ true }}" aria-describedby="split-msg" style="display: flex; align-items: center; justify-content: center; min-height: 52px; width: 100%; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; background: var(--surface-2); color: var(--muted); margin-top: auto; cursor: not-allowed">Save split</button>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const TOTAL = 100000;
+    const fmt = (n) => n.toLocaleString('en-US');
+    const num = (v) => parseInt(String(v).replace(/[^0-9]/g, ''), 10) || 0;
+    const vals = s.vals ?? { an: '40,000', lt: '30,000', hu: '20,000', ma: '0' };
+    const base = [
+      { id: 'an', initials: 'AN', name: 'An', color: '#0f7b6c' },
+      { id: 'lt', initials: 'LT', name: 'Linh (you)', color: '#5b5bd6' },
+      { id: 'hu', initials: 'HU', name: 'Huy', color: '#b2472f' },
+      { id: 'ma', initials: 'MA', name: 'Mai', color: '#8a3fa0' }
+    ];
+    const people = base.map((p) => ({
+      ...p,
+      inputId: 'sp-' + p.id,
+      value: vals[p.id],
+      onChange: (e) => this.setState({ vals: { ...vals, [p.id]: e.target.value } }),
+      avatarStyle: 'width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: ' + p.color + ';'
+    }));
+    const assigned = base.reduce((t, p) => t + num(vals[p.id]), 0);
+    const delta = TOTAL - assigned;
+    const balanced = delta === 0;
+    const over = delta < 0;
+    const red = 'var(--negative)';
+    let message = 'Balanced. Every dong of the total is assigned.';
+    if (delta > 0) message = 'VND ' + fmt(delta) + ' is not assigned yet. Shares must add up to the total before you can save.';
+    if (over) message = 'Shares are VND ' + fmt(-delta) + ' more than the total. Lower one or more amounts.';
+    const msgBase = 'display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: .8rem; font-weight: 500;';
+    return {
+      people,
+      assigned: fmt(assigned),
+      diffLabel: over ? 'Excess' : 'Remaining',
+      diff: fmt(Math.abs(delta)),
+      diffStyle: 'display: block; font-size: .92rem; margin-top: 2px; color: ' + (balanced ? 'var(--positive)' : red) + ';',
+      sumStyle: 'background: var(--surface); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; gap: 8px; border: ' + (balanced ? '1px solid var(--line)' : '1.5px solid ' + red) + ';',
+      message,
+      msgStyle: msgBase + (balanced ? ' background: var(--positive-soft); color: var(--positive);' : ' background: var(--error-soft); color: var(--error-text);'),
+      canFix: delta > 0,
+      fixLabel: 'Give rest to me',
+      fix: () => this.setState({ vals: { ...vals, lt: fmt(num(vals.lt) + delta) } }),
+      balanced,
+      unbalanced: !balanced
+    };
+  }
+}
+</script>
+</body>
+</html>

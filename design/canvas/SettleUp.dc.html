@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settle up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="SharedSheet.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Settle up</h1>
+      <a href="ShareSummary.dc.html" aria-label="Share summary" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="m16 6-4-4-4 4M12 2v13"></path></svg></a>
+    </div>
+    <p style="margin: -8px 0 0; font-size: .78rem; color: var(--muted); text-align: center">Da Nang Trip · 3 balances open</p>
+    <ul style="display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none">
+      <li style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #b2472f">HU</span><div><div style="font-weight: 600; font-size: .92rem">Huy owes you</div><div style="color: var(--muted); font-size: .76rem">From 3 expenses</div></div><div style="font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap; color: var(--positive)">VND 300,000</div></div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: var(--surface-2); color: var(--text)">Details</button>
+          <a href="RecordPayment.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 600; font-size: .82rem; text-decoration: none; background: #0066ff; color: #ffffff">Mark as paid</a>
+        </div>
+      </li>
+      <li style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #8a3fa0">MA</span><div><div style="font-weight: 600; font-size: .92rem">Mai owes you</div><div style="color: var(--muted); font-size: .76rem">From 2 expenses</div></div><div style="font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap; color: var(--positive)">VND 150,000</div></div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: var(--surface-2); color: var(--text)">Details</button>
+          <a href="RecordPayment.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 600; font-size: .82rem; text-decoration: none; background: #0066ff; color: #ffffff">Mark as paid</a>
+        </div>
+      </li>
+      <li style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #8a3fa0">MA</span><div><div style="font-weight: 600; font-size: .92rem">Mai owes An</div><div style="color: var(--muted); font-size: .76rem">Between other members</div></div><div style="font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap">VND 200,000</div></div>
+      </li>
+    </ul>
+    <div style="background: var(--surface); border-radius: 18px; padding: 16px; display: flex; gap: 14px; align-items: center">
+      <svg viewBox="0 0 21 21" aria-hidden="true" style="width: 92px; height: 92px; border-radius: 12px; background: #ffffff; padding: 8px; box-sizing: border-box; flex: none; shape-rendering: crispEdges"><path fill="#1e1e2d" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM8 0h1v2H8zM10 1h2v1h-2zM9 3h2v2H9zM12 4h1v3h-1zM8 6h2v2H8zM0 8h2v1H0zM3 8h3v1H3zM8 9h3v1H8zM12 8h2v2h-2zM15 8h2v1h-2zM18 9h3v1h-3zM1 10h2v2H1zM5 10h2v2H5zM9 11h3v1H9zM14 11h2v2h-2zM17 11h1v3h-1zM19 12h2v1h-2zM8 13h2v2H8zM11 14h2v1h-2zM14 15h3v1h-3zM19 15h2v2h-2zM8 16h1v2H8zM10 17h3v1h-3zM15 17h2v2h-2zM18 18h3v1h-3zM9 19h2v2H9zM12 19h2v2h-2zM17 20h2v1h-2z"></path></svg>
+      <div style="flex: 1"><div style="font-weight: 600; font-size: .92rem">Your payment info</div><div style="font-size: .78rem; color: var(--muted)">Bank account •••• 4821. Members can scan this to pay you.</div><a href="Settings.dc.html" style="font-size: .82rem; font-weight: 600; text-decoration: none; color: var(--primary-text)">Edit payment info</a></div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">History</h2><a href="#" style="font-size: .82rem; font-weight: 600; text-decoration: none; color: var(--primary-text)">See all</a></div>
+    <ul style="display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none">
+      <li style="display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center"><span style="width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><div><div style="font-weight: 600; font-size: .92rem">An paid Huy</div><div style="color: var(--muted); font-size: .76rem">1 Nov · settlement</div></div><div style="font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap">VND 100,000</div></li>
+    </ul>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const btn = 'display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer;';
+    const mk = (key) => {
+      const paid = !!s[key];
+      return {
+        pressed: paid ? 'true' : 'false',
+        label: paid ? 'Paid ✓' : 'Mark as paid',
+        style: btn + (paid ? ' background: var(--primary-soft); color: var(--primary-text);' : ' background: #0066ff; color: #ffffff;'),
+        toggle: () => this.setState({ [key]: !paid })
+      };
+    };
+    return { huy: mk('huy'), mai: mk('mai') };
+  }
+}
+</script>
+</body>
+</html>

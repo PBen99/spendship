@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input,button,select{font:inherit;color:inherit}
+input:focus-visible{outline:none}
+input::placeholder{color:var(--muted)}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+.control:focus-within{border-bottom:2px solid var(--primary-text) !important}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="SharedSheet.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">People</h1>
+      <span></span>
+    </div>
+    <p style="margin: -6px 0 0; font-size: .78rem; color: var(--muted); text-align: center">Da Nang Trip · 4 people</p>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="pp-add" style="font-size: .78rem; color: var(--muted)">Add a person by name</label>
+      <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><input id="pp-add" placeholder="Name" value="{{draft}}" onChange="{{onDraft}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"><button type="button" onClick="{{add}}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: #0066ff; color: #ffffff">Add</button></div>
+    </div>
+    <h2 style="margin: 4px 0 0; font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em">With an account · 2</h2>
+    <ul style="display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none">
+      <li style="display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #5b5bd6">LT</span><div><div style="font-weight: 600; font-size: .92rem">Linh Tran (you)</div><div style="color: var(--muted); font-size: .76rem">linh.tran</div></div><span style="display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--primary-soft); color: var(--primary-text)">Owner</span></li>
+      <li style="display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #0f7b6c">AN</span><div><div style="font-weight: 600; font-size: .92rem">An Nguyen</div><div style="color: var(--muted); font-size: .76rem">an.ng</div></div><div><label for="pp-role-an" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Role for An Nguyen</label><select id="pp-role-an" value="{{roleAn}}" onChange="{{onRoleAn}}" style="min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: .8rem; font-weight: 600"><option>Editor</option><option>Viewer</option></select></div></li>
+    </ul>
+    <h2 style="margin: 4px 0 0; font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em">{{guestHeading}}</h2>
+    <ul style="display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none">
+      <sc-for list="{{guests}}" as="g" hint-placeholder-count="2">
+        <li style="background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center">
+            <span aria-hidden="true" style="{{g.avatarStyle}}">{{g.initials}}</span>
+            <div><div style="font-weight: 600; font-size: .92rem">{{g.name}}</div><div style="color: var(--muted); font-size: .76rem">{{g.sub}}</div></div>
+            <span style="{{g.badgeStyle}}">{{g.badge}}</span>
+          </div>
+          <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center">
+            <a href="RemovePerson.dc.html" style="font-size: .8rem; font-weight: 600; text-decoration: none; color: var(--negative); margin-right: auto">Remove</a>
+            <sc-if value="{{g.invited}}" hint-placeholder-val="{{ false }}"><a href="ClaimSpot.dc.html" style="font-size: .8rem; font-weight: 600; text-decoration: none; color: var(--primary-text)">Preview link</a></sc-if>
+            <button type="button" onClick="{{g.invite}}" style="{{g.inviteStyle}}">{{g.inviteLabel}}</button>
+          </div>
+        </li>
+      </sc-for>
+    </ul>
+    <div style="background: var(--surface-2); border-radius: 16px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; font-size: .78rem; color: var(--muted)">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16v.01"></path></svg>
+      <span>Name-only people can't open the sheet. Send them a summary from <a href="ShareSummary.dc.html" style="font-weight: 600; text-decoration: none; color: var(--primary-text)">Settle up</a>, or an invite link so they can claim their spot.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const invited = s.invited ?? { hu: false, ma: false };
+    const extra = s.extra ?? [];
+    const draft = s.draft ?? '';
+    const base = [
+      { id: 'hu', name: 'Huy', sub: 'In 3 expenses · owes you 300,000', color: '#b2472f' },
+      { id: 'ma', name: 'Mai', sub: 'In 2 expenses · owes you 150,000', color: '#8a3fa0' }
+    ].concat(extra.map((n, i) => ({ id: 'x' + i, name: n, sub: 'Not in any expense yet', color: '#0f7b6c' })));
+    const btn = 'display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer;';
+    const guests = base.map((g) => {
+      const on = !!invited[g.id];
+      return {
+        ...g,
+        initials: g.name.slice(0, 2).toUpperCase(),
+        invited: on,
+        badge: on ? 'Invite sent' : 'Name only',
+        badgeStyle: 'display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700;' + (on ? ' background: var(--warning-soft); color: var(--warning);' : ' background: var(--surface-2); color: var(--muted);'),
+        inviteLabel: on ? 'Link copied ✓' : 'Send invite link',
+        inviteStyle: btn + (on ? ' background: var(--primary-soft); color: var(--primary-text);' : ' background: var(--surface-2); color: var(--text);'),
+        invite: () => this.setState({ invited: { ...invited, [g.id]: true } }),
+        avatarStyle: 'width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: ' + g.color + ';'
+      };
+    });
+    return {
+      guests,
+      guestHeading: 'Name only · ' + guests.length,
+      draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      add: () => { const t = draft.trim(); if (t) this.setState({ extra: extra.concat([t]), draft: '' }); },
+      roleAn: s.roleAn ?? 'Editor',
+      onRoleAn: (e) => this.setState({ roleAn: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>
