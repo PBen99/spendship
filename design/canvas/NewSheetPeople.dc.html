@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New sheet, add people by name</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input,button,select{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible{outline:none}
+input::placeholder{color:var(--muted)}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+.control:focus-within{border-bottom:2px solid var(--primary-text) !important}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="SheetList.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">New sheet</h1>
+      <span></span>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 110px; gap: 14px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="np-name" style="font-size: .78rem; color: var(--muted)">Sheet name</label>
+        <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><input id="np-name" value="{{name}}" onChange="{{onName}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="np-cur" style="font-size: .78rem; color: var(--muted)">Currency</label>
+        <div class="control" style="display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line)"><select id="np-cur" value="{{cur}}" onChange="{{onCur}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"><option>VND</option><option>EUR</option><option>USD</option></select></div>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">Who's in?</h2><span style="font-size: .78rem; color: var(--muted)">{{countLabel}}</span></div>
+    <p style="margin: -8px 0 0; font-size: .78rem; color: var(--muted)">Just names. Nobody needs an account. You can send invite links later if someone wants to see the sheet.</p>
+    <ul style="display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none">
+      <li style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 4px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: .85rem; font-weight: 600"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .72rem; color: #ffffff; background: #5b5bd6">LT</span>You</li>
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+        <li style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px 0 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; font-weight: 600">
+          <span aria-hidden="true" style="{{p.avatarStyle}}">{{p.initials}}</span>{{p.name}}
+          <button type="button" aria-label="{{p.removeLabel}}" onClick="{{p.remove}}" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+        </li>
+      </sc-for>
+    </ul>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="np-add" style="font-size: .78rem; color: var(--muted)">Add a person</label>
+      <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><input id="np-add" placeholder="Name, e.g. Tuan" value="{{draft}}" onChange="{{onDraft}}" aria-describedby="np-add-help" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"><button type="button" onClick="{{add}}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: #0066ff; color: #ffffff">Add</button></div>
+      <p id="np-add-help" style="{{addHelpStyle}}">{{addHelp}}</p>
+    </div>
+    <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg>
+        <div style="flex: 1"><div style="font-weight: 600; font-size: .88rem">Share access (optional)</div><div style="font-size: .76rem; color: var(--muted)">Let people with a Spendship account view or add expenses.</div></div>
+        <button type="button" role="switch" aria-checked="{{shareOn}}" aria-label="Share access" onClick="{{toggleShare}}" style="{{switchStyle}}"><span style="{{knobStyle}}"></span></button>
+      </div>
+      <sc-if value="{{share}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; font-size: .78rem; color: var(--muted)">After creating the sheet, open People to send an invite link to anyone on the list.</p>
+      </sc-if>
+    </div>
+    <a href="{{createHref}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff; margin-top: auto">Create sheet</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const names = s.names ?? ['An', 'Huy', 'Mai'];
+    const draft = s.draft ?? '';
+    const share = !!s.share;
+    const colors = ['#0f7b6c', '#b2472f', '#8a3fa0', '#5b5bd6'];
+    const trimmed = draft.trim();
+    const dup = trimmed !== '' && names.some((n) => n.toLowerCase() === trimmed.toLowerCase());
+    const people = names.map((n, i) => ({
+      name: n,
+      initials: n.slice(0, 2).toUpperCase(),
+      removeLabel: 'Remove ' + n,
+      remove: () => this.setState({ names: names.filter((x, j) => j !== i) }),
+      avatarStyle: 'width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .72rem; color: #ffffff; background: ' + colors[i % colors.length] + ';'
+    }));
+    const total = names.length + 1;
+    return {
+      name: s.name ?? 'Hoi An weekend',
+      cur: s.cur ?? 'VND',
+      onName: (e) => this.setState({ name: e.target.value }),
+      onCur: (e) => this.setState({ cur: e.target.value }),
+      people,
+      draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      add: () => { if (trimmed && !dup) this.setState({ names: names.concat([trimmed]), draft: '' }); },
+      addHelp: dup ? trimmed + ' is already on the list. Add a surname or nickname to tell them apart.' : 'Only a name. Add a nickname if two people share one.',
+      addHelpStyle: 'margin: 0; font-size: .78rem; color: ' + (dup ? 'var(--negative)' : 'var(--muted)') + ';',
+      createHref: names.length ? 'SharedSheet.dc.html' : 'SheetEmpty.dc.html',
+      countLabel: total + (total === 1 ? ' person' : ' people'),
+      share,
+      shareOn: share ? 'true' : 'false',
+      toggleShare: () => this.setState({ share: !share }),
+      switchStyle: 'width: 52px; height: 32px; border-radius: 999px; border: 0; padding: 3px; cursor: pointer; display: flex; flex: none; justify-content: ' + (share ? 'flex-end' : 'flex-start') + '; background: ' + (share ? '#0066ff' : 'var(--line-strong)') + ';',
+      knobStyle: 'width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .2);'
+    };
+  }
+}
+</script>
+</body>
+</html>

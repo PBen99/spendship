@@ -1,0 +1,425 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-28T10:00:00Z"
+  },
+  "title": "Spendship MVP",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Sign in",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Home.dc.html": {
+      "x": 0,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Home",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SheetDetail.dc.html": {
+      "x": 1410,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Sheet detail",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "AddExpense.dc.html": {
+      "x": 0,
+      "y": 3012,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Add expense (offline)",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Statistics.dc.html": {
+      "x": 0,
+      "y": 2008,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Statistics",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SharedSheet.dc.html": {
+      "x": 1410,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "6 · Shared sheet",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Split.dc.html": {
+      "x": 0,
+      "y": 5020,
+      "w": 390,
+      "h": 844,
+      "title": "7 · Split",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SettleUp.dc.html": {
+      "x": 0,
+      "y": 6024,
+      "w": 390,
+      "h": 844,
+      "title": "8 · Settle up",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Settings.dc.html": {
+      "x": 0,
+      "y": 11044,
+      "w": 390,
+      "h": 844,
+      "title": "10 · Settings",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SignUp.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "11 · Sign up",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SheetList.dc.html": {
+      "x": 940,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "13 · Sheets list",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "AddSharedExpense.dc.html": {
+      "x": 1880,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "15 · Add shared expense",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ExpenseDetail.dc.html": {
+      "x": 2820,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "16 · Expense detail",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "RecordPayment.dc.html": {
+      "x": 470,
+      "y": 6024,
+      "w": 390,
+      "h": 844,
+      "title": "17 · Record payment",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "HomeEmpty.dc.html": {
+      "x": 470,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "18 · Home · no sheets yet",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SheetEmpty.dc.html": {
+      "x": 1880,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "19 · Sheet · no expenses",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "StatsEmpty.dc.html": {
+      "x": 470,
+      "y": 2008,
+      "w": 390,
+      "h": 844,
+      "title": "20 · Statistics · no data",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SignInError.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "21 · Sign in · wrong password",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SplitError.dc.html": {
+      "x": 470,
+      "y": 5020,
+      "w": 390,
+      "h": 844,
+      "title": "22 · Itemized split · not balanced",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "SyncConflict.dc.html": {
+      "x": 0,
+      "y": 10040,
+      "w": 390,
+      "h": 844,
+      "title": "23 · Sync conflict",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "Notifications.dc.html": {
+      "x": 0,
+      "y": 9036,
+      "w": 390,
+      "h": 844,
+      "title": "24 · Notifications",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "AddExpenseError.dc.html": {
+      "x": 2350,
+      "y": 1004,
+      "w": 390,
+      "h": 844,
+      "title": "25 · Add expense · missing fields",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "NewSheetPeople.dc.html": {
+      "x": 0,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "26 · New sheet · add people by name",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "People.dc.html": {
+      "x": 470,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "27 · People · invite optional",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "RemovePerson.dc.html": {
+      "x": 940,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "28 · Remove a participant",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ShareSummary.dc.html": {
+      "x": 940,
+      "y": 6024,
+      "w": 390,
+      "h": 844,
+      "title": "29 · Share summary",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "GuestView.dc.html": {
+      "x": 0,
+      "y": 7028,
+      "w": 390,
+      "h": 844,
+      "title": "30 · Read-only link (no account)",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ClaimSpot.dc.html": {
+      "x": 0,
+      "y": 8032,
+      "w": 390,
+      "h": 844,
+      "title": "31 · Claim your spot",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "GoogleUsername.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "32 · Google · pick a username",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ForgotPassword.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "33 · Forgot password",
+      "is_interactive": true,
+      "radius": 36
+    },
+    "ResetPassword.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "34 · Reset password",
+      "is_interactive": true,
+      "radius": 36
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "SignInError.dc.html",
+    "SignUp.dc.html",
+    "GoogleUsername.dc.html",
+    "ForgotPassword.dc.html",
+    "ResetPassword.dc.html",
+    "Home.dc.html",
+    "HomeEmpty.dc.html",
+    "SheetList.dc.html",
+    "SheetDetail.dc.html",
+    "SheetEmpty.dc.html",
+    "AddExpenseError.dc.html",
+    "ExpenseDetail.dc.html",
+    "Statistics.dc.html",
+    "StatsEmpty.dc.html",
+    "AddExpense.dc.html",
+    "NewSheetPeople.dc.html",
+    "People.dc.html",
+    "RemovePerson.dc.html",
+    "SharedSheet.dc.html",
+    "AddSharedExpense.dc.html",
+    "Split.dc.html",
+    "SplitError.dc.html",
+    "SettleUp.dc.html",
+    "RecordPayment.dc.html",
+    "ShareSummary.dc.html",
+    "GuestView.dc.html",
+    "ClaimSpot.dc.html",
+    "Notifications.dc.html",
+    "SyncConflict.dc.html",
+    "Settings.dc.html"
+  ],
+  "notes": {
+    "spec001": {
+      "x": -480,
+      "y": 0,
+      "w": 400,
+      "text": "001 · Accounts & sign-in\nSign in, wrong password, sign up with email, Google sign-in (first time: pick a username), forgot and reset password.\nGoogle-only accounts have no password to reset.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec002": {
+      "x": -480,
+      "y": 1004,
+      "w": 400,
+      "text": "002 · Personal sheets & expenses\nHome, sheets list, sheet, add and edit expense, Draft / Ready / Void, with their empty and error states.\nDecide here: how money and currencies are stored.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec003": {
+      "x": -480,
+      "y": 2008,
+      "w": 400,
+      "text": "003 · Statistics\nReady expenses only, per month and category.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec004": {
+      "x": -480,
+      "y": 3012,
+      "w": 400,
+      "text": "004 · Offline-first saving\nSave on this device, Pending sync badge, offline banner. One writer per sheet; no conflicts yet.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec005": {
+      "x": -480,
+      "y": 4016,
+      "w": 400,
+      "text": "005 · Participants (name only)\nNew sheet with people, People, remove a participant, shared sheet, add shared expense. Nobody else needs an account.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec006": {
+      "x": -480,
+      "y": 5020,
+      "w": 400,
+      "text": "006 · Splitting\nEqual and itemized, remainder rule, unbalanced shares block saving.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec007": {
+      "x": -480,
+      "y": 6024,
+      "w": 400,
+      "text": "007 · Balances & settle up\nWho owes whom, record a payment, share summary with QR.\nMissing screen: Payment info.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec008": {
+      "x": -480,
+      "y": 7028,
+      "w": 400,
+      "text": "008 · Read-only link\nOpens without an account. Expiry and revoke.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec009": {
+      "x": -480,
+      "y": 8032,
+      "w": 400,
+      "text": "009 · Invites & roles\nInvite link (sent from People), claim your spot, Editor / Viewer.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec010": {
+      "x": -480,
+      "y": 9036,
+      "w": 400,
+      "text": "010 · Notifications\nBell on Home, list, mark as read.",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec011": {
+      "x": -480,
+      "y": 10040,
+      "w": 400,
+      "text": "011 · Sync conflicts\nOnly needed once several people write to one sheet (after 009).",
+      "size": "m",
+      "fill": "blue"
+    },
+    "spec012": {
+      "x": -480,
+      "y": 11044,
+      "w": 400,
+      "text": "012 · Preferences\nTheme, default currency, language. The Sync status row belongs to 004.",
+      "size": "m",
+      "fill": "blue"
+    }
+  },
+  "designSystems": []
+}

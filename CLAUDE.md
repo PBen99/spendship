@@ -33,4 +33,4 @@ Single test: `npm run test -w server -- src/index.test.ts -t "reports ok"`.
 
 ## CI/CD
 
-`.github/workflows/pipeline.yml`: `check` (typecheck, test, build) runs on PRs and pushes; `deploy` runs only on pushes to `main` after `check`, using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets and the `production` environment.
+`.github/workflows/pipeline.yml`: `check` (typecheck, test, build) runs on every PR and on pushes to `main`. `deploy` runs after `check` only when a pull request is merged into `main` and the merge changes code: pushes that touch only `specs/`, `design/` or `*.md` do not run the pipeline on `main` (`paths-ignore`), and the `gate` job skips deploy for commits pushed to `main` without a merged PR. Deploys run one at a time (`concurrency: production`) and use the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets and the `production` environment. A new top-level folder of non-code files must be added to `paths-ignore`, or merging it will deploy.

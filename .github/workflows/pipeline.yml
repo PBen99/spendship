@@ -4,6 +4,15 @@ on:
   pull_request:
   push:
     branches: [main]
+    # A merge that only touches specs, design files or other Markdown does not run the
+    # pipeline on main, so it never deploys. A merge that also changes code still runs.
+    paths-ignore:
+      - 'specs/**'
+      - 'design/**'
+      - '**/*.md'
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -19,11 +28,47 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  deploy:
-    needs: check
+  # Deploy only commits that reached main through a merged pull request; a direct push to
+  # main still runs `check` but is not deployed.
+  gate:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      merged: ${{ steps.pr.outputs.merged }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          count=0
+          # GitHub can take a few seconds to link a fresh merge commit to its pull request.
+          for attempt in 1 2 3; do
+            count=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+            [ "$count" -gt 0 ] && break
+            sleep 10
+          done
+          if [ "$count" -gt 0 ]; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$SHA did not come from a merged pull request, so it is not deployed."
+          fi
+
+  deploy:
+    needs: [check, gate]
+    if: needs.gate.outputs.merged == 'true'
+    runs-on: ubuntu-latest
     environment: production
+    # Merges that land close together deploy one after the other, in order.
+    concurrency:
+      group: production
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

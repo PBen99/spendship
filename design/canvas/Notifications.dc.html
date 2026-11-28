@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Notifications</h1>
+      <a href="Settings.dc.html" aria-label="Notification settings" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div role="group" aria-label="Show" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--surface-2)">
+        <button type="button" aria-pressed="{{tabAll.pressed}}" onClick="{{tabAll.pick}}" style="{{tabAll.style}}">All</button>
+        <button type="button" aria-pressed="{{tabUnread.pressed}}" onClick="{{tabUnread.pick}}" style="{{tabUnread.style}}">{{unreadLabel}}</button>
+      </div>
+      <button type="button" onClick="{{markAll}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-weight: 600; font-size: .82rem; color: var(--primary-text); cursor: pointer">Mark all read</button>
+    </div>
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <section aria-label="{{g.label}}" style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em">{{g.label}}</h2>
+        <ul style="display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none">
+          <sc-for list="{{g.items}}" as="n" hint-placeholder-count="2">
+            <li>
+              <a href="{{n.href}}" aria-label="{{n.aria}}" style="{{n.cardStyle}}">
+                <span style="{{n.iconStyle}}">
+                  <sc-if value="{{n.isSync}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"></path><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"></path><path d="M21 3v5h-5M3 21v-5h5"></path></svg></sc-if>
+                  <sc-if value="{{n.isPay}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-3 4 4-2 2"></path><path d="M21 12h-4l-3-3"></path><path d="m7 12 5 5 2-2 2 2 3-3"></path></svg></sc-if>
+                  <sc-if value="{{n.isAdd}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></sc-if>
+                  <sc-if value="{{n.isDraft}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"></path><path d="M8 9h8M8 13h5"></path></svg></sc-if>
+                  <sc-if value="{{n.isCheck}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="{{n.titleStyle}}">{{n.title}}</span>
+                  <span style="color: var(--muted); font-size: .76rem">{{n.sub}}</span>
+                </span>
+                <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none">
+                  <span style="color: var(--muted); font-size: .72rem">{{n.when}}</span>
+                  <sc-if value="{{n.unread}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #0066ff"></span></sc-if>
+                </span>
+              </a>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px">
+        <span style="width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--positive-soft); color: var(--positive)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M20 6 9 17l-5-5"></path></svg></span>
+        <h2 style="margin: 4px 0 0; font-size: 1.05rem; font-weight: 600">You're all caught up</h2>
+        <p style="margin: 0; font-size: .85rem; color: var(--muted)">New expenses, payments and sync issues show up here.</p>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const tab = s.tab ?? 'All';
+    const allRead = !!s.allRead;
+    const data = [
+      { group: 'Today', kind: 'sync', href: 'SyncConflict.dc.html', title: 'Seafood dinner has 2 versions', sub: 'Choose which one to keep · Da Nang Trip', when: '9:12', unread: true, tone: 'warn' },
+      { group: 'Today', kind: 'pay', href: 'RecordPayment.dc.html', title: 'Huy says he paid you VND 300,000', sub: 'Confirm to close the balance · Da Nang Trip', when: '8:40', unread: true },
+      { group: 'Today', kind: 'add', href: 'SharedSheet.dc.html', title: 'An added Seafood dinner', sub: 'Your share VND 400,000 · Da Nang Trip', when: '7:55', unread: true },
+      { group: 'Yesterday', kind: 'draft', href: 'SharedSheet.dc.html', title: 'Huy saved Airport taxi as a draft', sub: 'Shares incomplete · Da Nang Trip', when: 'Thu', unread: false },
+      { group: 'Yesterday', kind: 'draft', href: 'ExpenseDetail.dc.html', title: 'Coffee beans is still a draft', sub: 'Not counted yet · Personal Expenses', when: 'Thu', unread: false },
+      { group: 'Earlier', kind: 'check', href: 'SettleUp.dc.html', title: 'An paid Huy VND 100,000', sub: 'Settlement · Da Nang Trip', when: '1 Nov', unread: false }
+    ];
+    const items = data.map((n) => {
+      const unread = n.unread && !allRead;
+      const warn = n.tone === 'warn';
+      return {
+        ...n,
+        unread,
+        isSync: n.kind === 'sync', isPay: n.kind === 'pay', isAdd: n.kind === 'add', isDraft: n.kind === 'draft', isCheck: n.kind === 'check',
+        aria: (unread ? 'Unread: ' : '') + n.title + '. ' + n.sub,
+        cardStyle: 'display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; color: inherit; text-decoration: none;' + (unread ? ' background: var(--surface); border: 1px solid var(--primary-line);' : ' background: transparent; border: 1px solid var(--line);'),
+        iconStyle: 'width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;' + (warn ? ' background: var(--warning-soft); color: var(--warning);' : ' background: var(--surface-2); color: var(--text);'),
+        titleStyle: 'font-size: .88rem;' + (unread ? ' font-weight: 700;' : ' font-weight: 500;')
+      };
+    });
+    const shown = items.filter((n) => tab === 'All' || n.unread);
+    const groups = ['Today', 'Yesterday', 'Earlier']
+      .map((label) => ({ label, items: shown.filter((n) => n.group === label) }))
+      .filter((g) => g.items.length > 0);
+    const unreadCount = items.filter((n) => n.unread).length;
+    const seg = (label) => {
+      const on = tab === label;
+      return {
+        pressed: on ? 'true' : 'false',
+        pick: () => this.setState({ tab: label }),
+        style: 'min-height: 40px; border: 0; border-radius: 10px; font-weight: 600; font-size: .85rem; cursor: pointer;' + (on ? ' background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12);' : ' background: transparent; color: var(--muted);')
+      };
+    };
+    return {
+      tabAll: seg('All'),
+      tabUnread: seg('Unread'),
+      unreadLabel: unreadCount ? 'Unread (' + unreadCount + ')' : 'Unread',
+      markAll: () => this.setState({ allRead: true }),
+      groups,
+      empty: groups.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

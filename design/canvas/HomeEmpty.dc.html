@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home, no sheets yet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #5b5bd6; flex: none">LT</div>
+      <div style="flex: 1"><div style="font-size: .78rem; color: var(--muted)">Welcome</div><div style="font-weight: 600">Linh Tran</div></div>
+    </div>
+    <section aria-label="This month" style="position: relative; overflow: hidden; border-radius: 22px; padding: 20px; background: linear-gradient(145deg, var(--hero-1), var(--hero-2)); color: #ffffff">
+      <div aria-hidden="true" style="position: absolute; right: -70px; bottom: -90px; width: 220px; height: 220px; border-radius: 50%; background: rgba(0, 102, 255, .35)"></div>
+      <div style="position: relative; display: flex; justify-content: space-between"><span style="color: #c3c6dc; font-size: .8rem">Spent in November</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; color: #c3c6dc"><span style="width: 8px; height: 8px; border-radius: 50%; background: var(--positive)"></span>Synced</span></div>
+      <div style="position: relative; font-size: 1.9rem; font-weight: 600; letter-spacing: .01em; margin: 4px 0 2px">VND 0</div>
+      <div style="position: relative; color: #c3c6dc; font-size: .8rem">Your monthly total shows here once you add an expense.</div>
+    </section>
+    <div style="background: var(--surface); border: 1.5px dashed var(--line-strong); border-radius: 22px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px">
+      <span style="width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 30px; height: 30px"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg></span>
+      <h2 style="margin: 4px 0 0; font-size: 1.1rem; font-weight: 600">No sheets yet</h2>
+      <p style="margin: 0; font-size: .85rem; color: var(--muted); max-width: 28ch">A sheet holds your expenses. Start a private one for yourself, or a shared one for a trip or home.</p>
+      <a href="NewSheetPeople.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; box-sizing: border-box; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff; margin-top: 8px"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Create a sheet</a>
+      <a href="ClaimSpot.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; width: 100%; box-sizing: border-box; border-radius: 14px; font-weight: 600; font-size: .9rem; text-decoration: none; background: transparent; border: 1.5px solid var(--line); color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg>I have an invitation</a>
+    </div>
+    <p style="margin: 0; font-size: .78rem; color: var(--muted); text-align: center">Tip: share your username <b style="color: var(--text)">linh.tran</b> so friends can invite you.</p>
+  </div>
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 18px; background: var(--surface); border-top: 1px solid var(--line)">
+    <a href="HomeEmpty.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--primary-text); font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>Home</a>
+    <a href="SheetList.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Sheets</a>
+    <a href="StatsEmpty.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"></path><path d="M20.5 15A9 9 0 1 1 9 3.5"></path></svg>Statistics</a>
+    <a href="Settings.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Settings</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

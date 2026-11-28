@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sheets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px"><span></span><h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Sheets</h1><span></span></div>
+    <div style="display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: .9rem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search sheets</div>
+    <div role="group" aria-label="Sheet type" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--surface-2)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+        <button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">{{countLabel}}</h2><span style="font-size: .78rem; color: var(--muted)">November</span></div>
+    <ul style="display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none">
+      <sc-for list="{{sheets}}" as="sh" hint-placeholder-count="3">
+        <li>
+          <a href="{{sh.href}}" style="background: var(--surface); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; color: inherit; text-decoration: none">
+            <span style="width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2)">
+              <sc-if value="{{sh.isUser}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></sc-if>
+              <sc-if value="{{sh.isBed}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6M3 13h18v5M21 13a4 4 0 0 0-4-4h-6v4"></path><circle cx="7" cy="10" r="1.5"></circle></svg></sc-if>
+              <sc-if value="{{sh.isHouse}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20H3z"></path><path d="M9 20v-6h6v6"></path></svg></sc-if>
+            </span>
+            <div><div style="font-weight: 600; font-size: .92rem">{{sh.name}}</div><div style="color: var(--muted); font-size: .76rem">{{sh.sub}}</div></div>
+            <div style="{{sh.amtStyle}}">{{sh.amount}}<small style="display: block; font-weight: 400; color: var(--muted); font-size: .72rem">{{sh.note}}</small></div>
+          </a>
+        </li>
+      </sc-for>
+    </ul>
+    <p style="margin: 0; font-size: .78rem; color: var(--muted)">Sheets on this device work offline. Changes sync when you reconnect.</p>
+  </div>
+  <a href="NewSheetPeople.dc.html" style="position: absolute; right: 20px; bottom: 96px; height: 56px; padding: 0 20px; border-radius: 28px; background: #0066ff; color: #ffffff; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 10px 24px rgba(0, 102, 255, .35); text-decoration: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New sheet</a>
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 18px; background: var(--surface); border-top: 1px solid var(--line)">
+    <a href="Home.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-6h4v6"></path></svg>Home</a>
+    <a href="SheetList.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--primary-text); font-weight: 600"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>Sheets</a>
+    <a href="Statistics.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"></path><path d="M20.5 15A9 9 0 1 1 9 3.5"></path></svg>Statistics</a>
+    <a href="Settings.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; text-decoration: none; font-size: .72rem; border-radius: 12px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Settings</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const tab = s.tab ?? 'All';
+    const all = [
+      { type: 'Private', icon: 'user', href: 'SheetDetail.dc.html', name: 'Personal Expenses', sub: 'Private', amount: 'VND 3,150,000', note: 'this month', tone: 'var(--text)' },
+      { type: 'Shared', icon: 'bed', href: 'SharedSheet.dc.html', name: 'Da Nang Trip', sub: 'Shared · 4 members', amount: '+ VND 450,000', note: 'you are owed', tone: 'var(--positive)' },
+      { type: 'Shared', icon: 'house', href: '#', name: 'Household', sub: 'Shared · 2 members', amount: '− VND 120,000', note: 'you owe', tone: 'var(--negative)' }
+    ];
+    const sheets = all.filter((x) => tab === 'All' || x.type === tab).map((x) => ({
+      ...x,
+      isUser: x.icon === 'user',
+      isBed: x.icon === 'bed',
+      isHouse: x.icon === 'house',
+      amtStyle: 'font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap; color: ' + x.tone + ';'
+    }));
+    const tabs = ['All', 'Private', 'Shared'].map((label) => {
+      const on = label === tab;
+      return {
+        label,
+        pressed: on ? 'true' : 'false',
+        pick: () => this.setState({ tab: label }),
+        style: 'min-height: 40px; border: 0; border-radius: 10px; font-weight: 600; font-size: .85rem; cursor: pointer;' + (on ? ' background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12);' : ' background: transparent; color: var(--muted);')
+      };
+    });
+    return { tabs, sheets, countLabel: sheets.length + (sheets.length === 1 ? ' sheet' : ' sheets') };
+  }
+}
+</script>
+</body>
+</html>

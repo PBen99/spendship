@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share summary</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary-text)}a:hover{color:#0047b3}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-text);outline-offset:3px}
+[data-theme]{--bg:#f6f7fb;--surface:#ffffff;--surface-2:#eef1f7;--text:#1e1e2d;--muted:#5d6175;--line:#e1e4ec;--line-strong:#c9cedb;--primary-text:#0057d9;--primary-soft:#e3edff;--primary-line:#c9dafc;--negative:#c62828;--positive:#1b7a3a;--positive-soft:#e6f4ea;--warning:#8a5a00;--warning-soft:#fff3d6;--error-text:#a12020;--error-soft:#fde8e8;--hero-1:#2a2a52;--hero-2:#1e1e2d;color-scheme:light}
+[data-theme="dark"]{--bg:#161622;--surface:#1e1e2d;--surface-2:#27273a;--text:#ffffff;--muted:#a7a9bf;--line:#2f2f45;--line-strong:#45455f;--primary-text:#6ea6ff;--primary-soft:#1d2b52;--primary-line:#2c4a8a;--negative:#ff7b7b;--positive:#5ad68a;--positive-soft:#17331f;--warning:#ffc75a;--warning-soft:#3a2f16;--error-text:#ffb3b3;--error-soft:#3d1d22;--hero-1:#2b2b55;--hero-2:#232339;color-scheme:dark}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.4">
+  <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
+  <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
+      <a href="SettleUp.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Share summary</h1>
+      <span></span>
+    </div>
+    <p style="margin: -6px 0 0; font-size: .78rem; color: var(--muted); text-align: center">For people without an account. Paste it in any chat.</p>
+    <div style="background: var(--surface); border-radius: 18px 18px 18px 6px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; box-shadow: 0 1px 3px rgba(0, 0, 0, .06)">
+      <div aria-label="Message preview" style="flex: 1; font-size: .84rem; white-space: pre-line">{{message}}</div>
+      <sc-if value="{{withQr}}" hint-placeholder-val="{{ true }}">
+        <svg viewBox="0 0 21 21" aria-label="Payment QR code" role="img" style="width: 72px; height: 72px; border-radius: 10px; background: #ffffff; padding: 6px; box-sizing: border-box; flex: none; border: 1px solid var(--line); shape-rendering: crispEdges"><path fill="#1e1e2d" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM8 0h1v2H8zM10 1h2v1h-2zM9 3h2v2H9zM12 4h1v3h-1zM8 6h2v2H8zM0 8h2v1H0zM3 8h3v1H3zM8 9h3v1H8zM12 8h2v2h-2zM15 8h2v1h-2zM18 9h3v1h-3zM1 10h2v2H1zM5 10h2v2H5zM9 11h3v1H9zM14 11h2v2h-2zM17 11h1v3h-1zM19 12h2v1h-2zM8 13h2v2H8zM11 14h2v1h-2zM14 15h3v1h-3zM19 15h2v2h-2zM8 16h1v2H8zM10 17h3v1h-3zM15 17h2v2h-2zM18 18h3v1h-3zM9 19h2v2H9zM12 19h2v2h-2zM17 20h2v1h-2z"></path></svg>
+      </sc-if>
+    </div>
+    <div style="background: var(--surface); border-radius: 18px; padding: 4px 16px; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line)">
+        <div style="flex: 1"><div style="font-weight: 600; font-size: .88rem">Include payment QR</div><div style="font-size: .76rem; color: var(--muted)">Bank account •••• 4821</div></div>
+        <button type="button" role="switch" aria-checked="{{qrOn}}" aria-label="Include payment QR" onClick="{{toggleQr}}" style="{{qrSwitch}}"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .2)"></span></button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 56px">
+        <div style="flex: 1"><div style="font-weight: 600; font-size: .88rem">Include read-only link</div><div style="font-size: .76rem; color: var(--muted)">Opens without an account</div></div>
+        <button type="button" role="switch" aria-checked="{{linkOn}}" aria-label="Include read-only link" onClick="{{toggleLink}}" style="{{linkSwitch}}"><span style="width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .2)"></span></button>
+      </div>
+      <sc-if value="{{withLink}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+            <label for="ss-exp" style="font-size: .8rem; color: var(--muted)">Link expires</label>
+            <select id="ss-exp" value="{{expiry}}" onChange="{{onExpiry}}" style="min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: .85rem; font-weight: 600"><option>in 7 days</option><option>in 30 days</option><option>when the trip is settled</option></select>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <a href="GuestView.dc.html" style="font-size: .82rem; font-weight: 600; text-decoration: none; color: var(--primary-text)">Preview what they see</a>
+            <button type="button" onClick="{{revoke}}" style="margin-left: auto; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; font-weight: 600; font-size: .82rem; color: var(--negative); cursor: pointer">Revoke link</button>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: auto">
+      <button type="button" onClick="{{copy}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: var(--surface-2); color: var(--text)">{{copyLabel}}</button>
+      <a href="SettleUp.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="m16 6-4-4-4 4M12 2v13"></path></svg>Share…</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  storedTheme() {
+    try { return window.localStorage.getItem('spendship-theme'); } catch (e) { return null; }
+  }
+  themeName() {
+    const pick = this.props.theme ?? this.storedTheme() ?? 'Light';
+    if (pick === 'System') {
+      try { return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { return 'light'; }
+    }
+    return pick === 'Dark' ? 'dark' : 'light';
+  }
+  componentDidMount() {
+    this.onThemeChange = () => this.forceUpdate();
+    window.addEventListener('storage', this.onThemeChange);
+    try { this.themeQuery = window.matchMedia('(prefers-color-scheme: dark)'); this.themeQuery.addEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  componentWillUnmount() {
+    window.removeEventListener('storage', this.onThemeChange);
+    try { this.themeQuery.removeEventListener('change', this.onThemeChange); } catch (e) {}
+  }
+  renderVals() {
+    return Object.assign({}, this.baseVals(), { theme: this.themeName() });
+  }
+  baseVals() {
+    const s = this.state || {};
+    const withQr = s.qr ?? true;
+    const withLink = s.link ?? true;
+    const expiry = s.expiry ?? 'in 30 days';
+    const lines = [
+      'Da Nang Trip · total VND 6,400,000',
+      '• Huy pays Linh 300,000',
+      '• Mai pays Linh 150,000',
+      '• Mai pays An 200,000'
+    ];
+    if (withQr) lines.push('Pay Linh by bank transfer: scan the QR.');
+    if (withLink) lines.push('See every expense: [read-only link]');
+    const sw = (on) => 'width: 52px; height: 32px; border-radius: 999px; border: 0; padding: 3px; cursor: pointer; display: flex; flex: none; justify-content: ' + (on ? 'flex-end' : 'flex-start') + '; background: ' + (on ? '#0066ff' : 'var(--line-strong)') + ';';
+    return {
+      message: lines.join('\n'),
+      withQr, withLink, expiry,
+      qrOn: withQr ? 'true' : 'false',
+      linkOn: withLink ? 'true' : 'false',
+      qrSwitch: sw(withQr),
+      linkSwitch: sw(withLink),
+      toggleQr: () => this.setState({ qr: !withQr }),
+      toggleLink: () => this.setState({ link: !withLink }),
+      onExpiry: (e) => this.setState({ expiry: e.target.value }),
+      revoke: () => this.setState({ link: false }),
+      copyLabel: s.copied ? 'Copied ✓' : 'Copy text',
+      copy: () => this.setState({ copied: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
