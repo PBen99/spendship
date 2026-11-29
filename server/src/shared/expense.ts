@@ -1,5 +1,5 @@
 import { isDate } from "./dates";
-import { MAX_MINOR, type Currency } from "./money";
+import { MAX_AMOUNT, type Currency } from "./money";
 
 export const CURRENCY_MESSAGE = "Chỉ hỗ trợ VND.";
 
@@ -75,7 +75,7 @@ export function validateExpenseBody(body: Record<string, unknown>, target: Statu
   let amount: number | null = null;
   if (body.amount !== undefined && body.amount !== null) {
     const a = body.amount;
-    if (typeof a === "number" && Number.isInteger(a) && a > 0 && a <= MAX_MINOR) amount = a;
+    if (typeof a === "number" && Number.isInteger(a) && a > 0 && a <= MAX_AMOUNT) amount = a;
     else errors.amount = READY_MESSAGES.amount;
   }
 
@@ -153,6 +153,7 @@ export function transitionKind(from: Status, to: Status): EventKind {
 
 const FIELD_LABELS: Record<string, string> = {
   amount: "số tiền",
+  currency: "tiền tệ",
   item: "nội dung",
   date: "ngày",
   category: "danh mục",

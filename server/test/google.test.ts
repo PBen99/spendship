@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TOKEN_URL } from "../src/routes/google";
-import { makeClient, validSignup } from "./client";
+import { ORIGIN, makeClient, signedIn, validSignup } from "./client";
+import { freshDb } from "./d1-sqlite";
 
 const env = { GOOGLE_CLIENT_ID: "client-123", GOOGLE_CLIENT_SECRET: "secret-456" };
 
@@ -123,6 +124,17 @@ describe("Google sign-in", () => {
     const client = makeClient();
     const start = await client.get("/api/auth/google/start");
     expect(start.headers.get("location")).toBe("/signin?error=google_failed");
+  });
+
+  it("refuses a username that is already taken with 409", async () => {
+    const db = freshDb();
+    await signedIn("linh.tran", db);
+    googleReturns({});
+    const client = makeClient(env, ORIGIN, db);
+    await signInWithGoogle(client);
+    const res = await client.post("/api/auth/google/complete", { username: "linh.tran" });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ errors: { username: "@linh.tran đã có người dùng." } });
   });
 
   it("refuses to complete without a pending Google sign-in", async () => {

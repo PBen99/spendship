@@ -3,11 +3,7 @@
 export const CURRENCY_CODES = ["VND"] as const;
 export type Currency = (typeof CURRENCY_CODES)[number];
 
-export function isCurrency(v: unknown): v is Currency {
-  return typeof v === "string" && (CURRENCY_CODES as readonly string[]).includes(v);
-}
-
-export const MAX_MINOR = 999_999_999_999;
+export const MAX_AMOUNT = 999_999_999_999;
 
 export type Totals = Partial<Record<Currency, number>>;
 export type Counts = Partial<Record<Currency, number>>;
@@ -29,7 +25,7 @@ export function parseAmount(text: string): ParseResult {
 
   const amount = Number(digits);
   if (amount === 0) return fail("Nhập số tiền lớn hơn 0.");
-  if (amount > MAX_MINOR) return fail("Số tiền quá lớn.");
+  if (amount > MAX_AMOUNT) return fail("Số tiền quá lớn.");
   return { ok: true, minor: amount };
 }
 

@@ -187,8 +187,9 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .amount-block { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; text-align: center; }
-.currency-pill { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; min-height: 44px; border-radius: 999px; background: var(--surface-2); font-size: .8rem; font-weight: 600; }
-.amount-input { width: 220px; max-width: 100%; text-align: center; font-size: 2.6rem; font-weight: 600; letter-spacing: -.01em; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 0 4px; }
+.amount-line { display: flex; align-items: baseline; justify-content: center; gap: 6px; max-width: 100%; }
+.amount-suffix { font-size: 1.2rem; font-weight: 600; color: var(--muted); }
+.amount-input { width: 190px; max-width: 100%; text-align: right; font-size: 2.6rem; font-weight: 600; letter-spacing: -.01em; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 0 4px; }
 .amount-input:focus-visible { outline: none; border-bottom-color: var(--primary-text); }
 .amount-input.invalid { border-bottom-color: var(--negative); }
 .amount-sheet, .sheet-pick { font-size: .78rem; color: var(--muted); }

@@ -91,7 +91,7 @@ export function GoogleUsername() {
   return (
     <form className="screen" onSubmit={submit} noValidate>
       <div className="topbar">
-        <Link className="icon-btn" href="/signup" aria-label="Quay lại">
+        <Link className="icon-btn" href="/signup" aria-label="Quay lại đăng nhập">
           <Icon name="back" />
         </Link>
       </div>

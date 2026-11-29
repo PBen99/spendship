@@ -160,7 +160,7 @@ sheets.patch("/sheets/:id", async (c) => {
     const nameError = checkSheetName(name);
     if (nameError) errors.name = nameError;
   }
-  if ("currency" in body) {
+  if (body.currency !== undefined && body.currency !== null) {
     if (body.currency === "VND") currency = "VND";
     else errors.currency = CURRENCY_MESSAGE;
   }

@@ -166,7 +166,7 @@ function FormBody({
   ]
     .filter(Boolean)
     .join(" ");
-  const amountError = errors.amount ?? errors.currency;
+  const amountError = errors.amount;
 
   return (
     <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
@@ -186,26 +186,28 @@ function FormBody({
       {summary ? <Alert>{summary}</Alert> : null}
 
       <div className="amount-block">
-        <span className="currency-pill" aria-hidden="true">
-          ₫
-        </span>
         <label className="sr-only" htmlFor="ex-amount">
           Số tiền (₫)
         </label>
-        <input
-          id="ex-amount"
-          className={`amount-input${amountError ? " invalid" : ""}`}
-          inputMode="numeric"
-          placeholder="0"
-          autoComplete="off"
-          value={amount}
-          aria-invalid={amountError ? true : undefined}
-          aria-describedby={amountError ? "ex-amount-err" : undefined}
-          onChange={(e) => {
-            setAmount(e.target.value);
-            clear("amount", "currency", "form");
-          }}
-        />
+        <div className="amount-line">
+          <input
+            id="ex-amount"
+            className={`amount-input${amountError ? " invalid" : ""}`}
+            inputMode="numeric"
+            placeholder="0"
+            autoComplete="off"
+            value={amount}
+            aria-invalid={amountError ? true : undefined}
+            aria-describedby={amountError ? "ex-amount-err" : undefined}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              clear("amount", "form");
+            }}
+          />
+          <span className="amount-suffix" aria-hidden="true">
+            ₫
+          </span>
+        </div>
         {amountError ? (
           <p id="ex-amount-err" className="help error">
             {amountError}

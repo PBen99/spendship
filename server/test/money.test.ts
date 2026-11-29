@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_MINOR,
+  MAX_AMOUNT,
   formatAmount,
   formatMoney,
-  isCurrency,
   parseAmount,
   percentChange,
   sumReady,
@@ -30,8 +29,8 @@ describe("money", () => {
     expect(parseAmount("-5")).toEqual({ ok: false, error: "Nhập số tiền hợp lệ." });
   });
   it("respects the maximum", () => {
-    expect(parseAmount(String(MAX_MINOR))).toEqual({ ok: true, minor: MAX_MINOR });
-    expect(parseAmount(String(MAX_MINOR + 1))).toEqual({ ok: false, error: "Số tiền quá lớn." });
+    expect(parseAmount(String(MAX_AMOUNT))).toEqual({ ok: true, minor: MAX_AMOUNT });
+    expect(parseAmount(String(MAX_AMOUNT + 1))).toEqual({ ok: false, error: "Số tiền quá lớn." });
     expect(parseAmount("10000000000000")).toEqual({ ok: false, error: "Số tiền quá lớn." });
   });
   it("formats", () => {
@@ -39,10 +38,6 @@ describe("money", () => {
     expect(formatMoney(4280000)).toBe("4.280.000 ₫");
     expect(formatMoney(0)).toBe("0 ₫");
     expect(formatMoney(999)).toBe("999 ₫");
-  });
-  it("knows only VND", () => {
-    expect(isCurrency("VND")).toBe(true);
-    expect(isCurrency("EUR")).toBe(false);
   });
   it("sums only ready", () => {
     expect(

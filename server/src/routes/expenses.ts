@@ -111,7 +111,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   const body = await readJson(c);
   const status = body.status;
   if (status !== "draft" && status !== "ready") return c.json({ errors: { status: "Chọn nháp hoặc đã chốt." } }, 400);
-  const checked = validateExpenseBody({ ...body, currency: body.currency ?? sheet.currency }, status);
+  const checked = validateExpenseBody(body, status);
   if (!checked.ok) return c.json({ errors: checked.errors }, 400);
   const f = checked.value;
 
