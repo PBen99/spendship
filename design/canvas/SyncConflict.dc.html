@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Sync conflict</title>
+<title>Xung đột đồng bộ</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -22,38 +22,38 @@ button{font:inherit;color:inherit}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="SharedSheet.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
-      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Resolve conflict</h1>
+      <a href="SharedSheet.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Xử lý xung đột</h1>
       <span></span>
     </div>
-    <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); color: var(--warning); font-size: .8rem; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"></path><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"></path><path d="M21 3v5h-5M3 21v-5h5"></path></svg>You and An both changed "Seafood dinner" while you were offline. Choose which version to keep. Nothing is lost until you decide.</div>
-    <div style="font-size: .78rem; color: var(--muted)">Da Nang Trip · Paid by An · 4 people</div>
-    <div role="radiogroup" aria-label="Version to keep" style="display: flex; flex-direction: column; gap: 10px">
+    <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); color: var(--warning); font-size: .8rem; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"></path><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"></path><path d="M21 3v5h-5M3 21v-5h5"></path></svg>Bạn và An cùng sửa "Bữa tối hải sản" khi bạn đang ngoại tuyến. Hãy chọn phiên bản cần giữ. Sẽ không mất gì cho đến khi bạn quyết định.</div>
+    <div style="font-size: .78rem; color: var(--muted)">Chuyến Đà Nẵng · An trả · 4 người</div>
+    <div role="radiogroup" aria-label="Phiên bản cần giữ" style="display: flex; flex-direction: column; gap: 10px">
       <button type="button" role="radio" aria-checked="{{mine.checked}}" onClick="{{mine.pick}}" style="{{mine.card}}">
         <span style="{{mine.dot}}"></span>
         <span style="flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left">
-          <span style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: .92rem">Your version</b><span style="font-size: .72rem; color: var(--muted)">this device · 3 Nov, 21:05</span></span>
-          <span style="font-size: 1.15rem; font-weight: 700">VND 1,600,000</span>
-          <span style="font-size: .78rem; color: var(--muted)">Your share 400,000 · no note</span>
+          <span style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: .92rem">Bản của bạn</b><span style="font-size: .72rem; color: var(--muted)">thiết bị này · 3/11, 21:05</span></span>
+          <span style="font-size: 1.15rem; font-weight: 700">1.600.000 ₫</span>
+          <span style="font-size: .78rem; color: var(--muted)">Phần của bạn 400.000 ₫ · không có ghi chú</span>
         </span>
       </button>
       <button type="button" role="radio" aria-checked="{{theirs.checked}}" onClick="{{theirs.pick}}" style="{{theirs.card}}">
         <span style="{{theirs.dot}}"></span>
         <span style="flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left">
-          <span style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: .92rem">An's version</b><span style="font-size: .72rem; color: var(--muted)">synced · 3 Nov, 22:10</span></span>
-          <span style="font-size: 1.15rem; font-weight: 700">VND 1,750,000 <span style="display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700; background: var(--primary-soft); color: var(--primary-text); vertical-align: 2px">+150,000</span></span>
-          <span style="font-size: .78rem; color: var(--muted)">Your share 437,500 · note: "added drinks"</span>
+          <span style="display: flex; justify-content: space-between; gap: 8px"><b style="font-size: .92rem">Bản của An</b><span style="font-size: .72rem; color: var(--muted)">đã đồng bộ · 3/11, 22:10</span></span>
+          <span style="font-size: 1.15rem; font-weight: 700">1.750.000 ₫ <span style="display: inline-flex; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700; background: var(--primary-soft); color: var(--primary-text); vertical-align: 2px">+150.000</span></span>
+          <span style="font-size: .78rem; color: var(--muted)">Phần của bạn 437.500 ₫ · ghi chú: "thêm đồ uống"</span>
         </span>
       </button>
       <button type="button" role="radio" aria-checked="{{both.checked}}" onClick="{{both.pick}}" style="{{both.card}}">
         <span style="{{both.dot}}"></span>
         <span style="flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left">
-          <b style="font-size: .92rem">Keep both</b>
-          <span style="font-size: .78rem; color: var(--muted)">Save yours as a separate draft so you can compare later. Drafts are not counted.</span>
+          <b style="font-size: .92rem">Giữ cả hai</b>
+          <span style="font-size: .78rem; color: var(--muted)">Lưu bản của bạn thành một nháp riêng để so sánh sau. Khoản nháp không được tính.</span>
         </span>
       </button>
     </div>
-    <p style="margin: 0; font-size: .78rem; color: var(--muted)">An is notified of your choice. The other version stays in the expense history.</p>
+    <p style="margin: 0; font-size: .78rem; color: var(--muted)">An sẽ được thông báo về lựa chọn của bạn. Bản còn lại vẫn nằm trong lịch sử khoản chi.</p>
     <a href="SharedSheet.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff; margin-top: auto">{{cta}}</a>
   </div>
 </div>
@@ -94,7 +94,7 @@ class Component extends DCLogic {
         dot: 'width: 20px; height: 20px; border-radius: 50%; flex: none; box-sizing: border-box; margin-top: 2px;' + (on ? ' border: 6px solid #0066ff;' : ' border: 2px solid var(--line-strong);')
       };
     };
-    const ctas = { mine: 'Keep your version', theirs: "Keep An's version", both: 'Keep both' };
+    const ctas = { mine: 'Giữ bản của bạn', theirs: 'Giữ bản của An', both: 'Giữ cả hai' };
     return { mine: opt('mine'), theirs: opt('theirs'), both: opt('both'), cta: ctas[pick] };
   }
 }

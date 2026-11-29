@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>New expense</title>
+<title>Khoản chi mới</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -25,39 +25,39 @@ input::placeholder{color:var(--muted)}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 18px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="SheetDetail.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
-      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">New expense</h1>
+      <a href="SheetDetail.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Khoản chi mới</h1>
       <span></span>
     </div>
-    <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); color: var(--warning); font-size: .8rem; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 2 20 20"></path><path d="M5.8 8.3A6 6 0 0 0 7 20h10c.7 0 1.4-.1 2-.4"></path><path d="M21.6 16.5A4.5 4.5 0 0 0 17.5 10h-1A6 6 0 0 0 9.4 6.3"></path></svg>You're offline. This expense is saved on this device and syncs when you reconnect.</div>
+    <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); color: var(--warning); font-size: .8rem; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 2 20 20"></path><path d="M5.8 8.3A6 6 0 0 0 7 20h10c.7 0 1.4-.1 2-.4"></path><path d="M21.6 16.5A4.5 4.5 0 0 0 17.5 10h-1A6 6 0 0 0 9.4 6.3"></path></svg>Bạn đang ngoại tuyến. Khoản chi được lưu trên thiết bị này và sẽ đồng bộ khi có mạng lại.</div>
     <div style="text-align: center; padding: 8px 0 4px">
-      <button type="button" aria-label="Currency: VND" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); font-size: .8rem; font-weight: 600; border: 0; cursor: pointer">VND <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="m6 9 6 6 6-6"></path></svg></button>
-      <div style="font-size: 2.6rem; font-weight: 600; margin-top: 8px; letter-spacing: -.01em">125,000</div>
-      <div style="font-size: .78rem; color: var(--muted)">Personal Expenses</div>
+      <span style="font-size: .8rem; font-weight: 600; color: var(--muted)">Số tiền (₫)</span>
+      <div style="font-size: 2.6rem; font-weight: 600; margin-top: 8px; letter-spacing: -.01em">125.000</div>
+      <div style="font-size: .78rem; color: var(--muted)">Chi tiêu cá nhân</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <label for="ae-item" style="font-size: .78rem; color: var(--muted)">Item</label>
+      <label for="ae-item" style="font-size: .78rem; color: var(--muted)">Nội dung</label>
       <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg><input id="ae-item" value="{{item}}" onChange="{{onItem}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <label for="ae-date" style="font-size: .78rem; color: var(--muted)">Date</label>
+      <label for="ae-date" style="font-size: .78rem; color: var(--muted)">Ngày</label>
       <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg><input id="ae-date" value="{{date}}" onChange="{{onDate}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <span id="ae-cat" style="font-size: .78rem; color: var(--muted)">Category</span>
+      <span id="ae-cat" style="font-size: .78rem; color: var(--muted)">Danh mục</span>
       <div role="group" aria-labelledby="ae-cat" style="display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-top: 4px">
-        <button type="button" aria-pressed="{{food.pressed}}" onClick="{{food.pick}}" style="{{food.style}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M7 3v5M11 3v5"></path><path d="M17 21V3c-2 0-3 2.5-3 6s1 4 3 4"></path></svg>Food</button>
-        <button type="button" aria-pressed="{{transport.pressed}}" onClick="{{transport.pick}}" style="{{transport.style}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 17h14v-4l-2-5H7l-2 5z"></path><path d="M3 13h18"></path><circle cx="7.5" cy="17.5" r="1.5"></circle><circle cx="16.5" cy="17.5" r="1.5"></circle></svg>Transport</button>
-        <button type="button" aria-pressed="{{home.pressed}}" onClick="{{home.pick}}" style="{{home.style}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3 10.5 12 4l9 6.5V20H3z"></path><path d="M9 20v-6h6v6"></path></svg>Home</button>
+        <button type="button" aria-pressed="{{food.pressed}}" onClick="{{food.pick}}" style="{{food.style}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M7 3v5M11 3v5"></path><path d="M17 21V3c-2 0-3 2.5-3 6s1 4 3 4"></path></svg>Ăn uống</button>
+        <button type="button" aria-pressed="{{transport.pressed}}" onClick="{{transport.pick}}" style="{{transport.style}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 17h14v-4l-2-5H7l-2 5z"></path><path d="M3 13h18"></path><circle cx="7.5" cy="17.5" r="1.5"></circle><circle cx="16.5" cy="17.5" r="1.5"></circle></svg>Đi lại</button>
+        <button type="button" aria-pressed="{{home.pressed}}" onClick="{{home.pick}}" style="{{home.style}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M3 10.5 12 4l9 6.5V20H3z"></path><path d="M9 20v-6h6v6"></path></svg>Nhà cửa</button>
       </div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <label for="ae-note" style="font-size: .78rem; color: var(--muted)">Notes (optional)</label>
-      <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"></path><path d="M8 9h8M8 13h5"></path></svg><input id="ae-note" placeholder="Add a note" value="{{note}}" onChange="{{onNote}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
+      <label for="ae-note" style="font-size: .78rem; color: var(--muted)">Ghi chú (không bắt buộc)</label>
+      <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12l-4 4H4z"></path><path d="M8 9h8M8 13h5"></path></svg><input id="ae-note" placeholder="Thêm ghi chú" value="{{note}}" onChange="{{onNote}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
     </div>
     <div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: auto">
-      <a href="SheetDetail.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: var(--surface-2); color: var(--text)">Save draft</a>
-      <a href="SheetDetail.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff">Save expense</a>
+      <a href="SheetDetail.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: var(--surface-2); color: var(--text)">Lưu nháp</a>
+      <a href="SheetDetail.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff">Lưu khoản chi</a>
     </div>
   </div>
 </div>
@@ -88,7 +88,7 @@ class Component extends DCLogic {
   }
   baseVals() {
     const s = this.state || {};
-    const cat = s.cat ?? 'Food';
+    const cat = s.cat ?? 'Ăn uống';
     const base = 'flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; cursor: pointer;';
     const on = base + ' background: #0066ff; border: 1px solid #0066ff; color: #ffffff; font-weight: 600;';
     const off = base + ' background: var(--surface); border: 1px solid var(--line); color: var(--text);';
@@ -98,15 +98,15 @@ class Component extends DCLogic {
       pick: () => this.setState({ cat: label })
     });
     return {
-      item: s.item ?? 'Banh mi and coffee',
-      date: s.date ?? 'Tue, 4 Nov 2026',
+      item: s.item ?? 'Bánh mì và cà phê',
+      date: s.date ?? 'Thứ Ba, 4/11/2026',
       note: s.note ?? '',
       onItem: (e) => this.setState({ item: e.target.value }),
       onDate: (e) => this.setState({ date: e.target.value }),
       onNote: (e) => this.setState({ note: e.target.value }),
-      food: chip('Food'),
-      transport: chip('Transport'),
-      home: chip('Home')
+      food: chip('Ăn uống'),
+      transport: chip('Đi lại'),
+      home: chip('Nhà cửa')
     };
   }
 }

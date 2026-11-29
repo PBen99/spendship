@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Claim your spot</title>
+<title>Nhận lại chỗ của bạn</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -22,34 +22,34 @@ button{font:inherit;color:inherit}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="Home.dc.html" aria-label="Close" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
-      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Join Da Nang Trip</h1>
+      <a href="Home.dc.html" aria-label="Đóng" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Tham gia Chuyến Đà Nẵng</h1>
       <span></span>
     </div>
     <div style="display: flex; align-items: center; gap: 12px">
       <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; color: #ffffff; background: #b2472f; flex: none">HL</div>
-      <div><div style="font-size: .78rem; color: var(--muted)">Signed in as</div><div style="font-weight: 600">Huy Le · huy.le</div></div>
+      <div><div style="font-size: .78rem; color: var(--muted)">Đăng nhập với tên</div><div style="font-weight: 600">Huy Le · huy.le</div></div>
     </div>
-    <p style="margin: 0; font-size: .9rem">Linh Tran has been tracking this trip and added you by name. Pick yourself to take over that spot.</p>
-    <div role="radiogroup" aria-label="Which person are you?" style="display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font-size: .9rem">Linh Tran đã theo dõi chuyến đi này và thêm bạn theo tên. Hãy chọn tên của bạn để nhận lại chỗ đó.</p>
+    <div role="radiogroup" aria-label="Bạn là ai?" style="display: flex; flex-direction: column; gap: 10px">
       <sc-for list="{{spots}}" as="p" hint-placeholder-count="2">
         <button type="button" role="radio" aria-checked="{{p.checked}}" onClick="{{p.pick}}" style="{{p.card}}">
           <span style="{{p.dot}}"></span>
           <span aria-hidden="true" style="{{p.avatarStyle}}">{{p.initials}}</span>
           <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left"><b style="font-size: .92rem">{{p.name}}</b><span style="font-size: .76rem; color: var(--muted)">{{p.sub}}</span></span>
-          <sc-if value="{{p.suggested}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700; background: var(--primary-soft); color: var(--primary-text)">Invite sent to you</span></sc-if>
+          <sc-if value="{{p.suggested}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700; background: var(--primary-soft); color: var(--primary-text)">Lời mời gửi cho bạn</span></sc-if>
         </button>
       </sc-for>
     </div>
     <div style="background: var(--surface); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
-      <div style="font-weight: 600; font-size: .88rem">When you join as {{pickedName}}</div>
+      <div style="font-weight: 600; font-size: .88rem">Khi bạn tham gia với tên {{pickedName}}</div>
       <div style="display: flex; gap: 10px; align-items: center; font-size: .82rem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--positive)"><path d="M20 6 9 17l-5-5"></path></svg>{{keepLine}}</div>
-      <div style="display: flex; gap: 10px; align-items: center; font-size: .82rem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--positive)"><path d="M20 6 9 17l-5-5"></path></svg>You confirm your own payments from now on</div>
-      <div style="display: flex; gap: 10px; align-items: center; font-size: .82rem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--positive)"><path d="M20 6 9 17l-5-5"></path></svg>Role: Editor, set by Linh. You can add expenses.</div>
+      <div style="display: flex; gap: 10px; align-items: center; font-size: .82rem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--positive)"><path d="M20 6 9 17l-5-5"></path></svg>Từ nay bạn tự xác nhận các khoản thanh toán của mình</div>
+      <div style="display: flex; gap: 10px; align-items: center; font-size: .82rem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--positive)"><path d="M20 6 9 17l-5-5"></path></svg>Vai trò: Người chỉnh sửa, do Linh đặt. Bạn có thể thêm khoản chi.</div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
       <a href="SharedSheet.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff">{{cta}}</a>
-      <a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--muted)">I'm not on this list</a>
+      <a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--muted)">Tôi không có trong danh sách</a>
     </div>
   </div>
 </div>
@@ -82,8 +82,8 @@ class Component extends DCLogic {
     const s = this.state || {};
     const pick = s.pick ?? 'hu';
     const list = [
-      { id: 'hu', name: 'Huy', sub: 'In 3 expenses · owes Linh 300,000', color: '#b2472f', count: 3, suggested: true },
-      { id: 'ma', name: 'Mai', sub: 'In 2 expenses · owes 350,000 in total', color: '#8a3fa0', count: 2, suggested: false }
+      { id: 'hu', name: 'Huy', sub: 'Trong 3 khoản chi · nợ Linh 300.000 ₫', color: '#b2472f', count: 3, suggested: true },
+      { id: 'ma', name: 'Mai', sub: 'Trong 2 khoản chi · nợ tổng cộng 350.000 ₫', color: '#8a3fa0', count: 2, suggested: false }
     ];
     const spots = list.map((p) => {
       const on = pick === p.id;
@@ -101,8 +101,8 @@ class Component extends DCLogic {
     return {
       spots,
       pickedName: picked.name,
-      keepLine: 'Your ' + picked.count + ' expenses and balance move to your account',
-      cta: "Yes, I'm " + picked.name
+      keepLine: picked.count + ' khoản chi và số dư của bạn được chuyển vào tài khoản của bạn',
+      cta: 'Đúng, tôi là ' + picked.name
     };
   }
 }

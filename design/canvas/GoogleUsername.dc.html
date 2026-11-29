@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Pick a username</title>
+<title>Chọn tên người dùng</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -23,24 +23,24 @@ input:focus-visible{outline:none}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="SignUp.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <a href="SignUp.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
       <span></span><span></span>
     </div>
-    <h1 style="margin: 0; font-size: 1.7rem; font-weight: 600">Almost done</h1>
-    <p style="margin: -8px 0 0; font-size: .85rem; color: var(--muted)">You signed in with Google. Pick a username so friends can find you and invite you to their sheets.</p>
+    <h1 style="margin: 0; font-size: 1.7rem; font-weight: 600">Sắp xong</h1>
+    <p style="margin: -8px 0 0; font-size: .85rem; color: var(--muted)">Bạn đã đăng nhập bằng Google. Hãy chọn tên người dùng để bạn bè tìm thấy bạn và mời bạn vào sổ của họ.</p>
     <div style="background: var(--surface); border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
       <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; color: #ffffff; background: #5b5bd6; flex: none">LT</div>
-      <div style="flex: 1; min-width: 0"><div style="font-weight: 600">Linh Tran</div><div style="font-size: .78rem; color: var(--muted)">linh@example.com · from Google</div></div>
+      <div style="flex: 1; min-width: 0"><div style="font-weight: 600">Linh Tran</div><div style="font-size: .78rem; color: var(--muted)">linh@example.com · từ Google</div></div>
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--positive)"><path d="M20 6 9 17l-5-5"></path></svg>
     </div>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <label for="gu-user" style="font-size: .78rem; color: var(--muted)">Username</label>
+      <label for="gu-user" style="font-size: .78rem; color: var(--muted)">Tên người dùng</label>
       <div style="{{controlStyle}}"><span aria-hidden="true" style="color: var(--muted); font-size: .95rem">@</span><input id="gu-user" autocomplete="username" value="{{user}}" onChange="{{onUser}}" aria-invalid="{{invalid}}" aria-describedby="gu-help" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
       <p id="gu-help" role="status" style="{{helpStyle}}">{{help}}</p>
     </div>
     <sc-if value="{{showSuggestions}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-direction: column; gap: 8px">
-        <span id="gu-sugg" style="font-size: .78rem; color: var(--muted)">Available</span>
+        <span id="gu-sugg" style="font-size: .78rem; color: var(--muted)">Dùng được</span>
         <div role="group" aria-labelledby="gu-sugg" style="display: flex; gap: 8px; flex-wrap: wrap">
           <sc-for list="{{suggestions}}" as="sg" hint-placeholder-count="3">
             <button type="button" onClick="{{sg.pick}}" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: .82rem; font-weight: 600; cursor: pointer">@{{sg.name}}</button>
@@ -48,15 +48,15 @@ input:focus-visible{outline:none}
         </div>
       </div>
     </sc-if>
-    <p style="margin: 0; font-size: .78rem; color: var(--muted)">Letters, numbers, dots and underscores. You can't change it later.</p>
+    <p style="margin: 0; font-size: .78rem; color: var(--muted)">Chữ thường, số, dấu chấm và gạch dưới. Bạn không thể đổi sau này.</p>
     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
       <sc-if value="{{ok}}" hint-placeholder-val="{{ false }}">
-        <a href="HomeEmpty.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff">Continue</a>
+        <a href="HomeEmpty.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff">Tiếp tục</a>
       </sc-if>
       <sc-if value="{{notOk}}" hint-placeholder-val="{{ true }}">
-        <button type="button" disabled="{{ true }}" aria-describedby="gu-help" style="display: flex; align-items: center; justify-content: center; min-height: 52px; width: 100%; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; background: var(--surface-2); color: var(--muted); cursor: not-allowed">Continue</button>
+        <button type="button" disabled="{{ true }}" aria-describedby="gu-help" style="display: flex; align-items: center; justify-content: center; min-height: 52px; width: 100%; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; background: var(--surface-2); color: var(--muted); cursor: not-allowed">Tiếp tục</button>
       </sc-if>
-      <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 600; font-size: .88rem; text-decoration: none; color: var(--muted)">Use a different account</a>
+      <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 600; font-size: .88rem; text-decoration: none; color: var(--muted)">Dùng tài khoản khác</a>
     </div>
   </div>
 </div>
@@ -90,11 +90,11 @@ class Component extends DCLogic {
     const user = s.user ?? 'linh.tran';
     const taken = ['linh.tran', 'an.ng', 'huy.le', 'mai.p'];
     const v = user.trim().toLowerCase();
-    let help = '@' + v + ' is available.';
+    let help = '@' + v + ' dùng được.';
     let bad = false;
-    if (v.length < 3) { help = 'Use at least 3 characters.'; bad = true; }
-    else if (!/^[a-z0-9._]+$/.test(v)) { help = 'Only letters, numbers, dots and underscores.'; bad = true; }
-    else if (taken.indexOf(v) >= 0) { help = '@' + v + ' is already taken. Try one below.'; bad = true; }
+    if (v.length < 3) { help = 'Tối thiểu 3 ký tự.'; bad = true; }
+    else if (!/^[a-z0-9._]+$/.test(v)) { help = 'Chỉ dùng chữ thường, số, dấu chấm và gạch dưới.'; bad = true; }
+    else if (taken.indexOf(v) >= 0) { help = '@' + v + ' đã có người dùng. Hãy thử gợi ý bên dưới.'; bad = true; }
     const suggestions = ['linh.tran2', 'linhtran.dn', 'linh_t'].map((name) => ({ name, pick: () => this.setState({ user: name }) }));
     return {
       user,
