@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
-import { monthOf, isDate, localToday } from "@shared/dates";
-import { CATEGORY_KEYS, CATEGORY_LABELS, READY_MESSAGES, type Category } from "@shared/expense";
+import { monthOf, localToday } from "@shared/dates";
+import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
 import { CURRENCY_CODES, formatAmount, isCurrency, parseAmount, type Currency } from "@shared/money";
 import type { Expense, ExpenseDetail, Sheet } from "@shared/types";
 import { ApiError, api, fieldErrors, useApi, type FieldErrors } from "../api";
@@ -16,24 +16,28 @@ type Values = {
   note: string;
 };
 
-const length = (s: string) => [...s].length;
 const OFFLINE = "Can't reach Spendship. Check your connection and try again.";
 
-/** Mirrors the server: the full checks for "ready", parse and length checks plus the draft rule for "draft". */
+/** Runs the shared server validation; the amount text's own parse error is more specific, so it wins. */
 function check(v: Values, target: "ready" | "draft"): FieldErrors {
-  const errors: FieldErrors = {};
-  const amountText = v.amount.trim();
-  if (target === "ready" || amountText !== "") {
-    const parsed = parseAmount(amountText, v.currency);
-    if (!parsed.ok) errors.amount = parsed.error;
+  const text = v.amount.trim();
+  const parsed = text === "" ? null : parseAmount(text, v.currency);
+  const result = validateExpenseBody(
+    {
+      amount: parsed?.ok ? parsed.minor : null,
+      currency: v.currency,
+      item: v.item,
+      category: v.category,
+      spentOn: v.spentOn,
+      note: v.note,
+    },
+    target,
+  );
+  const errors: FieldErrors = result.ok ? {} : { ...result.errors };
+  if (parsed && !parsed.ok) {
+    errors.amount = parsed.error;
+    delete errors.form; // an amount was typed, it just does not parse
   }
-  const item = v.item.trim();
-  if (length(item) > 80) errors.item = "Use at most 80 characters.";
-  else if (target === "ready" && item === "") errors.item = READY_MESSAGES.item;
-  if (target === "ready" && v.category === null) errors.category = READY_MESSAGES.category;
-  if (length(v.note.trim()) > 500) errors.note = "Use at most 500 characters.";
-  if (!isDate(v.spentOn)) errors.spentOn = "Enter a valid date.";
-  if (target === "draft" && amountText === "" && item === "") errors.form = "Add an amount or an item to save a draft.";
   return errors;
 }
 
@@ -100,7 +104,7 @@ function FormBody({
       : {},
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<"offline" | "conflict" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
   const inFlight = useRef(false);
 
   const clear = (...keys: string[]) => {
@@ -159,7 +163,8 @@ function FormBody({
     } catch (err) {
       const server = fieldErrors(err);
       if (server) setErrors(server);
-      else setFailed(err instanceof ApiError && err.status === 409 ? "conflict" : "offline");
+      else if (!(err instanceof ApiError)) setFailed("offline");
+      else setFailed(err.status === 409 ? "conflict" : "other");
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -191,6 +196,7 @@ function FormBody({
         <h1 className="page-title">{expense ? "Edit expense" : "New expense"}</h1>
       </div>
       {failed === "offline" ? <Alert>{OFFLINE}</Alert> : null}
+      {failed === "other" ? <Alert>Something went wrong. Try again.</Alert> : null}
       {failed === "conflict" ? (
         <Alert>
           This expense changed and can't be edited right now. <Link href={back}>Back to the expense</Link>
@@ -201,7 +207,7 @@ function FormBody({
       <div className="amount-block">
         <span className="currency-pill">
           <select
-            aria-label={`Currency: ${currency}`}
+            aria-label="Currency"
             value={currency}
             onChange={(e) => {
               if (isCurrency(e.target.value)) changeCurrency(e.target.value);
