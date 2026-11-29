@@ -30,3 +30,12 @@ export type ExpenseDetail = Expense & { sheetName: string; history: ExpenseEvent
 export type MonthSummary = { totals: Totals; counts: Counts };
 
 export type Summary = { month: MonthSummary; previous: MonthSummary };
+
+export type StatsCategory = { category: Category; amount: number; count: number };
+
+export type Stats = {
+  month: string;
+  total: number;
+  categories: StatsCategory[];
+  drafts: { count: number; amount: number; onlyId: string | null };
+};
