@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../env";
-import { readJson } from "../lib/json";
+import { badMonth, notFound, readJson } from "../lib/json";
 import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
-import { isMonth, monthStart, nextMonth, prevMonth } from "../shared/dates";
-import { CURRENCY_MESSAGE, checkSheetName } from "../shared/expense";
+import { isMonth, monthRange, prevMonth } from "../shared/dates";
+import { checkCurrency, checkSheetName } from "../shared/expense";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
 
@@ -22,9 +22,6 @@ export const sheets = new Hono<AppEnv>();
 sheets.use("/sheets", requireUser);
 sheets.use("/sheets/*", requireUser);
 sheets.use("/summary", requireUser);
-
-const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
-const badMonth = (c: AppContext) => c.json({ error: "bad_month" }, 400);
 
 /** The sheet when it belongs to the signed-in user, otherwise null (callers answer 404). */
 export async function loadOwnedSheet(c: AppContext, id: string): Promise<SheetRow | null> {
@@ -52,7 +49,7 @@ async function readyTotals(
         WHERE ${sheetWhere} AND e.status = 'ready' AND e.spent_on >= ? AND e.spent_on < ?
         GROUP BY e.sheet_id, e.currency`,
     )
-    .bind(...binds, monthStart(month), monthStart(nextMonth(month)))
+    .bind(...binds, ...monthRange(month))
     .all<{ sheet_id: string; currency: Currency; total: number }>();
   const map = new Map<string, Totals>();
   for (const r of results) map.set(r.sheet_id, { ...map.get(r.sheet_id), [r.currency]: r.total });
@@ -68,7 +65,7 @@ async function monthSummary(db: D1Database, owner: string, month: string): Promi
         WHERE s.owner_id = ? AND e.status = 'ready' AND e.spent_on >= ? AND e.spent_on < ?
         GROUP BY e.currency`,
     )
-    .bind(owner, monthStart(month), monthStart(nextMonth(month)))
+    .bind(owner, ...monthRange(month))
     .all<{ currency: Currency; total: number; n: number }>();
   const totals: Totals = {};
   const counts: Counts = {};
@@ -87,12 +84,12 @@ sheets.get("/sheets", async (c) => {
   const month = c.req.query("month");
   if (!isMonth(month)) return badMonth(c);
   const owner = c.var.user.id;
-  const { results } = await c.env.DB.prepare(
-    "SELECT * FROM sheets WHERE owner_id = ? ORDER BY activity_at DESC, created_at DESC",
-  )
-    .bind(owner)
-    .all<SheetRow>();
-  const totals = await readyTotals(c.env.DB, "s.owner_id = ?", [owner], month);
+  const [{ results }, totals] = await Promise.all([
+    c.env.DB.prepare("SELECT * FROM sheets WHERE owner_id = ? ORDER BY activity_at DESC, created_at DESC")
+      .bind(owner)
+      .all<SheetRow>(),
+    readyTotals(c.env.DB, "s.owner_id = ?", [owner], month),
+  ]);
   return c.json({ sheets: results.map((r) => toSheet(r, totals.get(r.id))) });
 });
 
@@ -114,9 +111,8 @@ sheets.post("/sheets", async (c) => {
   const errors: FieldErrors = {};
   const nameError = checkSheetName(name);
   if (nameError) errors.name = nameError;
-  if (body.currency !== undefined && body.currency !== null && body.currency !== "VND") {
-    errors.currency = CURRENCY_MESSAGE;
-  }
+  const currencyError = checkCurrency(body.currency);
+  if (currencyError) errors.currency = currencyError;
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
@@ -154,23 +150,20 @@ sheets.patch("/sheets/:id", async (c) => {
   const body = await readJson(c);
   const errors: FieldErrors = {};
   let name = row.name;
-  let currency = row.currency;
   if ("name" in body) {
     name = str(body.name).trim();
     const nameError = checkSheetName(name);
     if (nameError) errors.name = nameError;
   }
-  if (body.currency !== undefined && body.currency !== null) {
-    if (body.currency === "VND") currency = "VND";
-    else errors.currency = CURRENCY_MESSAGE;
-  }
+  const currencyError = checkCurrency(body.currency);
+  if (currencyError) errors.currency = currencyError;
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
   await c.env.DB.prepare("UPDATE sheets SET name = ?, currency = ?, activity_at = ? WHERE id = ?")
-    .bind(name, currency, now, row.id)
+    .bind(name, row.currency, now, row.id)
     .run();
-  const updated: SheetRow = { ...row, name, currency, activity_at: now };
+  const updated: SheetRow = { ...row, name, activity_at: now };
   const totals = monthParam ? await readyTotals(c.env.DB, "s.id = ?", [row.id], monthParam) : undefined;
   return c.json({ sheet: toSheet(updated, totals?.get(row.id)) });
 });

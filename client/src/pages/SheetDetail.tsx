@@ -5,7 +5,7 @@ import { formatMoney, sumReady } from "@shared/money";
 import type { Expense, Sheet } from "@shared/types";
 import { useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
-import { BottomNav, Icon, NotFound } from "../components";
+import { BottomNav, Icon, LoadFailed, Loading, NotFound } from "../components";
 import { Link, navigate, useLocation } from "../router";
 
 function ExpenseRow({ expense: e }: { expense: Expense }) {
@@ -44,10 +44,10 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const picked: Category | null = isCategory(askedCategory) ? askedCategory : null;
 
   function pick(next: Category | null) {
-    const params = new URLSearchParams(search);
-    if (next) params.set("category", next);
-    else params.delete("category");
-    const qs = params.toString();
+    const query = new URLSearchParams(search);
+    if (next) query.set("category", next);
+    else query.delete("category");
+    const qs = query.toString();
     navigate(qs ? `${path}?${qs}` : path, { replace: true });
   }
 
@@ -62,41 +62,33 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const all = expRes.data?.expenses;
 
   const isCurrent = month === monthOf(today);
-  const presentNow = all ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c)) : [];
-  const resolvedCategory = picked && presentNow.includes(picked) ? picked : null;
-  const showEmpty = all !== undefined && all.length === 0 && resolvedCategory === null && query.trim() === "" && isCurrent;
+  const present = all ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c)) : [];
+  const category = picked && present.includes(picked) ? picked : null;
+  const showEmpty = all !== undefined && all.length === 0 && category === null && query.trim() === "" && isCurrent;
 
   let body = null;
   if (failed) {
     body = (
-      <div className="empty">
-        <p>Không tải được sổ này.</p>
-        <button
-          className="btn secondary"
-          type="button"
-          onClick={() => {
-            sheetRes.reload();
-            expRes.reload();
-          }}
-          style={{ width: "auto", padding: "0 24px" }}
-        >
-          Thử lại
-        </button>
-      </div>
+      <LoadFailed
+        error={failed}
+        text="Không tải được sổ này."
+        onRetry={() => {
+          sheetRes.reload();
+          expRes.reload();
+        }}
+      />
     );
   } else if (!sheet || !all) {
-    body = <p className="center-text">Đang tải…</p>;
+    body = <Loading />;
   } else {
-    const present = presentNow;
-    const category = resolvedCategory;
     const needle = query.trim().toLowerCase();
     const filtering = category !== null || needle !== "";
-    const rows = all
-      .filter((e) => category === null || e.category === category)
-      .filter(
-        (e) => needle === "" || (e.item ?? "").toLowerCase().includes(needle) || (e.note ?? "").toLowerCase().includes(needle),
-      )
-      .sort((a, b) => (a.spentOn === b.spentOn ? b.createdAt - a.createdAt : a.spentOn < b.spentOn ? 1 : -1));
+    // Already newest first from the server (spent_on DESC, created_at DESC).
+    const rows = all.filter(
+      (e) =>
+        (category === null || e.category === category) &&
+        (needle === "" || (e.item ?? "").toLowerCase().includes(needle) || (e.note ?? "").toLowerCase().includes(needle)),
+    );
 
     const totals = sumReady(rows);
     const total = (
@@ -153,7 +145,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
             </span>
             <h2 id="sheet-empty">Chưa có khoản chi nào</h2>
             <p>Thêm khoản chi đầu tiên của bạn.</p>
-            <Link className="btn primary" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ width: "auto", padding: "0 24px", marginTop: 10 }}>
+            <Link className="btn primary inline" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ marginTop: 10 }}>
               <Icon name="plus" />
               Thêm khoản chi đầu tiên
             </Link>

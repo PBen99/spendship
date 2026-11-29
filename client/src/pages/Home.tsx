@@ -1,31 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { localToday, monthName, monthOf, prevMonth } from "@shared/dates";
 import { formatMoney, percentChange } from "@shared/money";
 import type { Sheet, Summary } from "@shared/types";
 import { useApi } from "../api";
 import { useAuth } from "../auth";
-import { BottomNav, Icon, MonthCard, SheetRow } from "../components";
+import { BottomNav, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials, useDismiss } from "../components";
 import { Link, navigate } from "../router";
 
 function AvatarMenu({ initials, onSignOut, busy }: { initials: string; onSignOut(): void; busy: boolean }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const ref = useDismiss(open, () => setOpen(false));
 
   return (
     <div className="menu-wrap" ref={ref}>
@@ -69,78 +53,50 @@ export function Home() {
     }
   }
 
-  const initials = user.displayName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
-
   const error = summary.error || sheetsRes.error;
-  const ready = summary.data && sheetsRes.data;
+  const ready = sheetsRes.data && summary.data;
   const sheets = sheetsRes.data?.sheets ?? [];
   const hasSheets = sheets.length > 0;
-  const prev = prevMonth(month);
-
-  let card = null;
-  if (ready && summary.data) {
-    const { month: cur, previous } = summary.data;
-    if (!hasSheets) {
-      card = (
-        <MonthCard
-          label="Tháng này"
-          title={`Chi tiêu ${monthName(month)}`}
-          headline={formatMoney(0)}
-          sub="Tổng chi tiêu tháng sẽ hiện ở đây khi bạn thêm khoản chi."
-        />
-      );
-    } else {
-      const total = cur.totals.VND ?? 0;
-      card = (
-        <MonthCard
-          label="Tháng này"
-          title={`Chi tiêu ${monthName(month)}`}
-          headline={formatMoney(total)}
-          stats={[
-            { label: "Khoản đã chốt", value: String(cur.counts.VND ?? 0) },
-            { label: `So với ${monthName(prev)}`, value: percentChange(total, previous.totals.VND ?? 0) },
-          ]}
-        />
-      );
-    }
-  }
+  const total = hasSheets ? (ready?.month.totals.VND ?? 0) : 0;
 
   const addHref = hasSheets ? `/sheets/${sheets[0]!.id}/expenses/new` : "/sheets/new";
 
   return (
     <main className="screen with-nav">
       <div className="home-head">
-        <AvatarMenu initials={initials} onSignOut={handleSignOut} busy={busy} />
+        <AvatarMenu initials={initials(user.displayName)} onSignOut={handleSignOut} busy={busy} />
         <div className="who">
           <div className="help">{ready && !hasSheets ? "Chào mừng" : "Chào mừng trở lại"}</div>
           <b>{user.displayName}</b>
         </div>
       </div>
       {error ? (
-        <div className="empty">
-          <p>Không tải được tóm tắt của bạn.</p>
-          <button
-            className="btn secondary"
-            type="button"
-            onClick={() => {
-              summary.reload();
-              sheetsRes.reload();
-            }}
-            style={{ width: "auto", padding: "0 24px" }}
-          >
-            Thử lại
-          </button>
-        </div>
+        <LoadFailed
+          error={error}
+          text="Không tải được tóm tắt của bạn."
+          onRetry={() => {
+            summary.reload();
+            sheetsRes.reload();
+          }}
+        />
       ) : !ready ? (
-        <p className="center-text">Đang tải…</p>
+        <Loading />
       ) : (
         <>
-          {card}
+          <MonthCard
+            label="Tháng này"
+            title={`Chi tiêu ${monthName(month)}`}
+            headline={formatMoney(total)}
+            sub={hasSheets ? undefined : "Tổng chi tiêu tháng sẽ hiện ở đây khi bạn thêm khoản chi."}
+            stats={
+              hasSheets
+                ? [
+                    { label: "Khoản đã chốt", value: String(ready.month.counts.VND ?? 0) },
+                    { label: `So với ${monthName(prevMonth(month))}`, value: percentChange(total, ready.previous.totals.VND ?? 0) },
+                  ]
+                : undefined
+            }
+          />
           {hasSheets ? (
             <>
               <div className="quick-actions">

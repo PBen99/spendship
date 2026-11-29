@@ -27,6 +27,9 @@ function shiftMonth(m: string, delta: number): string {
 export const nextMonth = (m: string): string => shiftMonth(m, 1);
 export const prevMonth = (m: string): string => shiftMonth(m, -1);
 
+/** First day of the month and first day of the next one: the `spent_on >= from AND < to` window. */
+export const monthRange = (m: string): [string, string] => [monthStart(m), monthStart(nextMonth(m))];
+
 export function localToday(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, fieldErrors, type User } from "../api";
 import { useAuth } from "../auth";
-import { Field, Icon } from "../components";
+import { Field, Icon, initials } from "../components";
 import { Link, navigate } from "../router";
 
 type Pending = { name: string; email: string };
@@ -11,15 +11,6 @@ type Check = { state: "idle" | "checking" } | { state: "ok" } | { state: "bad"; 
 function suggestFrom(email: string): string {
   const base = email.split("@")[0].toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 26);
   return base.length >= 3 ? base : `${base}user`;
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
 }
 
 export function GoogleUsername() {
@@ -92,7 +83,7 @@ export function GoogleUsername() {
     <form className="screen" onSubmit={submit} noValidate>
       <div className="topbar">
         <Link className="icon-btn" href="/signup" aria-label="Quay lại đăng nhập">
-          <Icon name="back" />
+          <Icon name="chevronLeft" />
         </Link>
       </div>
       <h1 className="title" style={{ marginTop: 0 }}>

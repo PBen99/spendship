@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { formatMoney } from "@shared/money";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
@@ -11,7 +11,6 @@ type IconName =
   | "eye"
   | "mail"
   | "globe"
-  | "back"
   | "alert"
   | "check"
   | "logout"
@@ -25,7 +24,8 @@ type IconName =
   | "edit"
   | "calendar"
   | "note"
-  | "stats";
+  | "stats"
+  | "list";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -58,7 +58,6 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
     </>
   ),
-  back: <path d="m15 18-6-6 6-6" />,
   alert: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -125,6 +124,7 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M20.5 15A9 9 0 1 1 9 3.5" />
     </>
   ),
+  list: <path d="M4 7h16M4 12h16M4 17h10" />,
 };
 
 export function Icon({ name, size }: { name: IconName; size?: number }) {
@@ -150,22 +150,25 @@ export function Logo() {
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   id: string;
   label: string;
-  icon: IconName;
+  icon?: IconName;
   help?: ReactNode;
   error?: string | null;
   okMessage?: string | null;
   prefix?: string;
+  /** Rendered after the input, inside the control (e.g. the password eye button). */
+  trailing?: ReactNode;
 };
 
-export function Field({ id, label, icon, help, error, okMessage, prefix, ...input }: FieldProps) {
+export function Field({ id, label, icon, help, error, okMessage, prefix, trailing, ...input }: FieldProps) {
   const helpId = `${id}-help`;
   const message = error ?? okMessage ?? help;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className={`control${error ? " invalid" : okMessage ? " valid" : ""}`}>
-        {prefix ? <span aria-hidden="true" style={{ color: "var(--muted)" }}>{prefix}</span> : <Icon name={icon} />}
+        {prefix ? <span aria-hidden="true" style={{ color: "var(--muted)" }}>{prefix}</span> : icon ? <Icon name={icon} /> : null}
         <input id={id} aria-invalid={error ? true : undefined} aria-describedby={message ? helpId : undefined} {...input} />
+        {trailing}
       </div>
       {message ? (
         <p id={helpId} className={`help${error ? " error" : okMessage ? " ok" : ""}`}>
@@ -176,23 +179,23 @@ export function Field({ id, label, icon, help, error, okMessage, prefix, ...inpu
   );
 }
 
-export function PasswordField(props: Omit<FieldProps, "icon" | "type">) {
-  const [show, setShow] = useState(false);
-  const { id, label, help, error, ...input } = props;
-  const helpId = `${id}-help`;
-  const message = error ?? help;
+/** Error paragraph for a field that is not a plain Field (amount, category chips). */
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <div className={`control${error ? " invalid" : ""}`}>
-        <Icon name="lock" />
-        <input
-          id={id}
-          type={show ? "text" : "password"}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={message ? helpId : undefined}
-          {...input}
-        />
+    <p id={id} className="help error">
+      {children}
+    </p>
+  );
+}
+
+export function PasswordField(props: Omit<FieldProps, "icon" | "type" | "trailing">) {
+  const [show, setShow] = useState(false);
+  return (
+    <Field
+      {...props}
+      icon="lock"
+      type={show ? "text" : "password"}
+      trailing={
         <button
           type="button"
           className="eye"
@@ -202,13 +205,8 @@ export function PasswordField(props: Omit<FieldProps, "icon" | "type">) {
         >
           <Icon name="eye" />
         </button>
-      </div>
-      {message ? (
-        <p id={helpId} className={`help${error ? " error" : ""}`}>
-          {message}
-        </p>
-      ) : null}
-    </div>
+      }
+    />
   );
 }
 
@@ -238,22 +236,23 @@ export function NotFound() {
         Không tìm thấy
       </h1>
       <p className="center-text">Sổ hoặc khoản chi này không tồn tại.</p>
-      <Link className="btn secondary" href="/" style={{ width: "auto", padding: "0 24px" }}>
+      <Link className="btn secondary inline" href="/">
         Về trang chủ
       </Link>
     </main>
   );
 }
 
-export function BottomNav({ current }: { current: "home" | "sheets" | "stats" }) {
-  const items = [
-    { key: "home", href: "/", label: "Trang chủ", icon: "home" },
-    { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
-    { key: "stats", href: "/stats", label: "Thống kê", icon: "stats" },
-  ] as const;
+const NAV_ITEMS = [
+  { key: "home", href: "/", label: "Trang chủ", icon: "home" },
+  { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
+  { key: "stats", href: "/stats", label: "Thống kê", icon: "stats" },
+] as const;
+
+export function BottomNav({ current }: { current: (typeof NAV_ITEMS)[number]["key"] }) {
   return (
     <nav className="bottom-nav" aria-label="Điều hướng chính">
-      {items.map((it) => (
+      {NAV_ITEMS.map((it) => (
         <Link key={it.key} href={it.href} aria-current={it.key === current ? "page" : undefined}>
           <Icon name={it.icon} />
           {it.label}
@@ -329,24 +328,80 @@ export function useSessionGuard(): (err: unknown) => boolean {
   };
 }
 
-/** Full-screen load failure: honest cause, a retry, and a redirect on 401. */
-export function LoadError({ error, reload }: { error: unknown; reload?: () => void }) {
+/** True when `error` is a 401; then sends the user to sign-in once the component has rendered. */
+function useExpiredRedirect(error: unknown): boolean {
   const guard = useSessionGuard();
   const expired = error instanceof ApiError && error.status === 401;
   useEffect(() => {
     if (expired) guard(error);
   }, [expired]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (expired) return null;
+  return expired;
+}
+
+/** Full-screen load failure: honest cause, a retry, and a redirect on 401. */
+export function LoadError({ error, reload }: { error: unknown; reload?: () => void }) {
+  if (useExpiredRedirect(error)) return null;
   return (
     <main className="screen center">
       <p className="center-text">{failureText(error)}</p>
       {reload ? (
-        <button className="btn secondary" type="button" onClick={reload} style={{ width: "auto", padding: "0 24px" }}>
+        <button className="btn secondary inline" type="button" onClick={reload}>
           Thử lại
         </button>
       ) : null}
     </main>
   );
+}
+
+/** Inline load failure inside a page: the page's own text and a retry; a 401 goes to sign-in instead. */
+export function LoadFailed({ error, text, onRetry }: { error: unknown; text: string; onRetry: () => void }) {
+  if (useExpiredRedirect(error)) return null;
+  return (
+    <div className="empty">
+      <p>{text}</p>
+      <button className="btn secondary inline" type="button" onClick={onRetry}>
+        Thử lại
+      </button>
+    </div>
+  );
+}
+
+/** "Đang tải…": a full screen (`full`) or a line inside a page. */
+export function Loading({ full }: { full?: boolean }) {
+  return full ? <main className="screen center">Đang tải…</main> : <p className="center-text">Đang tải…</p>;
+}
+
+/** Up to two initials of a display name, for avatars. */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+/** Closes a popup on a mousedown outside the returned wrapper ref, or on Escape, while `open`. */
+export function useDismiss(open: boolean, close: () => void): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) closeRef.current();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  return ref;
 }
 
 /** Modal confirmation. Focus moves in, Tab stays inside, Escape or cancel closes it, focus goes back. */

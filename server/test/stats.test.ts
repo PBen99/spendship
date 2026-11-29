@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeClient, signedIn, type Client } from "./client";
+import { insertExpense, makeClient, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 
 type StatsJson = {
@@ -9,27 +9,9 @@ type StatsJson = {
   drafts: { count: number; amount: number; onlyId: string | null };
 };
 
-let seq = 0;
-
 async function create(client: Client, name = "Groceries") {
   const res = await client.post("/api/sheets", { name, currency: "VND" });
   return ((await res.json()) as { sheet: { id: string } }).sheet.id;
-}
-
-function insert(
-  client: Client,
-  sheetId: string,
-  e: { status: string; amount: number | null; category?: string | null; spentOn?: string; currency?: string },
-) {
-  const owner = client.sqlite.db.prepare("SELECT owner_id FROM sheets WHERE id = ?").get(sheetId) as { owner_id: string };
-  const id = `st${++seq}`;
-  client.sqlite.db
-    .prepare(
-      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?, 1, 1)`,
-    )
-    .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.category ?? null, e.spentOn ?? "2026-11-10");
-  return id;
 }
 
 async function stats(client: Client, query = "?month=2026-11") {
@@ -38,10 +20,10 @@ async function stats(client: Client, query = "?month=2026-11") {
 
 async function seedMain(client: Client) {
   const a = await create(client);
-  insert(client, a, { status: "ready", amount: 1323000, category: "food" });
-  insert(client, a, { status: "ready", amount: 724500, category: "home" });
-  const draftId = insert(client, a, { status: "draft", amount: 180000, category: "food" });
-  insert(client, a, { status: "void", amount: 99, category: "fun" });
+  insertExpense(client, a, { status: "ready", amount: 1323000, category: "food" });
+  insertExpense(client, a, { status: "ready", amount: 724500, category: "home" });
+  const draftId = insertExpense(client, a, { status: "draft", amount: 180000, category: "food" });
+  insertExpense(client, a, { status: "void", amount: 99, category: "fun" });
   return { a, draftId };
 }
 
@@ -74,11 +56,11 @@ describe("stats API", () => {
   it("month bounds", async () => {
     const client = await signedIn();
     const a = await create(client);
-    insert(client, a, { status: "ready", amount: 1, category: "food", spentOn: "2026-10-31" });
-    insert(client, a, { status: "ready", amount: 20, category: "food", spentOn: "2026-11-01" });
-    insert(client, a, { status: "ready", amount: 300, category: "food", spentOn: "2026-11-30" });
-    insert(client, a, { status: "ready", amount: 4000, category: "food", spentOn: "2026-12-01" });
-    insert(client, a, { status: "draft", amount: 50000, spentOn: "2026-12-01" });
+    insertExpense(client, a, { status: "ready", amount: 1, category: "food", spentOn: "2026-10-31" });
+    insertExpense(client, a, { status: "ready", amount: 20, category: "food", spentOn: "2026-11-01" });
+    insertExpense(client, a, { status: "ready", amount: 300, category: "food", spentOn: "2026-11-30" });
+    insertExpense(client, a, { status: "ready", amount: 4000, category: "food", spentOn: "2026-12-01" });
+    insertExpense(client, a, { status: "draft", amount: 50000, spentOn: "2026-12-01" });
     const body = await stats(client);
     expect(body.total).toBe(320);
     expect(body.categories).toEqual([{ category: "food", amount: 320, count: 2 }]);
@@ -89,10 +71,10 @@ describe("stats API", () => {
     const client = await signedIn();
     const a = await create(client, "A");
     const b = await create(client, "B");
-    insert(client, a, { status: "ready", amount: 100, category: "food" });
-    insert(client, b, { status: "ready", amount: 200, category: "food" });
-    const draftA = insert(client, a, { status: "draft", amount: 7 });
-    insert(client, b, { status: "draft", amount: 11 });
+    insertExpense(client, a, { status: "ready", amount: 100, category: "food" });
+    insertExpense(client, b, { status: "ready", amount: 200, category: "food" });
+    const draftA = insertExpense(client, a, { status: "draft", amount: 7 });
+    insertExpense(client, b, { status: "draft", amount: 11 });
     const all = await stats(client);
     expect(all.total).toBe(300);
     expect(all.drafts).toMatchObject({ count: 2, amount: 18, onlyId: null });
@@ -105,9 +87,9 @@ describe("stats API", () => {
   it("ignores non-VND rows", async () => {
     const client = await signedIn();
     const a = await create(client);
-    insert(client, a, { status: "ready", amount: 100, category: "food" });
-    insert(client, a, { status: "ready", amount: 5000, category: "fun", currency: "USD" });
-    insert(client, a, { status: "draft", amount: 9000, currency: "USD" });
+    insertExpense(client, a, { status: "ready", amount: 100, category: "food" });
+    insertExpense(client, a, { status: "ready", amount: 5000, category: "fun", currency: "USD" });
+    insertExpense(client, a, { status: "draft", amount: 9000, currency: "USD" });
     const body = await stats(client);
     expect(body.total).toBe(100);
     expect(body.categories).toEqual([{ category: "food", amount: 100, count: 1 }]);
@@ -117,9 +99,9 @@ describe("stats API", () => {
   it("sort order", async () => {
     const client = await signedIn();
     const a = await create(client);
-    insert(client, a, { status: "ready", amount: 500, category: "home" });
-    insert(client, a, { status: "ready", amount: 500, category: "food" });
-    insert(client, a, { status: "ready", amount: 900, category: "fun" });
+    insertExpense(client, a, { status: "ready", amount: 500, category: "home" });
+    insertExpense(client, a, { status: "ready", amount: 500, category: "food" });
+    insertExpense(client, a, { status: "ready", amount: 900, category: "fun" });
     expect((await stats(client)).categories.map((c) => c.category)).toEqual(["fun", "food", "home"]);
   });
 
@@ -127,8 +109,8 @@ describe("stats API", () => {
     const client = await signedIn();
     expect((await stats(client)).drafts).toEqual({ count: 0, amount: 0, onlyId: null });
     const a = await create(client);
-    insert(client, a, { status: "draft", amount: null });
-    insert(client, a, { status: "draft", amount: null });
+    insertExpense(client, a, { status: "draft", amount: null });
+    insertExpense(client, a, { status: "draft", amount: null });
     expect((await stats(client)).drafts).toEqual({ count: 2, amount: 0, onlyId: null });
   });
 
@@ -165,8 +147,8 @@ describe("stats API", () => {
     const db = freshDb();
     const one = await signedIn("owner.one", db);
     const two = await signedIn("other.two", db);
-    insert(one, await create(one), { status: "ready", amount: 100, category: "food" });
-    insert(two, await create(two), { status: "ready", amount: 2000, category: "home" });
+    insertExpense(one, await create(one), { status: "ready", amount: 100, category: "food" });
+    insertExpense(two, await create(two), { status: "ready", amount: 2000, category: "home" });
     expect((await stats(one)).total).toBe(100);
     expect((await stats(two)).total).toBe(2000);
   });

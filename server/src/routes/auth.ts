@@ -3,18 +3,12 @@ import { publicUser, type AppContext, type AppEnv, type UserRow } from "../env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "../lib/crypto";
 import { readJson } from "../lib/json";
 import { createSession, destroySession, getSessionUser } from "../lib/session";
-import {
-  checkDisplayName,
-  checkEmail,
-  checkPassword,
-  checkUsername,
-  normalizeUsername,
-  str,
-  type FieldErrors,
-} from "../lib/validate";
+import { insertUser } from "../lib/users";
+import { normalizeUsername, str, type FieldErrors } from "../lib/validate";
+import { checkDisplayName, checkEmail, checkPassword, checkUsername } from "../shared/account";
 
-export const MAX_FAILURES = 5;
-export const LOCK_MS = 5 * 60 * 1000;
+const MAX_FAILURES = 5;
+const LOCK_MS = 5 * 60 * 1000;
 
 export const auth = new Hono<AppEnv>();
 
@@ -77,12 +71,7 @@ auth.post("/auth/signup", async (c) => {
     password_hash: await hashPassword(password),
     google_sub: null,
   };
-  await c.env.DB.prepare(
-    `INSERT INTO users (id, username, email, display_name, password_hash, google_sub, created_at)
-     VALUES (?, ?, ?, ?, ?, NULL, ?)`,
-  )
-    .bind(user.id, user.username, user.email, user.display_name, user.password_hash, Date.now())
-    .run();
+  await insertUser(c.env.DB, user).run();
   await createSession(c, user.id);
   return c.json({ user: publicUser(user) }, 201);
 });

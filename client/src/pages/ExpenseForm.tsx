@@ -4,7 +4,7 @@ import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } fr
 import { formatAmount, parseAmount } from "@shared/money";
 import type { Expense, ExpenseDetail, Sheet } from "@shared/types";
 import { ApiError, FAILED, OFFLINE, api, fieldErrors, useApi, type FieldErrors } from "../api";
-import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
+import { Alert, Field, FieldError, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Link, Redirect, navigate, useLocation } from "../router";
 
 type Values = {
@@ -15,23 +15,40 @@ type Values = {
   note: string;
 };
 
-/** Runs the shared server validation; the amount text's own parse error is more specific, so it wins. */
-function check(v: Values, target: "ready" | "draft"): FieldErrors {
+/** Form values for an expense being edited, or a blank new one dated today. */
+function toValues(expense?: ExpenseDetail): Values {
+  return {
+    amount: expense && expense.amount !== null ? formatAmount(expense.amount) : "",
+    item: expense?.item ?? "",
+    category: expense?.category ?? null,
+    spentOn: expense?.spentOn ?? localToday(),
+    note: expense?.note ?? "",
+  };
+}
+
+/** Request fields from form values, plus the amount text's parse error when it does not parse. */
+function toFields(v: Values) {
   const text = v.amount.trim();
   const parsed = text === "" ? null : parseAmount(text);
-  const result = validateExpenseBody(
-    {
+  return {
+    fields: {
       amount: parsed?.ok ? parsed.minor : null,
-      item: v.item,
+      item: v.item.trim() === "" ? null : v.item.trim(),
       category: v.category,
       spentOn: v.spentOn,
-      note: v.note,
+      note: v.note.trim() === "" ? null : v.note.trim(),
     },
-    target,
-  );
+    amountError: parsed && !parsed.ok ? parsed.error : null,
+  };
+}
+
+/** Runs the shared server validation; the amount text's own parse error is more specific, so it wins. */
+function check(v: Values, target: "ready" | "draft"): FieldErrors {
+  const { fields, amountError } = toFields(v);
+  const result = validateExpenseBody(fields, target);
   const errors: FieldErrors = result.ok ? {} : { ...result.errors };
-  if (parsed && !parsed.ok) {
-    errors.amount = parsed.error;
+  if (amountError) {
+    errors.amount = amountError;
     delete errors.form; // an amount was typed, it just does not parse
   }
   return errors;
@@ -41,7 +58,7 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
   const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
   if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <main className="screen center">Đang tải…</main>;
+  if (!data) return <Loading full />;
   const sheet = data.sheets.find((s) => s.id === id);
   if (!sheet) return <NotFound />;
   return <FormBody sheet={sheet} sheets={data.sheets} wantReady={false} />;
@@ -53,7 +70,7 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`);
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <main className="screen center">Đang tải…</main>;
+  if (!data) return <Loading full />;
   const wantReady = search.get("ready") === "1";
   // A Void expense is not editable; it only goes back to draft or is deleted.
   if (data.expense.status === "void") return <Redirect to={`/expenses/${id}`} />;
@@ -76,25 +93,13 @@ function FormBody({
   const canDraft = !expense || expense.status === "draft";
   const primaryLabel = expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
 
-  const [amount, setAmount] = useState(expense && expense.amount !== null ? formatAmount(expense.amount) : "");
-  const [item, setItem] = useState(expense?.item ?? "");
-  const [category, setCategory] = useState<Category | null>(expense?.category ?? null);
-  const [spentOn, setSpentOn] = useState(expense?.spentOn ?? localToday());
-  const [note, setNote] = useState(expense?.note ?? "");
-  const [errors, setErrors] = useState<FieldErrors>(() =>
-    wantReady && expense
-      ? check(
-          {
-            amount: expense.amount !== null ? formatAmount(expense.amount) : "",
-            item: expense.item ?? "",
-            category: expense.category,
-            spentOn: expense.spentOn,
-            note: expense.note ?? "",
-          },
-          "ready",
-        )
-      : {},
-  );
+  const [initial] = useState(() => toValues(expense));
+  const [amount, setAmount] = useState(initial.amount);
+  const [item, setItem] = useState(initial.item);
+  const [category, setCategory] = useState<Category | null>(initial.category);
+  const [spentOn, setSpentOn] = useState(initial.spentOn);
+  const [note, setNote] = useState(initial.note);
+  const [errors, setErrors] = useState<FieldErrors>(() => (wantReady && expense ? check(initial, "ready") : {}));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
   const inFlight = useRef(false);
@@ -120,14 +125,7 @@ function FormBody({
     setBusy(true);
     setFailed(null);
     setErrors({});
-    const parsed = amount.trim() === "" ? null : parseAmount(amount);
-    const fields = {
-      amount: parsed?.ok ? parsed.minor : null,
-      item: item.trim() === "" ? null : item.trim(),
-      category,
-      spentOn,
-      note: note.trim() === "" ? null : note.trim(),
-    };
+    const { fields } = toFields(values);
     try {
       if (expense) {
         const body = target === "ready" && expense.status !== "ready" ? { ...fields, status: "ready" } : fields;
@@ -172,7 +170,7 @@ function FormBody({
     <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
       <div className="topbar">
         <Link className="icon-btn" href={back} aria-label="Quay lại">
-          <Icon name="back" />
+          <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">{expense ? "Sửa khoản chi" : "Khoản chi mới"}</h1>
       </div>
@@ -198,7 +196,7 @@ function FormBody({
             autoComplete="off"
             value={amount}
             aria-invalid={amountError ? true : undefined}
-            aria-describedby={amountError ? "ex-amount-err" : undefined}
+            aria-describedby={amountError ? "ex-amount-help" : undefined}
             onChange={(e) => {
               setAmount(e.target.value);
               clear("amount", "form");
@@ -208,11 +206,7 @@ function FormBody({
             ₫
           </span>
         </div>
-        {amountError ? (
-          <p id="ex-amount-err" className="help error">
-            {amountError}
-          </p>
-        ) : null}
+        {amountError ? <FieldError id="ex-amount-help">{amountError}</FieldError> : null}
         {sheets && sheet ? (
           <select
             className="sheet-pick"
@@ -231,54 +225,32 @@ function FormBody({
         )}
       </div>
 
-      <div className="field">
-        <label htmlFor="ex-item">Nội dung</label>
-        <div className={`control${errors.item ? " invalid" : ""}`}>
-          <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h10" />
-          </svg>
-          <input
-            id="ex-item"
-            placeholder="Bạn đã trả cho gì?"
-            autoComplete="off"
-            value={item}
-            aria-invalid={errors.item ? true : undefined}
-            aria-describedby={errors.item ? "ex-item-err" : undefined}
-            onChange={(e) => {
-              setItem(e.target.value);
-              clear("item", "form");
-            }}
-          />
-        </div>
-        {errors.item ? (
-          <p id="ex-item-err" className="help error">
-            {errors.item}
-          </p>
-        ) : null}
-      </div>
+      <Field
+        id="ex-item"
+        label="Nội dung"
+        icon="list"
+        placeholder="Bạn đã trả cho gì?"
+        autoComplete="off"
+        value={item}
+        error={errors.item}
+        onChange={(e) => {
+          setItem(e.target.value);
+          clear("item", "form");
+        }}
+      />
 
-      <div className="field">
-        <label htmlFor="ex-date">Ngày</label>
-        <div className={`control${errors.spentOn ? " invalid" : ""}`}>
-          <Icon name="calendar" />
-          <input
-            id="ex-date"
-            type="date"
-            value={spentOn}
-            aria-invalid={errors.spentOn ? true : undefined}
-            aria-describedby={errors.spentOn ? "ex-date-err" : undefined}
-            onChange={(e) => {
-              setSpentOn(e.target.value);
-              clear("spentOn");
-            }}
-          />
-        </div>
-        {errors.spentOn ? (
-          <p id="ex-date-err" className="help error">
-            {errors.spentOn}
-          </p>
-        ) : null}
-      </div>
+      <Field
+        id="ex-date"
+        label="Ngày"
+        icon="calendar"
+        type="date"
+        value={spentOn}
+        error={errors.spentOn}
+        onChange={(e) => {
+          setSpentOn(e.target.value);
+          clear("spentOn");
+        }}
+      />
 
       <div className="field">
         <span className="label" id="ex-cat">
@@ -288,7 +260,7 @@ function FormBody({
           className={`chips-scroll chips-pad${errors.category ? " invalid" : ""}`}
           role="group"
           aria-labelledby="ex-cat"
-          aria-describedby={errors.category ? "ex-cat-err" : undefined}
+          aria-describedby={errors.category ? "ex-cat-help" : undefined}
         >
           {CATEGORY_KEYS.map((k) => (
             <button
@@ -305,36 +277,22 @@ function FormBody({
             </button>
           ))}
         </div>
-        {errors.category ? (
-          <p id="ex-cat-err" className="help error">
-            {errors.category}
-          </p>
-        ) : null}
+        {errors.category ? <FieldError id="ex-cat-help">{errors.category}</FieldError> : null}
       </div>
 
-      <div className="field">
-        <label htmlFor="ex-note">Ghi chú (không bắt buộc)</label>
-        <div className={`control${errors.note ? " invalid" : ""}`}>
-          <Icon name="note" />
-          <input
-            id="ex-note"
-            placeholder="Thêm ghi chú"
-            autoComplete="off"
-            value={note}
-            aria-invalid={errors.note ? true : undefined}
-            aria-describedby={errors.note ? "ex-note-err" : undefined}
-            onChange={(e) => {
-              setNote(e.target.value);
-              clear("note");
-            }}
-          />
-        </div>
-        {errors.note ? (
-          <p id="ex-note-err" className="help error">
-            {errors.note}
-          </p>
-        ) : null}
-      </div>
+      <Field
+        id="ex-note"
+        label="Ghi chú (không bắt buộc)"
+        icon="note"
+        placeholder="Thêm ghi chú"
+        autoComplete="off"
+        value={note}
+        error={errors.note}
+        onChange={(e) => {
+          setNote(e.target.value);
+          clear("note");
+        }}
+      />
 
       <div className={`push-bottom form-actions${canDraft ? "" : " single"}`}>
         {canDraft ? (

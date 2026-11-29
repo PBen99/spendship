@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { isSecureOrigin, publicUser, type AppContext, type AppEnv, type UserRow } from "../env";
 import { randomToken, sha256Base64Url, sha256Hex } from "../lib/crypto";
+import { readJson } from "../lib/json";
 import { createSession } from "../lib/session";
+import { insertUser } from "../lib/users";
 import { normalizeUsername, str } from "../lib/validate";
 import { usernameProblem } from "./auth";
 
@@ -24,6 +26,11 @@ function callbackUrl(c: AppContext): string {
 
 function cookieOptions(c: AppContext, maxAge: number) {
   return { httpOnly: true, secure: isSecureOrigin(c), sameSite: "Lax" as const, path: COOKIE_PATH, maxAge };
+}
+
+function googleCreds(c: AppContext): { clientId: string; clientSecret: string } | null {
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = c.env;
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
 }
 
 function fail(c: AppContext, reason: "google_failed" | "google_email_in_use") {
@@ -53,8 +60,9 @@ function decodeJwtPayload(jwt: string): IdTokenClaims | null {
 }
 
 google.get("/start", async (c) => {
-  const clientId = c.env.GOOGLE_CLIENT_ID;
-  if (!clientId || !c.env.GOOGLE_CLIENT_SECRET) return fail(c, "google_failed");
+  const creds = googleCreds(c);
+  if (!creds) return fail(c, "google_failed");
+  const { clientId } = creds;
   const state = randomToken();
   const verifier = randomToken();
   setCookie(c, FLOW_COOKIE, `${state}.${verifier}`, cookieOptions(c, FLOW_TTL_S));
@@ -78,9 +86,9 @@ google.get("/callback", async (c) => {
   const code = c.req.query("code");
   if (!state || !verifier || !code || c.req.query("state") !== state) return fail(c, "google_failed");
 
-  const clientId = c.env.GOOGLE_CLIENT_ID;
-  const clientSecret = c.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return fail(c, "google_failed");
+  const creds = googleCreds(c);
+  if (!creds) return fail(c, "google_failed");
+  const { clientId, clientSecret } = creds;
 
   // The id_token comes straight from Google over TLS, so checking its claims is enough;
   // there is no need to verify its signature against Google's keys.
@@ -157,12 +165,7 @@ google.post("/complete", async (c) => {
   const pending = await readPending(c);
   if (!pending) return c.json({ error: "no_pending_signup" }, 404);
 
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await c.req.json()) as Record<string, unknown>;
-  } catch {
-    // treated as an empty username below
-  }
+  const body = await readJson(c);
   const username = normalizeUsername(str(body.username));
   const problem = await usernameProblem(c, username);
   if (problem) return c.json({ errors: { username: problem.message } }, problem.code === "taken" ? 409 : 400);
@@ -184,10 +187,7 @@ google.post("/complete", async (c) => {
     google_sub: pending.google_sub,
   };
   await c.env.DB.batch([
-    c.env.DB.prepare(
-      `INSERT INTO users (id, username, email, display_name, password_hash, google_sub, created_at)
-       VALUES (?, ?, ?, ?, NULL, ?, ?)`,
-    ).bind(user.id, user.username, user.email, user.display_name, user.google_sub, Date.now()),
+    insertUser(c.env.DB, user),
     c.env.DB.prepare("DELETE FROM google_pending WHERE token_hash = ?").bind(pending.token_hash),
   ]);
   deleteCookie(c, PENDING_COOKIE, { path: COOKIE_PATH, secure: isSecureOrigin(c) });

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { api, fieldErrors, type FieldErrors, type User } from "../api";
+import { checkPassword } from "@shared/account";
+import { OFFLINE, api, fieldErrors, type FieldErrors, type User } from "../api";
 import { useAuth } from "../auth";
 import { Alert, Field, GoogleButton, Icon, PasswordField } from "../components";
 import { Link, navigate } from "../router";
@@ -33,20 +34,18 @@ export function SignUp() {
     }
   }
 
-  const passwordTooShort = form.password.length > 0 && form.password.length < 8;
-
   return (
     <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
       <div className="topbar">
         <Link className="icon-btn" href="/signin" aria-label="Quay lại đăng nhập">
-          <Icon name="back" />
+          <Icon name="chevronLeft" />
         </Link>
       </div>
       <h1 className="title" style={{ marginTop: 0 }}>
         Tạo tài khoản
       </h1>
       <p className="lead">Theo dõi chi tiêu của bạn và chia sổ với bạn bè.</p>
-      {failed ? <Alert>Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.</Alert> : null}
+      {failed ? <Alert>{OFFLINE}</Alert> : null}
       <Field
         id="su-name"
         label="Tên hiển thị"
@@ -85,7 +84,7 @@ export function SignUp() {
         autoComplete="new-password"
         value={form.password}
         onChange={(e) => update("password", e.target.value)}
-        error={errors.password ?? (passwordTooShort ? "Quá ngắn: tối thiểu 8 ký tự." : null)}
+        error={errors.password ?? (form.password ? checkPassword(form.password) : null)}
       />
       <button className="btn primary" type="submit" disabled={busy}>
         Tạo tài khoản
