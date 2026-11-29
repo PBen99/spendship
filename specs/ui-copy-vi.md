@@ -134,3 +134,15 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - History: "Tạo dạng nháp", "Tạo và chốt", "Đã sửa số tiền, danh mục" (fields: số tiền, nội dung,
   ngày, danh mục, ghi chú), "Đã chốt", "Chuyển về nháp", "Đã hủy", "Khôi phục về nháp"
   ("Khôi phục và chốt" only for history written before Void → Ready was removed).
+
+## Statistics (spec 003)
+- Page title "Thống kê"; month chips "Th7" … "Th12" (group label "Tháng"); scope button label
+  "Chọn sổ"; scope options "Tất cả sổ" and each sheet's name; Home quick action "Thống kê".
+- Card "Tất cả sổ · Tháng 11" / "Chi tiêu cá nhân · Tháng 11"; empty chart "—" / "Chưa có dữ liệu".
+- Chart accessible name: "Chi tiêu tháng 11: 3.150.000 ₫, nhiều nhất là Ăn uống (42%)".
+- Note "Chỉ tính khoản đã chốt."
+- Empty state "Không có khoản đã chốt trong tháng 11" / "Thống kê chỉ tính khoản đã chốt. Khoản
+  nháp không được tính." / draft hint "1 khoản nháp (180.000 ₫) đang chờ. Hãy chốt để xem ở
+  đây.", without an amount "2 khoản nháp đang chờ. Hãy chốt để xem ở đây." / button
+  "Thêm khoản chi".
+- Load error "Không tải được thống kê."
