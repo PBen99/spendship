@@ -1,0 +1,58 @@
+// A tiny browser-like client for route tests: same-origin requests and a cookie jar.
+import app from "../src/index";
+import type { Bindings } from "../src/env";
+import { freshDb } from "./d1-sqlite";
+
+export const ORIGIN = "http://localhost";
+
+export type Client = ReturnType<typeof makeClient>;
+
+export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN) {
+  const { d1, sqlite } = freshDb();
+  const env: Bindings = { DB: d1, ...extraEnv };
+  const jar = new Map<string, string>();
+
+  function storeCookies(res: Response) {
+    for (const header of res.headers.getSetCookie()) {
+      const [pair, ...attrs] = header.split(";");
+      const eq = pair.indexOf("=");
+      const name = pair.slice(0, eq).trim();
+      const value = pair.slice(eq + 1).trim();
+      const expired = attrs.some((a) => /max-age=0\b/i.test(a.trim()) || /expires=Thu, 01 Jan 1970/i.test(a));
+      if (expired || value === "") jar.delete(name);
+      else jar.set(name, value);
+    }
+  }
+
+  async function request(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+    const headers: Record<string, string> = { ...init.headers };
+    const method = init.method ?? "GET";
+    if (method !== "GET" && headers.origin === undefined) headers.origin = origin;
+    if (init.body !== undefined) headers["content-type"] = "application/json";
+    if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    const res = await app.request(
+      `${origin}${path}`,
+      { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) },
+      env,
+    );
+    storeCookies(res);
+    return res;
+  }
+
+  return {
+    env,
+    sqlite,
+    jar,
+    request,
+    get: (path: string) => request(path),
+    post: (path: string, body?: unknown, headers?: Record<string, string>) =>
+      request(path, { method: "POST", body, headers }),
+  };
+}
+
+export const validSignup = {
+  displayName: "Linh Tran",
+  username: "linh.tran",
+  email: "linh@example.com",
+  password: "correct horse",
+};
