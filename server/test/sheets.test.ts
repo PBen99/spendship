@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { makeClient, signedIn, type Client } from "./client";
+import { freshDb } from "./d1-sqlite";
+
+type SheetJson = { id: string; name: string; currency: string; activityAt: number; totals: Record<string, number> };
+
+async function create(client: Client, name = "Groceries", currency = "VND") {
+  const res = await client.post("/api/sheets", { name, currency });
+  return { res, sheet: ((await res.json()) as { sheet: SheetJson }).sheet };
+}
+
+function insertExpense(client: Client, sheetId: string, n: number, status: string, amount: number | null, spentOn: string) {
+  const user = client.sqlite.db.prepare("SELECT id FROM users").get() as { id: string };
+  client.sqlite.db
+    .prepare(
+      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'VND', 'x', 'food', ?, 1, 1)`,
+    )
+    .run(`e${n}`, sheetId, user.id, status, amount, spentOn);
+}
+
+describe("sheets API", () => {
+  it("creates and lists a sheet", async () => {
+    const client = await signedIn();
+    const { res, sheet } = await create(client);
+    expect(res.status).toBe(201);
+    expect(sheet).toMatchObject({ name: "Groceries", currency: "VND", totals: {} });
+    const list = await client.get("/api/sheets?month=2026-11");
+    expect(list.status).toBe(200);
+    const body = (await list.json()) as { sheets: SheetJson[] };
+    expect(body.sheets).toHaveLength(1);
+    expect(body.sheets[0]).toMatchObject({ id: sheet.id, totals: {} });
+  });
+
+  it("validates name and currency", async () => {
+    const client = await signedIn();
+    const empty = await client.post("/api/sheets", { name: "", currency: "VND" });
+    expect(empty.status).toBe(400);
+    expect(((await empty.json()) as { errors: Record<string, string> }).errors.name).toBe("Enter a name.");
+    const long = await client.post("/api/sheets", { name: "a".repeat(51), currency: "VND" });
+    expect(((await long.json()) as { errors: Record<string, string> }).errors.name).toBe("Use at most 50 characters.");
+    const cur = await client.post("/api/sheets", { name: "Ok", currency: "GBP" });
+    expect(cur.status).toBe(400);
+    expect(((await cur.json()) as { errors: Record<string, string> }).errors.currency).toBe("Pick a currency.");
+  });
+
+  it("requires a session", async () => {
+    const client = makeClient();
+    for (const res of [
+      await client.get("/api/sheets?month=2026-11"),
+      await client.post("/api/sheets", { name: "A", currency: "VND" }),
+      await client.get("/api/sheets/x"),
+      await client.patch("/api/sheets/x", { name: "A" }),
+    ]) {
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: "unauthenticated" });
+    }
+  });
+
+  it("other users get 404", async () => {
+    const db = freshDb();
+    const owner = await signedIn("owner.one", db);
+    const other = await signedIn("other.two", db);
+    const { sheet } = await create(owner);
+    const get = await other.get(`/api/sheets/${sheet.id}?month=2026-11`);
+    expect(get.status).toBe(404);
+    expect(await get.json()).toEqual({ error: "not_found" });
+    expect((await other.patch(`/api/sheets/${sheet.id}`, { name: "Mine" })).status).toBe(404);
+    expect((await owner.get(`/api/sheets/${sheet.id}?month=2026-11`)).status).toBe(200);
+    expect(((await (await other.get("/api/sheets?month=2026-11")).json()) as { sheets: unknown[] }).sheets).toEqual([]);
+  });
+
+  it("orders by activity", async () => {
+    const client = await signedIn();
+    const older = (await create(client, "Older")).sheet;
+    await new Promise((r) => setTimeout(r, 5));
+    const newer = (await create(client, "Newer")).sheet;
+    const ids = async () =>
+      ((await (await client.get("/api/sheets?month=2026-11")).json()) as { sheets: SheetJson[] }).sheets.map((s) => s.id);
+    expect(await ids()).toEqual([newer.id, older.id]);
+    await new Promise((r) => setTimeout(r, 5));
+    const res = await client.patch(`/api/sheets/${older.id}`, { name: "Older!" });
+    expect(res.status).toBe(200);
+    expect(await ids()).toEqual([older.id, newer.id]);
+  });
+
+  it("rejects a missing or invalid month", async () => {
+    const client = await signedIn();
+    const { sheet } = await create(client);
+    for (const path of ["/api/sheets", "/api/sheets?month=2026-13", `/api/sheets/${sheet.id}`, `/api/sheets/${sheet.id}?month=x`]) {
+      const res = await client.get(path);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "bad_month" });
+    }
+  });
+
+  it("month totals use spent_on boundaries", async () => {
+    const client = await signedIn();
+    const { sheet } = await create(client);
+    insertExpense(client, sheet.id, 1, "ready", 100, "2026-10-31");
+    insertExpense(client, sheet.id, 2, "ready", 200, "2026-11-01");
+    insertExpense(client, sheet.id, 3, "ready", 400, "2026-11-30");
+    insertExpense(client, sheet.id, 4, "ready", 800, "2026-12-01");
+    insertExpense(client, sheet.id, 5, "draft", 1600, "2026-11-15");
+    const list = (await (await client.get("/api/sheets?month=2026-11")).json()) as { sheets: SheetJson[] };
+    expect(list.sheets[0].totals).toEqual({ VND: 600 });
+    const one = (await (await client.get(`/api/sheets/${sheet.id}?month=2026-11`)).json()) as { sheet: SheetJson };
+    expect(one.sheet.totals).toEqual({ VND: 600 });
+    const patched = (await (await client.patch(`/api/sheets/${sheet.id}?month=2026-12`, { name: "X" })).json()) as { sheet: SheetJson };
+    expect(patched.sheet.totals).toEqual({ VND: 800 });
+    const bare = (await (await client.patch(`/api/sheets/${sheet.id}`, { name: "Y" })).json()) as { sheet: SheetJson };
+    expect(bare.sheet.totals).toEqual({});
+  });
+
+  it("sheet currency change keeps expenses", async () => {
+    const client = await signedIn();
+    const { sheet } = await create(client);
+    insertExpense(client, sheet.id, 1, "ready", 500, "2026-11-02");
+    const res = await client.patch(`/api/sheets/${sheet.id}?month=2026-11`, { currency: "EUR" });
+    const body = (await res.json()) as { sheet: SheetJson };
+    expect(body.sheet.currency).toBe("EUR");
+    expect(body.sheet.totals).toEqual({ VND: 500 });
+  });
+
+  it("patch validates only the fields present", async () => {
+    const client = await signedIn();
+    const { sheet } = await create(client);
+    const bad = await client.patch(`/api/sheets/${sheet.id}`, { currency: "GBP" });
+    expect(bad.status).toBe(400);
+    expect(Object.keys(((await bad.json()) as { errors: object }).errors)).toEqual(["currency"]);
+    const ok = (await (await client.patch(`/api/sheets/${sheet.id}`, { name: "  Trimmed  " })).json()) as { sheet: SheetJson };
+    expect(ok.sheet).toMatchObject({ name: "Trimmed", currency: "VND" });
+  });
+});

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { publicUser, type AppContext, type AppEnv, type UserRow } from "../env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "../lib/crypto";
+import { readJson } from "../lib/json";
 import { createSession, destroySession, getSessionUser } from "../lib/session";
 import {
   checkDisplayName,
@@ -16,15 +17,6 @@ export const MAX_FAILURES = 5;
 export const LOCK_MS = 5 * 60 * 1000;
 
 export const auth = new Hono<AppEnv>();
-
-async function readJson(c: AppContext): Promise<Record<string, unknown>> {
-  try {
-    const body = await c.req.json();
-    return body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
 
 /** Errors for a username that is invalid or already taken, or null when it can be used. */
 export async function usernameProblem(c: AppContext, username: string): Promise<string | null> {

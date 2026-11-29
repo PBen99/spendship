@@ -7,8 +7,8 @@ export const ORIGIN = "http://localhost";
 
 export type Client = ReturnType<typeof makeClient>;
 
-export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN) {
-  const { d1, sqlite } = freshDb();
+export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN, db: ReturnType<typeof freshDb> = freshDb()) {
+  const { d1, sqlite } = db;
   const env: Bindings = { DB: d1, ...extraEnv };
   const jar = new Map<string, string>();
 
@@ -47,6 +47,7 @@ export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN) {
     get: (path: string) => request(path),
     post: (path: string, body?: unknown, headers?: Record<string, string>) =>
       request(path, { method: "POST", body, headers }),
+    patch: (path: string, body?: unknown) => request(path, { method: "PATCH", body }),
   };
 }
 
@@ -56,3 +57,12 @@ export const validSignup = {
   email: "linh@example.com",
   password: "correct horse",
 };
+
+/** A client already signed up (no email) and holding a session; pass `db` to share a database. */
+export async function signedIn(username = "linh.tran", db?: ReturnType<typeof freshDb>): Promise<Client> {
+  const client = makeClient({}, ORIGIN, db);
+  const { email: _email, ...rest } = validSignup;
+  const res = await client.post("/api/auth/signup", { ...rest, username });
+  if (res.status !== 201 && res.status !== 200) throw new Error(`signup failed: ${res.status}`);
+  return client;
+}
