@@ -5,6 +5,7 @@ import { auth } from "./routes/auth";
 import { google } from "./routes/google";
 import { expenses } from "./routes/expenses";
 import { sheets } from "./routes/sheets";
+import { stats } from "./routes/stats";
 
 export type { Bindings } from "./env";
 
@@ -20,6 +21,7 @@ app.get("/api/health", async (c) => {
 app.route("/api", auth);
 app.route("/api/auth/google", google);
 app.route("/api", sheets);
+app.route("/api", stats);
 app.route("/api", expenses);
 
 export default app;
