@@ -1,6 +1,26 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { Link } from "./router";
 
-type IconName = "user" | "lock" | "eye" | "mail" | "globe" | "back" | "alert" | "check" | "logout" | "sheets";
+type IconName =
+  | "user"
+  | "lock"
+  | "eye"
+  | "mail"
+  | "globe"
+  | "back"
+  | "alert"
+  | "check"
+  | "logout"
+  | "sheets"
+  | "home"
+  | "plus"
+  | "search"
+  | "more"
+  | "chevronLeft"
+  | "chevronRight"
+  | "edit"
+  | "calendar"
+  | "note";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -51,6 +71,47 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="4" y="3" width="16" height="18" rx="3" />
       <path d="M8 8h8M8 12h8M8 16h5" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M3 11 12 4l9 7" />
+      <path d="M5 10v10h14V10" />
+      <path d="M10 20v-6h4v6" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </>
+  ),
+  chevronLeft: <path d="m15 18-6-6 6-6" />,
+  chevronRight: <path d="m9 18 6-6-6-6" />,
+  edit: (
+    <>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </>
+  ),
+  note: (
+    <>
+      <path d="M4 4h16v12l-4 4H4z" />
+      <path d="M8 9h8M8 13h5" />
     </>
   ),
 };
@@ -156,5 +217,36 @@ export function Alert({ children }: { children: ReactNode }) {
       <Icon name="alert" />
       <span>{children}</span>
     </div>
+  );
+}
+
+export function NotFound() {
+  return (
+    <main className="screen center">
+      <h1 className="title" style={{ margin: 0 }}>
+        Not found
+      </h1>
+      <p className="center-text">This sheet or expense does not exist.</p>
+      <Link className="btn secondary" href="/" style={{ width: "auto", padding: "0 24px" }}>
+        Go to Home
+      </Link>
+    </main>
+  );
+}
+
+export function BottomNav({ current }: { current: "home" | "sheets" }) {
+  const items = [
+    { key: "home", href: "/", label: "Home", icon: "home" },
+    { key: "sheets", href: "/sheets", label: "Sheets", icon: "sheets" },
+  ] as const;
+  return (
+    <nav className="bottom-nav" aria-label="Main">
+      {items.map((it) => (
+        <Link key={it.key} href={it.href} aria-current={it.key === current ? "page" : undefined}>
+          <Icon name={it.icon} />
+          {it.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

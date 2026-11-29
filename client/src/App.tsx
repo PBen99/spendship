@@ -4,7 +4,9 @@ import { GoogleUsername } from "./pages/GoogleUsername";
 import { Home } from "./pages/Home";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
-import { Redirect, useLocation } from "./router";
+import { SheetForm } from "./pages/SheetForm";
+import { SheetList } from "./pages/SheetList";
+import { Redirect, matchRoute, useLocation } from "./router";
 
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin": SignIn,
@@ -12,9 +14,15 @@ const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signup/google": GoogleUsername,
 };
 
-const SIGNED_IN_PAGES: Record<string, ComponentType> = {
-  "/": Home,
-};
+type Params = Record<string, string>;
+
+// Matched in order, so "/sheets/new" wins over "/sheets/:id" once that route exists.
+const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
+  ["/", Home],
+  ["/sheets", SheetList],
+  ["/sheets/new", SheetForm],
+  ["/sheets/:id/edit", SheetForm],
+];
 
 function Routes() {
   const { user, loading } = useAuth();
@@ -26,8 +34,11 @@ function Routes() {
     const Page = SIGNED_OUT_PAGES[path];
     return Page ? <Page /> : <Redirect to="/signin" />;
   }
-  const Page = SIGNED_IN_PAGES[path];
-  return Page ? <Page /> : <Redirect to="/" />;
+  for (const [pattern, Page] of SIGNED_IN_PAGES) {
+    const params = matchRoute(path, pattern);
+    if (params) return <Page params={params} />;
+  }
+  return <Redirect to="/" />;
 }
 
 export function App() {
