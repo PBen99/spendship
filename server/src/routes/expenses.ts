@@ -1,0 +1,198 @@
+import { Hono } from "hono";
+import type { AppContext, AppEnv } from "../env";
+import { readJson } from "../lib/json";
+import { requireUser } from "../middleware/require-user";
+import { isMonth, monthStart, nextMonth } from "../shared/dates";
+import {
+  READY_MESSAGES,
+  TRANSITIONS,
+  changedFields,
+  missingForReady,
+  transitionKind,
+  validateExpenseBody,
+  type EventKind,
+  type ExpenseFields,
+  type Status,
+} from "../shared/expense";
+import type { Category } from "../shared/expense";
+import type { Currency } from "../shared/money";
+import type { Expense, ExpenseDetail, ExpenseEvent } from "../shared/types";
+import { loadOwnedSheet, touchSheet } from "./sheets";
+
+type ExpenseRow = {
+  id: string;
+  sheet_id: string;
+  status: Status;
+  amount: number | null;
+  currency: Currency;
+  item: string | null;
+  category: Category | null;
+  spent_on: string;
+  note: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+export const expenses = new Hono<AppEnv>();
+
+expenses.use("/sheets/:id/expenses", requireUser);
+expenses.use("/expenses", requireUser);
+expenses.use("/expenses/*", requireUser);
+
+const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
+const invalidTransition = (c: AppContext) => c.json({ error: "invalid_transition" }, 409);
+
+const toExpense = (r: ExpenseRow): Expense => ({
+  id: r.id,
+  sheetId: r.sheet_id,
+  status: r.status,
+  amount: r.amount,
+  currency: r.currency,
+  item: r.item,
+  category: r.category,
+  spentOn: r.spent_on,
+  note: r.note,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+const fieldsOf = (r: ExpenseRow): ExpenseFields => ({
+  amount: r.amount,
+  currency: r.currency,
+  item: r.item,
+  category: r.category,
+  spentOn: r.spent_on,
+  note: r.note,
+});
+
+/** The expense (with its sheet name) when its sheet belongs to the signed-in user. */
+async function loadOwnedExpense(c: AppContext, id: string) {
+  return c.env.DB.prepare(
+    `SELECT e.*, s.name AS sheet_name FROM expenses e JOIN sheets s ON s.id = e.sheet_id
+      WHERE e.id = ? AND s.owner_id = ?`,
+  )
+    .bind(id, c.var.user.id)
+    .first<ExpenseRow & { sheet_name: string }>();
+}
+
+function insertEvent(db: D1Database, expenseId: string, userId: string, kind: EventKind, detail: string | null, at: number) {
+  return db
+    .prepare("INSERT INTO expense_events (expense_id, user_id, kind, detail, at) VALUES (?, ?, ?, ?, ?)")
+    .bind(expenseId, userId, kind, detail, at);
+}
+
+function updateExpense(db: D1Database, id: string, status: Status, f: ExpenseFields, now: number) {
+  return db
+    .prepare(
+      `UPDATE expenses SET status = ?, amount = ?, currency = ?, item = ?, category = ?, spent_on = ?, note = ?, updated_at = ?
+        WHERE id = ?`,
+    )
+    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, now, id);
+}
+
+expenses.get("/sheets/:id/expenses", async (c) => {
+  const sheet = await loadOwnedSheet(c, c.req.param("id"));
+  if (!sheet) return notFound(c);
+  const month = c.req.query("month");
+  if (month !== undefined && !isMonth(month)) return c.json({ error: "bad_month" }, 400);
+  const range = month ? [monthStart(month), monthStart(nextMonth(month))] : [];
+  const { results } = await c.env.DB.prepare(
+    `SELECT * FROM expenses WHERE sheet_id = ?${month ? " AND spent_on >= ? AND spent_on < ?" : ""}
+      ORDER BY spent_on DESC, created_at DESC`,
+  )
+    .bind(sheet.id, ...range)
+    .all<ExpenseRow>();
+  return c.json({ expenses: results.map(toExpense) });
+});
+
+expenses.post("/sheets/:id/expenses", async (c) => {
+  const sheet = await loadOwnedSheet(c, c.req.param("id"));
+  if (!sheet) return notFound(c);
+  const body = await readJson(c);
+  const status = body.status;
+  if (status !== "draft" && status !== "ready") return c.json({ errors: { status: "Pick draft or ready." } }, 400);
+  const checked = validateExpenseBody({ ...body, currency: body.currency ?? sheet.currency }, status);
+  if (!checked.ok) return c.json({ errors: checked.errors }, 400);
+  const f = checked.value;
+
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  const db = c.env.DB;
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, note, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(id, sheet.id, c.var.user.id, status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, now, now),
+    insertEvent(db, id, c.var.user.id, status === "ready" ? "created_ready" : "created_draft", null, now),
+    touchSheet(db, sheet.id, now),
+  ]);
+  const row = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(id).first<ExpenseRow>();
+  return c.json({ expense: toExpense(row as ExpenseRow) }, 201);
+});
+
+expenses.get("/expenses/:id", async (c) => {
+  const row = await loadOwnedExpense(c, c.req.param("id"));
+  if (!row) return notFound(c);
+  const { results } = await c.env.DB.prepare(
+    "SELECT kind, detail, at FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC",
+  )
+    .bind(row.id)
+    .all<ExpenseEvent>();
+  const detail: ExpenseDetail = { ...toExpense(row), sheetName: row.sheet_name, history: results };
+  return c.json({ expense: detail });
+});
+
+expenses.patch("/expenses/:id", async (c) => {
+  const row = await loadOwnedExpense(c, c.req.param("id"));
+  if (!row) return notFound(c);
+  const body = await readJson(c);
+  if (body.status !== undefined && body.status !== "ready") return invalidTransition(c);
+  const toReady = body.status === "ready";
+  if (row.status === "void" && !toReady) return invalidTransition(c);
+
+  const target: Status = row.status === "ready" || toReady ? "ready" : "draft";
+  const checked = validateExpenseBody(body, target);
+  if (!checked.ok) return c.json({ errors: checked.errors }, 400);
+  const f = checked.value;
+
+  const changed = changedFields(fieldsOf(row), f);
+  const statusChanged = target !== row.status;
+  const now = Date.now();
+  const db = c.env.DB;
+  if (changed.length > 0 || statusChanged) {
+    const userId = c.var.user.id;
+    const writes = [updateExpense(db, row.id, target, f, now)];
+    if (changed.length > 0) writes.push(insertEvent(db, row.id, userId, "edited", changed.join(","), now));
+    if (statusChanged) writes.push(insertEvent(db, row.id, userId, transitionKind(row.status, target), null, now));
+    writes.push(touchSheet(db, row.sheet_id, now));
+    await db.batch(writes);
+  }
+  const updated = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(row.id).first<ExpenseRow>();
+  return c.json({ expense: toExpense(updated as ExpenseRow) });
+});
+
+expenses.post("/expenses/:id/status", async (c) => {
+  const row = await loadOwnedExpense(c, c.req.param("id"));
+  if (!row) return notFound(c);
+  const body = await readJson(c);
+  const to = body.to;
+  if (typeof to !== "string" || !(TRANSITIONS[row.status] as readonly string[]).includes(to)) return invalidTransition(c);
+  const next = to as Status;
+  if (next === "ready") {
+    const missing = missingForReady(fieldsOf(row));
+    if (missing.length > 0) {
+      return c.json({ errors: Object.fromEntries(missing.map((k) => [k, READY_MESSAGES[k]])) }, 400);
+    }
+  }
+  const now = Date.now();
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare("UPDATE expenses SET status = ?, updated_at = ? WHERE id = ?").bind(next, now, row.id),
+    insertEvent(db, row.id, c.var.user.id, transitionKind(row.status, next), null, now),
+    touchSheet(db, row.sheet_id, now),
+  ]);
+  const updated = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(row.id).first<ExpenseRow>();
+  return c.json({ expense: toExpense(updated as ExpenseRow) });
+});
