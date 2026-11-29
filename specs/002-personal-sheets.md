@@ -1,6 +1,6 @@
 # 002 – Personal sheets & expenses
 
-Status: draft
+Status: in progress
 
 ## Goal
 A signed-in user can keep their own spending: create private sheets, add expenses to them, see
@@ -36,7 +36,7 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 - **Sheet detail.** Shows one month at a time, the current month first. A total card shows that
   month's Ready total ("‹Month› total · ready only") in the sheet currency, other currencies on a
   second line, and arrows to step to the previous or next month. Expenses of the month are listed
-  newest date first, grouped by day ("Today · 4 Nov", "Mon · 3 Nov"); within a day the newest
+  newest date first, grouped by day ("Today · 4 Nov", "Tue · 3 Nov"); within a day the newest
   created comes first. Each row shows the category icon, item, category and amount; a Draft row
   has the Draft badge and "· not counted", a Void row the Void badge and muted, struck-through
   text. Category chips ("All" plus the categories used in that month) and the "Search item or
@@ -138,7 +138,9 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
   quick action and owed / owe amounts (007); "I have an invitation" and the username tip (009);
   notifications bell (010); Home search button; Settings tab (012); the "Splitting with friends?"
   card and the Private / Shared tabs on the sheets list (005).
-- Sheet · no expenses says "Add your first expense." instead of the offline sentence.
+- Sheet · no expenses says "Add your first expense." instead of the offline sentence, and shows no
+  floating Add expense button. Home · no sheets drops "or a shared one for a trip or home" from its
+  text, since sheets are private in this spec.
 - The Add expense form also has "Notes (optional)", taken from `AddExpense.dc.html`.
 - The sheet total card gets previous / next month arrows; the design shows only the current month.
 - The bottom navigation shows Home and Sheets only. Sign out moves from the placeholder home into
@@ -179,22 +181,22 @@ Endpoints (all require a session; `month` is `YYYY-MM`):
 - `POST /api/expenses/:id/status` — `{ to }`, following the status table.
 
 ## Tasks
-- [ ] Shared money module (currency list with decimals, parse input to minor units, format for
+- [x] Shared money module (currency list with decimals, parse input to minor units, format for
       display, per-currency sums) with unit tests; categories list with keys and icons.
-- [ ] Migration `0002_sheets.sql` (`sheets`, `expenses`, `expense_events`); check it applies on
+- [x] Migration `0002_sheets.sql` (`sheets`, `expenses`, `expense_events`); check it applies on
       the `node:sqlite` test shim and locally.
-- [ ] Server: sheet endpoints (create, list with month totals, read, update) with owner checks and
+- [x] Server: sheet endpoints (create, list with month totals, read, update) with owner checks and
       tests, including the `404` for other users.
-- [ ] Server: expense create, read, edit and status endpoints with validation, the status rules,
+- [x] Server: expense create, read, edit and status endpoints with validation, the status rules,
       history events and `activity_at`, with tests for every row of the status table.
-- [ ] Server: `GET /api/summary` with tests (only Ready counts, per currency, previous month).
-- [ ] Client: bottom navigation (Home, Sheets), avatar menu with Sign out, New sheet / edit sheet
+- [x] Server: `GET /api/summary` with tests (only Ready counts, per currency, previous month).
+- [x] Client: bottom navigation (Home, Sheets), avatar menu with Sign out, New sheet / edit sheet
       page, sheets list with search.
-- [ ] Client: Home with the month card, "Your sheets" and the empty state.
-- [ ] Client: sheet detail (month stepping, day groups, category chips, search, total, empty state).
-- [ ] Client: add / edit expense form with field errors and summary, sheet picker, Save draft /
+- [x] Client: Home with the month card, "Your sheets" and the empty state.
+- [x] Client: sheet detail (month stepping, day groups, category chips, search, total, empty state).
+- [x] Client: add / edit expense form with field errors and summary, sheet picker, Save draft /
       Save expense / Save changes.
-- [ ] Client: expense detail with status buttons, banners and history.
+- [x] Client: expense detail with status buttons, banners and history.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 
