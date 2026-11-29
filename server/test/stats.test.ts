@@ -102,6 +102,18 @@ describe("stats API", () => {
     expect(onlyA.drafts).toEqual({ count: 1, amount: 7, onlyId: draftA });
   });
 
+  it("ignores non-VND rows", async () => {
+    const client = await signedIn();
+    const a = await create(client);
+    insert(client, a, { status: "ready", amount: 100, category: "food" });
+    insert(client, a, { status: "ready", amount: 5000, category: "fun", currency: "USD" });
+    insert(client, a, { status: "draft", amount: 9000, currency: "USD" });
+    const body = await stats(client);
+    expect(body.total).toBe(100);
+    expect(body.categories).toEqual([{ category: "food", amount: 100, count: 1 }]);
+    expect(body.drafts).toEqual({ count: 0, amount: 0, onlyId: null });
+  });
+
   it("sort order", async () => {
     const client = await signedIn();
     const a = await create(client);

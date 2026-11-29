@@ -13,7 +13,9 @@ describe("statistics rules", () => {
   });
   it("statsMonth falls back to current", () => {
     expect(statsMonth("2026-03", "2026-11")).toBe("2026-03");
-    for (const bad of [null, "", "abc", "2030-01", "2024-01", "2026-13"]) expect(statsMonth(bad, "2026-11")).toBe("2026-11");
+    expect(statsMonth("2025-12", "2026-11")).toBe("2025-12");
+    expect(statsMonth("2026-11", "2026-11")).toBe("2026-11");
+    for (const bad of [null, "", "abc", "2030-01", "2024-01", "2025-11", "2026-13"]) expect(statsMonth(bad, "2026-11")).toBe("2026-11");
   });
   it("sort order", () => {
     const rows = [

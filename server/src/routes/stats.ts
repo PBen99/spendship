@@ -22,12 +22,12 @@ stats.get("/stats", async (c) => {
   const scope = sheetId === undefined ? "" : " AND s.id = ?";
   const binds = [c.var.user.id, ...(sheetId === undefined ? [] : [sheetId]), monthStart(month), monthStart(nextMonth(month))];
   const base = `FROM expenses e JOIN sheets s ON s.id = e.sheet_id
-        WHERE s.owner_id = ?${scope} AND e.spent_on >= ? AND e.spent_on < ?`;
+        WHERE s.owner_id = ?${scope} AND e.spent_on >= ? AND e.spent_on < ? AND e.currency = 'VND'`;
 
   const [ready, draft] = await Promise.all([
     c.env.DB.prepare(
       `SELECT e.category AS category, SUM(e.amount) AS amount, COUNT(*) AS n ${base}
-          AND e.status = 'ready' AND e.currency = 'VND' GROUP BY e.category`,
+          AND e.status = 'ready' GROUP BY e.category`,
     )
       .bind(...binds)
       .all<{ category: Category; amount: number; n: number }>(),
