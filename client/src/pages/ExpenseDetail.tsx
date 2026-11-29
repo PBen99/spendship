@@ -5,7 +5,7 @@ import { formatMoney } from "@shared/money";
 import type { ExpenseDetail as ExpenseDetailData } from "@shared/types";
 import { ApiError, api, failureText, fieldErrors, useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
-import { Alert, ConfirmDialog, Icon, LoadError, NotFound, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
 
 const STATUS_LABEL: Record<Status, string> = { draft: "Nháp", ready: "Đã chốt", void: "Đã hủy" };
@@ -34,11 +34,12 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
 
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <main className="screen center">Đang tải…</main>;
+  if (!data) return <Loading full />;
 
   const e = data.expense;
   const muted = e.status === "void";
   const { secondary, primary } = ACTIONS[e.status];
+  const backHref = `/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`;
 
   function fail(err: unknown) {
     if (err instanceof ApiError && err.status === 409) setMessage("Khoản chi đã thay đổi. Đang hiện bản mới nhất.");
@@ -50,19 +51,29 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
     return true;
   }
 
-  async function remove() {
+  /** Runs one change, then reloads the latest version; on failure shows why (or leaves on 401). `change` returns true when it left the page. */
+  async function act(change: () => Promise<boolean | void>, onError?: () => void) {
     setBusy(true);
     setMessage(null);
     try {
-      await api(`/api/expenses/${encodeURIComponent(id)}`, { method: "DELETE" });
-      navigate(`/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`, { replace: true });
-      return;
+      if (await change()) return;
     } catch (err) {
-      setConfirming(false);
+      onError?.();
       if (!fail(err)) return;
     }
     setBusy(false);
     reload();
+  }
+
+  function remove() {
+    return act(
+      async () => {
+        await api(`/api/expenses/${encodeURIComponent(id)}`, { method: "DELETE" });
+        navigate(backHref, { replace: true });
+        return true;
+      },
+      () => setConfirming(false),
+    );
   }
 
   async function run(action: Action) {
@@ -74,21 +85,15 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
       navigate(`/expenses/${encodeURIComponent(id)}/edit?ready=1`);
       return;
     }
-    setBusy(true);
-    setMessage(null);
-    try {
+    await act(async () => {
       await api(`/api/expenses/${encodeURIComponent(id)}/status`, { method: "POST", body: { to: action.to } });
-    } catch (err) {
-      if (!fail(err)) return;
-    }
-    setBusy(false);
-    reload();
+    });
   }
 
   return (
     <main className="screen">
       <div className="topbar">
-        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`} aria-label="Quay lại">
+        <Link className="icon-btn" href={backHref} aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">Khoản chi</h1>
@@ -144,7 +149,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
       </ul>
       <div className="form-actions" style={{ marginTop: "auto" }}>
         <button
-          className={`btn secondary${secondary.to === "void" || secondary.to === "delete" ? " danger" : ""}`}
+          className="btn secondary danger"
           type="button"
           disabled={busy}
           onClick={() => run(secondary)}

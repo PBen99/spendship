@@ -2,7 +2,7 @@ import { useState } from "react";
 import { localToday, monthOf, monthTitle } from "@shared/dates";
 import type { Sheet } from "@shared/types";
 import { useApi } from "../api";
-import { BottomNav, Icon, SheetRow } from "../components";
+import { BottomNav, Icon, LoadFailed, Loading, SheetRow } from "../components";
 import { Link } from "../router";
 
 export function SheetList() {
@@ -30,14 +30,9 @@ export function SheetList() {
         />
       </div>
       {error ? (
-        <div className="empty">
-          <p>Không tải được danh sách sổ.</p>
-          <button className="btn secondary" type="button" onClick={reload} style={{ width: "auto", padding: "0 24px" }}>
-            Thử lại
-          </button>
-        </div>
+        <LoadFailed error={error} text="Không tải được danh sách sổ." onRetry={reload} />
       ) : loading ? (
-        <p className="center-text">Đang tải…</p>
+        <Loading />
       ) : (
         <>
           <div className="section-head">

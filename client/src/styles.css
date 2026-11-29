@@ -54,13 +54,9 @@
     --hero-2: #232339;
     --cat-food: #4d8dff;
     --cat-groceries: #5cc35c;
-    --cat-transport: #3cc3a2;
-    --cat-home: #e77fb0;
     --cat-stay: #38b6e0;
-    --cat-fun: #f2a33a;
     --cat-shopping: #ff6b6b;
     --cat-health: #c77ddb;
-    --cat-other: #9b7bf0;
   }
 }
 
@@ -105,6 +101,7 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .btn.secondary { background: var(--surface-2); color: var(--text); }
 .btn.outline { background: transparent; border: 1.5px solid var(--line); color: var(--text); }
 .btn.ghost { background: transparent; color: var(--muted); min-height: 44px; }
+.btn.inline { width: auto; padding: 0 24px; }
 .btn:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .8rem; }

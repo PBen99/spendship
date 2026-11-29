@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { api, ApiError, type User } from "../api";
+import { OFFLINE, api, ApiError, type User } from "../api";
 import { useAuth } from "../auth";
 import { Alert, Field, GoogleButton, Logo, PasswordField } from "../components";
 import { Link, navigate, useLocation } from "../router";
@@ -22,7 +22,7 @@ function messageFor(error: SignInError): string {
     case "google_failed":
       return "Đăng nhập Google không thành công. Hãy thử lại.";
     case "offline":
-      return "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.";
+      return OFFLINE;
   }
 }
 
