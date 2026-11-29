@@ -48,6 +48,21 @@ describe("sign up", () => {
     expect(await res.json()).toEqual({ errors: { [field]: message } });
   });
 
+  it("accepts a sign-up without email and stores none", async () => {
+    const client = makeClient();
+    const first = await client.post("/api/auth/signup", { ...validSignup, email: "" });
+    expect(first.status).toBe(201);
+    expect(await first.json()).toMatchObject({ user: { username: "linh.tran", email: null } });
+
+    const second = await client.post("/api/auth/signup", { ...validSignup, username: "an.ng", email: "   " });
+    expect(second.status).toBe(201);
+    const third = await client.post("/api/auth/signup", { displayName: "Huy", username: "huy.le", password: "long enough" });
+    expect(third.status).toBe(201);
+
+    const rows = client.sqlite.db.prepare("SELECT email FROM users").all();
+    expect(rows).toEqual([{ email: null }, { email: null }, { email: null }]);
+  });
+
   it("rejects a taken username and a taken email (any case)", async () => {
     const client = await signedUp();
     const res = await client.post("/api/auth/signup", {

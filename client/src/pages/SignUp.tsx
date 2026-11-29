@@ -67,11 +67,10 @@ export function SignUp() {
         value={form.username}
         onChange={(e) => update("username", e.target.value)}
         error={errors.username}
-        help="Friends invite you to shared sheets by this name."
       />
       <Field
         id="su-email"
-        label="Email"
+        label="Email (optional)"
         icon="mail"
         type="email"
         autoComplete="email"
@@ -79,7 +78,6 @@ export function SignUp() {
         value={form.email}
         onChange={(e) => update("email", e.target.value)}
         error={errors.email}
-        help="Only used to reset your password. Never shown to others."
       />
       <PasswordField
         id="su-pass"
@@ -88,7 +86,6 @@ export function SignUp() {
         value={form.password}
         onChange={(e) => update("password", e.target.value)}
         error={errors.password ?? (passwordTooShort ? "Too short: use at least 8 characters." : null)}
-        help="At least 8 characters."
       />
       <button className="btn primary" type="submit" disabled={busy}>
         Create account

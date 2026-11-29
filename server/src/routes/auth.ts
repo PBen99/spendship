@@ -48,7 +48,7 @@ auth.post("/auth/signup", async (c) => {
   const body = await readJson(c);
   const displayName = str(body.displayName).trim();
   const username = normalizeUsername(body.username);
-  const email = str(body.email).trim();
+  const email = str(body.email).trim(); // optional; stored as NULL when empty
   const password = str(body.password);
 
   const errors: FieldErrors = {};
@@ -63,13 +63,13 @@ auth.post("/auth/signup", async (c) => {
   if (Object.keys(errors).length) return c.json({ errors }, 400);
 
   const clash = await c.env.DB.prepare(
-    "SELECT username, email FROM users WHERE username = ? OR email = ? COLLATE NOCASE",
+    "SELECT username, email FROM users WHERE username = ? OR (? <> '' AND email = ? COLLATE NOCASE)",
   )
-    .bind(username, email)
+    .bind(username, email, email)
     .all<{ username: string; email: string | null }>();
   for (const row of clash.results) {
     if (row.username === username) errors.username = `@${username} is already taken.`;
-    if (row.email && row.email.toLowerCase() === email.toLowerCase()) {
+    if (email && row.email && row.email.toLowerCase() === email.toLowerCase()) {
       errors.email = "An account already uses this email.";
     }
   }
@@ -78,7 +78,7 @@ auth.post("/auth/signup", async (c) => {
   const user: UserRow = {
     id: crypto.randomUUID(),
     username,
-    email,
+    email: email || null,
     display_name: displayName,
     password_hash: await hashPassword(password),
     google_sub: null,

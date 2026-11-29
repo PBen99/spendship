@@ -17,6 +17,9 @@ Design reference: Forgot password and Reset password screens in row `001` of `de
   signs the user in on this device and ends all their other sessions.
 - An expired or used link explains that and offers to request a new one.
 - Google-only accounts have no password; the Forgot password page tells them to use Google.
+- Email is optional at sign-up (spec 001), so some password accounts have none and cannot be
+  reset this way. Remind those users to add an email (for example a one-time banner on Home,
+  and an entry in Settings), and say so on the Forgot password page.
 
 ## Acceptance criteria
 - [ ] Forgot password answers the same for existing and unknown accounts and sends one email only

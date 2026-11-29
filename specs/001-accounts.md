@@ -13,8 +13,8 @@ Sign up, Google · pick a username). The Forgot password and Reset password scre
 belong to spec 013 and are not built here.
 
 ## Behaviour
-- **Sign up with a password.** A visitor enters display name, username, email and password and
-  gets an account. They are signed in straight away and see the empty home page.
+- **Sign up with a password.** A visitor enters display name, username, password and, if they
+  want, an email, and gets an account. They are signed in straight away and see the empty home page.
 - **Sign in.** A user enters username and password. A wrong combination shows one generic error
   ("Username or password is incorrect") and how many tries are left. After 5 failed tries in a
   row the username is paused for 5 minutes.
@@ -32,9 +32,10 @@ belong to spec 013 and are not built here.
 ### Rules
 - Username: 3–30 characters, lowercase letters, digits, `.` and `_`; unique; cannot be changed.
   Input is lowercased before it is checked.
-- Email: required for password accounts, unique (case-insensitive), never shown to other users.
-  Collected now so that password reset (spec 013) works for existing accounts later; it is not
-  verified at sign-up.
+- Email: optional (the field is labelled "Email (optional)"). When given it must look like an
+  email and be unique (case-insensitive); it is never shown to other users and not verified at
+  sign-up. Its only use is password reset (spec 013), so an account without email cannot recover
+  a forgotten password by itself.
 - Password: at least 8 characters. Stored only as a salted slow hash (PBKDF2-SHA256, the
   strongest iteration count Workers allow), never logged.
 - Display name: 1–50 characters, any script.
@@ -43,9 +44,10 @@ belong to spec 013 and are not built here.
   every sign-in. Requests that change data must come from the app's own origin (`Origin` check).
 
 ## Acceptance criteria
-- [ ] Signing up with valid data creates the account, signs the user in and shows the home page.
-- [ ] Sign up rejects a taken username, a taken email, an invalid username and a password under
-      8 characters, each with a message next to the field.
+- [ ] Signing up with valid data creates the account, signs the user in and shows the home page,
+      with or without an email; several accounts may have no email.
+- [ ] Sign up rejects a taken username, a taken email, a malformed email, an invalid username and
+      a password under 8 characters, each with a message next to the field.
 - [ ] Signing in with the right username and password reaches the home page; the username may be
       typed in any case.
 - [ ] A wrong password shows the generic error with the tries left; the 5th failure pauses the
@@ -57,8 +59,9 @@ belong to spec 013 and are not built here.
 - [ ] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
       tokens are stored only as hashes; a state-changing request from another origin is refused.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
-      dark theme, except that the "Forgot password?" link is not shown until spec 013, the
-      phone status bar is not drawn, and Sign out sits on the placeholder home until Settings exists.
+      dark theme, except that: the "Forgot password?" link is not shown until spec 013; fixed
+      help lines under fields are left out (only error and availability messages appear there);
+      the phone status bar is not drawn; Sign out sits on the placeholder home until Settings exists.
 - [ ] Database changes are applied by D1 migrations, locally and in the deploy pipeline before
       the new Worker goes live.
 

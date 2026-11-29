@@ -124,7 +124,6 @@ export function GoogleUsername() {
         onChange={(e) => setUsername(e.target.value)}
         error={check.state === "bad" ? check.reason : null}
         okMessage={check.state === "ok" ? `@${shown} is available.` : null}
-        help="Letters, numbers, dots and underscores. You can't change it later."
       />
       {suggestions.length ? (
         <div className="field">

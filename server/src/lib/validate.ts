@@ -15,8 +15,9 @@ export function checkUsername(username: string): string | null {
   return null;
 }
 
+/** Email is optional: an empty value is fine, anything else must look like an address. */
 export function checkEmail(email: string): string | null {
-  if (!email) return "Enter your email.";
+  if (!email) return null;
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Enter a valid email.";
   return null;
 }

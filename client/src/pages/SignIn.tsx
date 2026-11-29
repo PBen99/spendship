@@ -78,7 +78,6 @@ export function SignIn() {
         autoCapitalize="none"
         value={username}
         onChange={(e) => setUsername(e.target.value)}
-        help="Use your existing username."
         required
       />
       <PasswordField
