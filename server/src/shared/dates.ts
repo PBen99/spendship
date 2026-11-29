@@ -66,3 +66,16 @@ export function eventTime(ms: number, now: Date = new Date()): string {
   if (localToday(d) === localToday(now)) return `Hôm nay · ${time}`;
   return `${d.getDate()}/${d.getMonth() + 1} · ${time}`;
 }
+
+/** The `n` months ending at `current`, oldest first. */
+export function recentMonths(current: string, n = 12): string[] {
+  return Array.from({ length: n }, (_, i) => shiftMonth(current, i - (n - 1)));
+}
+
+/** "Th11", the label on a month chip. */
+export const chipLabel = (m: string): string => `Th${Number(m.slice(5, 7))}`;
+
+/** The month a statistics request asks for, or `current` when it is missing or out of range. */
+export function statsMonth(asked: string | null, current: string): string {
+  return asked !== null && recentMonths(current).includes(asked) ? asked : current;
+}

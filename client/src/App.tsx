@@ -9,6 +9,7 @@ import { SignUp } from "./pages/SignUp";
 import { SheetForm } from "./pages/SheetForm";
 import { SheetDetail } from "./pages/SheetDetail";
 import { SheetList } from "./pages/SheetList";
+import { Stats } from "./pages/Stats";
 import { Redirect, matchRoute, useLocation } from "./router";
 
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
@@ -29,6 +30,7 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
   ["/sheets/:id/expenses/new", NewExpense],
   ["/expenses/:id", ExpenseDetail],
   ["/expenses/:id/edit", EditExpense],
+  ["/stats", Stats],
 ];
 
 function Routes() {

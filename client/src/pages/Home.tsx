@@ -156,6 +156,12 @@ export function Home() {
                   </span>
                   Sổ mới
                 </Link>
+                <Link href="/stats">
+                  <span>
+                    <Icon name="stats" />
+                  </span>
+                  Thống kê
+                </Link>
               </div>
               <div className="section-head">
                 <h2>Sổ của bạn</h2>
