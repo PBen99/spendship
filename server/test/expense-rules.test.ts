@@ -35,7 +35,7 @@ describe("dates", () => {
     expect(nextMonth("2026-03")).toBe("2026-04");
     expect(monthStart("2026-11")).toBe("2026-11-01");
     expect(monthOf("2026-11-29")).toBe("2026-11");
-    expect(monthName("2026-11")).toBe("November");
+    expect(monthName("2026-11")).toBe("tháng 11");
   });
   it("validates dates and months", () => {
     expect(isDate("2026-02-30")).toBe(false);
@@ -51,16 +51,16 @@ describe("dates", () => {
     expect(isMonth(null)).toBe(false);
   });
   it("labels days", () => {
-    expect(dayLabel("2026-11-04", "2026-11-04")).toBe("Today · 4 Nov");
-    expect(dayLabel("2026-11-03", "2026-11-04")).toBe("Tue · 3 Nov");
-    expect(dayLabel("2025-11-03", "2026-11-04")).toBe("Mon · 3 Nov 2025");
-    expect(longDate("2026-11-03")).toBe("Tue, 3 Nov 2026");
+    expect(dayLabel("2026-11-04", "2026-11-04")).toBe("Hôm nay · 4/11");
+    expect(dayLabel("2026-11-03", "2026-11-04")).toBe("T3 · 3/11");
+    expect(dayLabel("2025-11-03", "2026-11-04")).toBe("T2 · 3/11/2025");
+    expect(longDate("2026-11-03")).toBe("Thứ Ba, 3/11/2026");
   });
   it("formats local times", () => {
     const now = new Date(2026, 10, 4, 12, 0);
     expect(localToday(now)).toBe("2026-11-04");
-    expect(eventTime(new Date(2026, 10, 4, 9, 41).getTime(), now)).toBe("Today · 9:41");
-    expect(eventTime(new Date(2026, 10, 3, 18, 20).getTime(), now)).toBe("3 Nov · 18:20");
+    expect(eventTime(new Date(2026, 10, 4, 9, 41).getTime(), now)).toBe("Hôm nay · 9:41");
+    expect(eventTime(new Date(2026, 10, 3, 18, 20).getTime(), now)).toBe("3/11 · 18:20");
   });
 });
 
@@ -70,20 +70,20 @@ describe("expense rules", () => {
     expect(r).toEqual({
       ok: false,
       errors: {
-        amount: "Enter an amount above 0.",
-        item: 'Add a short name, for example "Lunch".',
-        category: "Pick a category so it shows up in statistics.",
+        amount: "Nhập số tiền lớn hơn 0.",
+        item: 'Nhập tên ngắn, ví dụ "Ăn trưa".',
+        category: "Chọn danh mục để khoản chi hiện trong thống kê.",
       },
     });
   });
   it("accepts a complete ready expense and trims", () => {
     const r = validateExpenseBody(
-      { amount: 3650, currency: "EUR", item: "  Lunch ", category: "food", spentOn: "2026-11-29", note: "  " },
+      { amount: 3650, currency: "VND", item: "  Lunch ", category: "food", spentOn: "2026-11-29", note: "  " },
       "ready",
     );
     expect(r).toEqual({
       ok: true,
-      value: { amount: 3650, currency: "EUR", item: "Lunch", category: "food", spentOn: "2026-11-29", note: null },
+      value: { amount: 3650, currency: "VND", item: "Lunch", category: "food", spentOn: "2026-11-29", note: null },
     });
   });
   it("lets a draft miss fields but not everything", () => {
@@ -91,17 +91,24 @@ describe("expense rules", () => {
     expect(validateExpenseBody({ ...base, amount: 5 }, "draft").ok).toBe(true);
     expect(validateExpenseBody(base, "draft")).toEqual({
       ok: false,
-      errors: { form: "Add an amount or an item to save a draft." },
+      errors: { form: "Nhập số tiền hoặc nội dung để lưu nháp." },
     });
+  });
+  it("refuses a currency other than VND", () => {
+    for (const currency of ["EUR", "USD", "XXX", 5]) {
+      const r = validateExpenseBody({ ...base, currency, amount: 1, item: "x", category: "food" }, "ready");
+      expect(r).toEqual({ ok: false, errors: { currency: "Chỉ hỗ trợ VND." } });
+    }
+    expect(validateExpenseBody({ spentOn: "2026-11-29", amount: 1, item: "x", category: "food" }, "ready").ok).toBe(true);
   });
   it("rejects wrong types", () => {
     for (const amount of ["100", 36.5, -1, 0, 1e13]) {
       const r = validateExpenseBody(
-        { amount, currency: "EUR", spentOn: "2026-11-29", item: "x", category: "food" },
+        { amount, currency: "VND", spentOn: "2026-11-29", item: "x", category: "food" },
         "ready",
       );
       expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.errors.amount).toBe("Enter an amount above 0.");
+      if (!r.ok) expect(r.errors.amount).toBe("Nhập số tiền lớn hơn 0.");
     }
   });
   it("checks field formats", () => {
@@ -112,11 +119,11 @@ describe("expense rules", () => {
     expect(r).toEqual({
       ok: false,
       errors: {
-        currency: "Pick a currency.",
-        item: "Use at most 80 characters.",
-        category: "Pick a category so it shows up in statistics.",
-        spentOn: "Enter a valid date.",
-        note: "Use at most 500 characters.",
+        currency: "Chỉ hỗ trợ VND.",
+        item: "Tối đa 80 ký tự.",
+        category: "Chọn danh mục để khoản chi hiện trong thống kê.",
+        spentOn: "Nhập ngày hợp lệ.",
+        note: "Tối đa 500 ký tự.",
       },
     });
   });
@@ -129,31 +136,31 @@ describe("expense rules", () => {
     expect(transitionKind("draft", "ready")).toBe("marked_ready");
     expect(transitionKind("ready", "draft")).toBe("back_to_draft");
     expect(transitionKind("ready", "void")).toBe("voided");
-    expect(historyText("edited", "amount,category")).toBe("Edited amount, category");
-    expect(historyText("created_draft", null)).toBe("Created as draft");
-    expect(historyText("created_ready", null)).toBe("Created as ready");
-    expect(historyText("marked_ready", null)).toBe("Marked as ready");
-    expect(historyText("back_to_draft", null)).toBe("Moved back to draft");
-    expect(historyText("voided", null)).toBe("Voided");
-    expect(historyText("restored_draft", null)).toBe("Restored as draft");
-    expect(historyText("restored_ready", null)).toBe("Restored as ready");
+    expect(historyText("edited", "amount,category")).toBe("Đã sửa số tiền, danh mục");
+    expect(historyText("created_draft", null)).toBe("Tạo dạng nháp");
+    expect(historyText("created_ready", null)).toBe("Tạo và chốt");
+    expect(historyText("marked_ready", null)).toBe("Đã chốt");
+    expect(historyText("back_to_draft", null)).toBe("Chuyển về nháp");
+    expect(historyText("voided", null)).toBe("Đã hủy");
+    expect(historyText("restored_draft", null)).toBe("Khôi phục về nháp");
+    expect(historyText("restored_ready", null)).toBe("Khôi phục và chốt");
   });
   it("lists missing fields, categories and changes", () => {
     const f: ExpenseFields = { amount: null, currency: "VND", item: null, category: null, spentOn: "2026-11-29", note: null };
     expect(missingForReady(f)).toEqual(["amount", "item", "category"]);
     expect(missingForReady({ ...f, amount: 1, item: "a", category: "food" })).toEqual([]);
     expect(CATEGORY_KEYS).toHaveLength(9);
-    expect(CATEGORY_LABELS.food).toBe("Food");
-    expect(CATEGORY_LABELS.other).toBe("Other");
+    expect(CATEGORY_LABELS.food).toBe("Ăn uống");
+    expect(CATEGORY_LABELS.other).toBe("Khác");
     expect(isCategory("fun")).toBe(true);
     expect(isCategory("x")).toBe(false);
-    const after: ExpenseFields = { ...f, note: "hi", amount: 5, spentOn: "2026-11-28", currency: "EUR" };
-    expect(changedFields(f, after)).toEqual(["amount", "currency", "date", "note"]);
+    const after: ExpenseFields = { ...f, note: "hi", amount: 5, spentOn: "2026-11-28" };
+    expect(changedFields(f, after)).toEqual(["amount", "date", "note"]);
   });
   it("checks sheet names by code points", () => {
-    expect(checkSheetName("  ")).toBe("Enter a name.");
+    expect(checkSheetName("  ")).toBe("Nhập tên sổ.");
     expect(checkSheetName("Trip")).toBeNull();
     expect(checkSheetName("😀".repeat(50))).toBeNull();
-    expect(checkSheetName("😀".repeat(51))).toBe("Use at most 50 characters.");
+    expect(checkSheetName("😀".repeat(51))).toBe("Tối đa 50 ký tự.");
   });
 });

@@ -23,7 +23,7 @@ export async function usernameProblem(c: AppContext, username: string): Promise<
   const invalid = checkUsername(username);
   if (invalid) return invalid;
   const taken = await c.env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first();
-  return taken ? `@${username} is already taken.` : null;
+  return taken ? `@${username} đã có người dùng.` : null;
 }
 
 auth.get("/me", async (c) => {
@@ -60,9 +60,9 @@ auth.post("/auth/signup", async (c) => {
     .bind(username, email, email)
     .all<{ username: string; email: string | null }>();
   for (const row of clash.results) {
-    if (row.username === username) errors.username = `@${username} is already taken.`;
+    if (row.username === username) errors.username = `@${username} đã có người dùng.`;
     if (email && row.email && row.email.toLowerCase() === email.toLowerCase()) {
-      errors.email = "An account already uses this email.";
+      errors.email = "Email này đã được dùng cho tài khoản khác.";
     }
   }
   if (Object.keys(errors).length) return c.json({ errors }, 409);

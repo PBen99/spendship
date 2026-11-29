@@ -1,58 +1,60 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_MINOR,
   formatAmount,
   formatMoney,
-  headlineCurrency,
-  otherCurrencies,
-  otherCurrenciesLine,
+  isCurrency,
   parseAmount,
   percentChange,
   sumReady,
 } from "../src/shared/money";
 
 describe("money", () => {
-  it("parses both decimal conventions", () => {
-    expect(parseAmount("36.5", "EUR")).toEqual({ ok: true, minor: 3650 });
-    expect(parseAmount("36,5", "EUR")).toEqual({ ok: true, minor: 3650 });
-    expect(parseAmount("1,234", "EUR")).toEqual({ ok: true, minor: 123400 });
-    expect(parseAmount("1.234,56", "EUR")).toEqual({ ok: true, minor: 123456 });
-    expect(parseAmount("1,234.56", "USD")).toEqual({ ok: true, minor: 123456 });
-    expect(parseAmount(" 4.280.000 ", "VND")).toEqual({ ok: true, minor: 4280000 });
+  it("parses whole dong with or without grouping", () => {
+    expect(parseAmount("48.000")).toEqual({ ok: true, minor: 48000 });
+    expect(parseAmount("48000")).toEqual({ ok: true, minor: 48000 });
+    expect(parseAmount(" 4.280.000 ")).toEqual({ ok: true, minor: 4280000 });
+    expect(parseAmount("4 280 000")).toEqual({ ok: true, minor: 4280000 });
+  });
+  it("refuses decimals", () => {
+    const error = "Số tiền không có phần lẻ.";
+    expect(parseAmount("1,5")).toEqual({ ok: false, error });
+    expect(parseAmount("1.5")).toEqual({ ok: false, error });
+    expect(parseAmount("1.234,5")).toEqual({ ok: false, error });
   });
   it("refuses bad amounts", () => {
-    expect(parseAmount("1.5", "VND")).toEqual({ ok: false, error: "VND has no decimals." });
-    expect(parseAmount("0", "EUR")).toEqual({ ok: false, error: "Enter an amount above 0." });
-    expect(parseAmount("", "VND")).toEqual({ ok: false, error: "Enter an amount above 0." });
-    expect(parseAmount("1.234", "USD")).toEqual({ ok: true, minor: 123400 }); // 3 digits = grouping
-    expect(parseAmount("1.2.3", "USD").ok).toBe(false);
-    expect(parseAmount("abc", "USD").ok).toBe(false);
-    expect(parseAmount("10000000000000", "VND")).toEqual({ ok: false, error: "Amount is too large." });
+    expect(parseAmount("0")).toEqual({ ok: false, error: "Nhập số tiền lớn hơn 0." });
+    expect(parseAmount("")).toEqual({ ok: false, error: "Nhập số tiền lớn hơn 0." });
+    expect(parseAmount("1.2.3")).toEqual({ ok: false, error: "Nhập số tiền hợp lệ." });
+    expect(parseAmount("abc")).toEqual({ ok: false, error: "Nhập số tiền hợp lệ." });
+    expect(parseAmount("-5")).toEqual({ ok: false, error: "Nhập số tiền hợp lệ." });
+  });
+  it("respects the maximum", () => {
+    expect(parseAmount(String(MAX_MINOR))).toEqual({ ok: true, minor: MAX_MINOR });
+    expect(parseAmount(String(MAX_MINOR + 1))).toEqual({ ok: false, error: "Số tiền quá lớn." });
+    expect(parseAmount("10000000000000")).toEqual({ ok: false, error: "Số tiền quá lớn." });
   });
   it("formats", () => {
-    expect(formatMoney(4280000, "VND")).toBe("VND 4,280,000");
-    expect(formatMoney(3650, "EUR")).toBe("EUR 36.50");
-    expect(formatAmount(5, "USD")).toBe("0.05");
+    expect(formatAmount(4280000)).toBe("4.280.000");
+    expect(formatMoney(4280000)).toBe("4.280.000 ₫");
+    expect(formatMoney(0)).toBe("0 ₫");
+    expect(formatMoney(999)).toBe("999 ₫");
   });
-  it("sums only ready, per currency", () => {
+  it("knows only VND", () => {
+    expect(isCurrency("VND")).toBe(true);
+    expect(isCurrency("EUR")).toBe(false);
+  });
+  it("sums only ready", () => {
     expect(
       sumReady([
         { status: "ready", amount: 100, currency: "VND" },
         { status: "draft", amount: 50, currency: "VND" },
-        { status: "void", amount: 70, currency: "EUR" },
-        { status: "ready", amount: 3650, currency: "EUR" },
+        { status: "void", amount: 70, currency: "VND" },
+        { status: "ready", amount: 3650, currency: "VND" },
       ]),
-    ).toEqual({ VND: 100, EUR: 3650 });
+    ).toEqual({ VND: 3750 });
   });
-  it("picks the headline and the rest", () => {
-    expect(headlineCurrency({ EUR: 2, VND: 2 })).toBe("VND");
-    expect(headlineCurrency({})).toBeNull();
-    expect(otherCurrenciesLine(otherCurrencies({ VND: 1, EUR: 3650 }, "VND"))).toBe(
-      "+ EUR 36.50 in another currency",
-    );
-    expect(otherCurrenciesLine(otherCurrencies({ VND: 1, EUR: 3650, USD: 1200 }, "VND"))).toBe(
-      "+ EUR 36.50, USD 12.00 in other currencies",
-    );
-    expect(otherCurrenciesLine([])).toBe("");
+  it("computes percent change", () => {
     expect(percentChange(92, 100)).toBe("−8%");
     expect(percentChange(5, 0)).toBe("—");
     expect(percentChange(112, 100)).toBe("+12%");

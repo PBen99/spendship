@@ -165,7 +165,7 @@ google.post("/complete", async (c) => {
   }
   const username = normalizeUsername(str(body.username));
   const problem = await usernameProblem(c, username);
-  if (problem) return c.json({ errors: { username: problem } }, problem.includes("taken") ? 409 : 400);
+  if (problem) return c.json({ errors: { username: problem } }, problem.includes("đã có người dùng") ? 409 : 400);
 
   // Someone may have claimed this Google account or email since the callback.
   const clash = await c.env.DB.prepare(

@@ -117,15 +117,18 @@ describe("expenses API", () => {
     expect(kinds(await detail(client, id))).toEqual(["created_ready"]);
   });
 
-  it("currency edit moves the total", async () => {
+  it("refuses any other currency and defaults to VND", async () => {
     const client = await signedIn();
     const s = await sheet(client);
+    const bad = await add(client, s, { ...full, currency: "EUR", status: "ready" });
+    expect(bad.res.status).toBe(400);
+    expect(bad.json).toEqual({ errors: { currency: "Chỉ hỗ trợ VND." } });
+    expect(count(client)).toBe(0);
     const id = (await add(client, s, { ...full, status: "ready" })).json.expense.id;
-    const totals = async () =>
-      (((await (await client.get("/api/sheets?month=2026-11")).json()) as Json).sheets[0].totals) as Json;
-    expect(await totals()).toEqual({ VND: 45000 });
-    await client.patch(`/api/expenses/${id}`, { ...full, amount: 1200, currency: "EUR" });
-    expect(await totals()).toEqual({ EUR: 1200 });
+    const patch = await client.patch(`/api/expenses/${id}`, { ...full, currency: "USD" });
+    expect(patch.status).toBe(400);
+    expect(((await patch.json()) as Json).errors).toEqual({ currency: "Chỉ hỗ trợ VND." });
+    expect((await detail(client, id)).currency).toBe("VND");
   });
 
   it("other users get 404", async () => {

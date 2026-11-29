@@ -4,8 +4,8 @@ import { readJson } from "../lib/json";
 import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { isMonth, monthStart, nextMonth, prevMonth } from "../shared/dates";
-import { checkSheetName } from "../shared/expense";
-import { isCurrency, type Counts, type Currency, type Totals } from "../shared/money";
+import { CURRENCY_MESSAGE, checkSheetName } from "../shared/expense";
+import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
 
 export type SheetRow = {
@@ -114,15 +114,17 @@ sheets.post("/sheets", async (c) => {
   const errors: FieldErrors = {};
   const nameError = checkSheetName(name);
   if (nameError) errors.name = nameError;
-  if (!isCurrency(body.currency)) errors.currency = "Pick a currency.";
-  if (Object.keys(errors).length > 0 || !isCurrency(body.currency)) return c.json({ errors }, 400);
+  if (body.currency !== undefined && body.currency !== null && body.currency !== "VND") {
+    errors.currency = CURRENCY_MESSAGE;
+  }
+  if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
   const row: SheetRow = {
     id: crypto.randomUUID(),
     owner_id: c.var.user.id,
     name,
-    currency: body.currency,
+    currency: "VND",
     created_at: now,
     activity_at: now,
   };
@@ -159,8 +161,8 @@ sheets.patch("/sheets/:id", async (c) => {
     if (nameError) errors.name = nameError;
   }
   if ("currency" in body) {
-    if (isCurrency(body.currency)) currency = body.currency;
-    else errors.currency = "Pick a currency.";
+    if (body.currency === "VND") currency = "VND";
+    else errors.currency = CURRENCY_MESSAGE;
   }
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 

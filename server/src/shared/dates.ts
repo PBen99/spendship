@@ -1,12 +1,8 @@
 // Date helpers on YYYY-MM-DD / YYYY-MM strings. Pure arithmetic, independent of the machine
 // time zone; only localToday and eventTime read local time.
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-] as const;
+const WEEKDAYS_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
+const WEEKDAYS_LONG = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"] as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -35,33 +31,38 @@ export function localToday(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-export const monthName = (m: string): string => MONTHS_LONG[Number(m.slice(5, 7)) - 1];
+/** "tháng 11", for use inside a sentence. */
+export const monthName = (m: string): string => `tháng ${Number(m.slice(5, 7))}`;
+
+/** "Tháng 11", for the start of a label. */
+export const monthTitle = (m: string): string => `Tháng ${Number(m.slice(5, 7))}`;
 
 function parts(date: string) {
-  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
   return {
-    weekday,
+    short: WEEKDAYS_SHORT[dow],
+    long: WEEKDAYS_LONG[dow],
     day: Number(date.slice(8, 10)),
-    month: MONTHS_SHORT[Number(date.slice(5, 7)) - 1],
+    month: Number(date.slice(5, 7)),
     year: date.slice(0, 4),
   };
 }
 
 export function dayLabel(date: string, today: string): string {
   const p = parts(date);
-  if (date === today) return `Today · ${p.day} ${p.month}`;
-  const year = p.year === today.slice(0, 4) ? "" : ` ${p.year}`;
-  return `${p.weekday} · ${p.day} ${p.month}${year}`;
+  if (date === today) return `Hôm nay · ${p.day}/${p.month}`;
+  const year = p.year === today.slice(0, 4) ? "" : `/${p.year}`;
+  return `${p.short} · ${p.day}/${p.month}${year}`;
 }
 
 export function longDate(date: string): string {
   const p = parts(date);
-  return `${p.weekday}, ${p.day} ${p.month} ${p.year}`;
+  return `${p.long}, ${p.day}/${p.month}/${p.year}`;
 }
 
 export function eventTime(ms: number, now: Date = new Date()): string {
   const d = new Date(ms);
   const time = `${d.getHours()}:${pad(d.getMinutes())}`;
-  if (localToday(d) === localToday(now)) return `Today · ${time}`;
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} · ${time}`;
+  if (localToday(d) === localToday(now)) return `Hôm nay · ${time}`;
+  return `${d.getDate()}/${d.getMonth() + 1} · ${time}`;
 }

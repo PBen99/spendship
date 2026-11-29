@@ -44,12 +44,12 @@ describe("sheets API", () => {
     const client = await signedIn();
     const empty = await client.post("/api/sheets", { name: "", currency: "VND" });
     expect(empty.status).toBe(400);
-    expect(((await empty.json()) as { errors: Record<string, string> }).errors.name).toBe("Enter a name.");
+    expect(((await empty.json()) as { errors: Record<string, string> }).errors.name).toBe("Nhập tên sổ.");
     const long = await client.post("/api/sheets", { name: "a".repeat(51), currency: "VND" });
-    expect(((await long.json()) as { errors: Record<string, string> }).errors.name).toBe("Use at most 50 characters.");
+    expect(((await long.json()) as { errors: Record<string, string> }).errors.name).toBe("Tối đa 50 ký tự.");
     const cur = await client.post("/api/sheets", { name: "Ok", currency: "GBP" });
     expect(cur.status).toBe(400);
-    expect(((await cur.json()) as { errors: Record<string, string> }).errors.currency).toBe("Pick a currency.");
+    expect(((await cur.json()) as { errors: Record<string, string> }).errors.currency).toBe("Chỉ hỗ trợ VND.");
   });
 
   it("requires a session", async () => {
@@ -131,14 +131,20 @@ describe("sheets API", () => {
     expect(bare.sheet.totals).toEqual({});
   });
 
-  it("sheet currency change keeps expenses", async () => {
+  it("refuses any other currency and defaults to VND", async () => {
     const client = await signedIn();
+    const eur = await client.post("/api/sheets", { name: "Trip", currency: "EUR" });
+    expect(eur.status).toBe(400);
+    expect(await eur.json()).toEqual({ errors: { currency: "Chỉ hỗ trợ VND." } });
+    const none = await client.post("/api/sheets", { name: "Trip" });
+    expect(none.status).toBe(201);
+    expect(((await none.json()) as { sheet: SheetJson }).sheet.currency).toBe("VND");
     const { sheet } = await create(client);
-    insertExpense(client, sheet.id, 1, "ready", 500, "2026-11-02");
-    const res = await client.patch(`/api/sheets/${sheet.id}?month=2026-11`, { currency: "EUR" });
-    const body = (await res.json()) as { sheet: SheetJson };
-    expect(body.sheet.currency).toBe("EUR");
-    expect(body.sheet.totals).toEqual({ VND: 500 });
+    const res = await client.patch(`/api/sheets/${sheet.id}`, { currency: "EUR" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ errors: { currency: "Chỉ hỗ trợ VND." } });
+    const same = await client.patch(`/api/sheets/${sheet.id}`, { currency: "VND" });
+    expect(same.status).toBe(200);
   });
 
   it("patch validates only the fields present", async () => {
@@ -161,15 +167,15 @@ describe("sheets API", () => {
 
     it("summary counts ready only across sheets", async () => {
       const client = await signedIn();
-      const vnd = (await create(client, "Groceries", "VND")).sheet;
-      const eur = (await create(client, "Trip", "EUR")).sheet;
+      const vnd = (await create(client, "Groceries")).sheet;
+      const trip = (await create(client, "Trip")).sheet;
       insertExpense(client, vnd.id, 1, "ready", 100, "2026-11-02");
       insertExpense(client, vnd.id, 2, "draft", 500, "2026-11-03");
       insertExpense(client, vnd.id, 3, "void", 700, "2026-11-04");
-      insertExpense(client, eur.id, 4, "ready", 1250, "2026-11-05", "EUR");
+      insertExpense(client, trip.id, 4, "ready", 1250, "2026-11-05");
       const body = await summary(client);
-      expect(body.month.totals).toEqual({ VND: 100, EUR: 1250 });
-      expect(body.month.counts).toEqual({ VND: 1, EUR: 1 });
+      expect(body.month.totals).toEqual({ VND: 1350 });
+      expect(body.month.counts).toEqual({ VND: 2 });
     });
 
     it("summary includes the previous month", async () => {
