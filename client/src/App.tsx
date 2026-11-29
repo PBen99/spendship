@@ -5,6 +5,7 @@ import { Home } from "./pages/Home";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { SheetForm } from "./pages/SheetForm";
+import { SheetDetail } from "./pages/SheetDetail";
 import { SheetList } from "./pages/SheetList";
 import { Redirect, matchRoute, useLocation } from "./router";
 
@@ -21,6 +22,7 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
   ["/", Home],
   ["/sheets", SheetList],
   ["/sheets/new", SheetForm],
+  ["/sheets/:id", SheetDetail],
   ["/sheets/:id/edit", SheetForm],
 ];
 

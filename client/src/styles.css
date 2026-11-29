@@ -16,6 +16,8 @@
   --positive: #1b7a3a;
   --error-text: #a12020;
   --error-soft: #fde8e8;
+  --warning: #8a5a00;
+  --warning-soft: #fff3d6;
   --hero-1: #2a2a52;
   --hero-2: #1e1e2d;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -37,6 +39,8 @@
     --positive: #5ad68a;
     --error-text: #ffb3b3;
     --error-soft: #3d1d22;
+    --warning: #ffc75a;
+    --warning-soft: #3a2f16;
     --hero-1: #2b2b55;
     --hero-2: #232339;
   }
@@ -159,3 +163,26 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .quick-actions a { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .74rem; color: var(--muted); text-decoration: none; }
 .quick-actions a span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text); }
 .home-sheets { gap: 6px; }
+
+.chips-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.chips-scroll .chip { flex: none; color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+
+.total-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 8px 8px; text-align: center; }
+.total-label { font-size: .78rem; color: var(--muted); }
+.total-label:empty { display: none; }
+.total-amount { font-weight: 700; font-size: 1.15rem; overflow-wrap: anywhere; }
+.step-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; color: var(--text); cursor: pointer; }
+.step-btn:hover { background: var(--surface-2); }
+
+.empty-icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); }
+
+.expense-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.day-head { margin: 4px 0 -4px; font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.expense-row { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
+.expense-item { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+.expense-amount { font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap; }
+.expense-item.void span:first-child, .expense-amount.void { text-decoration: line-through; color: var(--muted); }
+.badge { display: inline-flex; align-items: center; padding: 2px 8px; margin-left: 6px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
+.badge.draft { background: var(--warning-soft); color: var(--warning); }
+.badge.void { background: var(--surface-2); color: var(--muted); }
