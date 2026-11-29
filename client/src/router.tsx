@@ -36,3 +36,22 @@ export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchor
   }
   return <a href={href} onClick={handle} {...rest} />;
 }
+
+/** Matches "/sheets/:id" style patterns against a path; returns the params or null. */
+export function matchRoute(path: string, pattern: string): Record<string, string> | null {
+  const have = path.split("/").filter(Boolean);
+  const want = pattern.split("/").filter(Boolean);
+  if (have.length !== want.length) return null;
+  const params: Record<string, string> = {};
+  for (let i = 0; i < want.length; i++) {
+    const w = want[i]!;
+    if (w.startsWith(":")) {
+      try {
+        params[w.slice(1)] = decodeURIComponent(have[i]!);
+      } catch {
+        return null;
+      }
+    } else if (w !== have[i]) return null;
+  }
+  return params;
+}

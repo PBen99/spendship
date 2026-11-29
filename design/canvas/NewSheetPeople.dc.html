@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>New sheet, add people by name</title>
+<title>Sổ mới, thêm thành viên theo tên</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -25,24 +25,20 @@ input::placeholder{color:var(--muted)}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="SheetList.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
-      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">New sheet</h1>
+      <a href="SheetList.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Sổ mới</h1>
       <span></span>
     </div>
     <div style="display: grid; grid-template-columns: 1fr 110px; gap: 14px">
       <div style="display: flex; flex-direction: column; gap: 6px">
-        <label for="np-name" style="font-size: .78rem; color: var(--muted)">Sheet name</label>
+        <label for="np-name" style="font-size: .78rem; color: var(--muted)">Tên sổ</label>
         <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><input id="np-name" value="{{name}}" onChange="{{onName}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"></div>
       </div>
-      <div style="display: flex; flex-direction: column; gap: 6px">
-        <label for="np-cur" style="font-size: .78rem; color: var(--muted)">Currency</label>
-        <div class="control" style="display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line)"><select id="np-cur" value="{{cur}}" onChange="{{onCur}}" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"><option>VND</option><option>EUR</option><option>USD</option></select></div>
-      </div>
     </div>
-    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">Who's in?</h2><span style="font-size: .78rem; color: var(--muted)">{{countLabel}}</span></div>
-    <p style="margin: -8px 0 0; font-size: .78rem; color: var(--muted)">Just names. Nobody needs an account. You can send invite links later if someone wants to see the sheet.</p>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">Ai tham gia?</h2><span style="font-size: .78rem; color: var(--muted)">{{countLabel}}</span></div>
+    <p style="margin: -8px 0 0; font-size: .78rem; color: var(--muted)">Chỉ cần tên. Không ai cần có tài khoản. Bạn có thể gửi liên kết mời sau nếu ai đó muốn xem sổ.</p>
     <ul style="display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none">
-      <li style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 4px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: .85rem; font-weight: 600"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .72rem; color: #ffffff; background: #5b5bd6">LT</span>You</li>
+      <li style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 4px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); font-size: .85rem; font-weight: 600"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .72rem; color: #ffffff; background: #5b5bd6">LT</span>Bạn</li>
       <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
         <li style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px 0 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; font-weight: 600">
           <span aria-hidden="true" style="{{p.avatarStyle}}">{{p.initials}}</span>{{p.name}}
@@ -51,21 +47,21 @@ input::placeholder{color:var(--muted)}
       </sc-for>
     </ul>
     <div style="display: flex; flex-direction: column; gap: 6px">
-      <label for="np-add" style="font-size: .78rem; color: var(--muted)">Add a person</label>
-      <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><input id="np-add" placeholder="Name, e.g. Tuan" value="{{draft}}" onChange="{{onDraft}}" aria-describedby="np-add-help" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"><button type="button" onClick="{{add}}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: #0066ff; color: #ffffff">Add</button></div>
+      <label for="np-add" style="font-size: .78rem; color: var(--muted)">Thêm thành viên</label>
+      <div class="control" style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><input id="np-add" placeholder="Tên, ví dụ Tuấn" value="{{draft}}" onChange="{{onDraft}}" aria-describedby="np-add-help" style="flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .95rem"><button type="button" onClick="{{add}}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: #0066ff; color: #ffffff">Thêm</button></div>
       <p id="np-add-help" style="{{addHelpStyle}}">{{addHelp}}</p>
     </div>
     <div style="background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; align-items: center; gap: 12px">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"></path></svg>
-        <div style="flex: 1"><div style="font-weight: 600; font-size: .88rem">Share access (optional)</div><div style="font-size: .76rem; color: var(--muted)">Let people with a Spendship account view or add expenses.</div></div>
-        <button type="button" role="switch" aria-checked="{{shareOn}}" aria-label="Share access" onClick="{{toggleShare}}" style="{{switchStyle}}"><span style="{{knobStyle}}"></span></button>
+        <div style="flex: 1"><div style="font-weight: 600; font-size: .88rem">Chia sẻ quyền truy cập (không bắt buộc)</div><div style="font-size: .76rem; color: var(--muted)">Cho phép người có tài khoản Spendship xem hoặc thêm khoản chi.</div></div>
+        <button type="button" role="switch" aria-checked="{{shareOn}}" aria-label="Chia sẻ quyền truy cập" onClick="{{toggleShare}}" style="{{switchStyle}}"><span style="{{knobStyle}}"></span></button>
       </div>
       <sc-if value="{{share}}" hint-placeholder-val="{{ false }}">
-        <p style="margin: 0; font-size: .78rem; color: var(--muted)">After creating the sheet, open People to send an invite link to anyone on the list.</p>
+        <p style="margin: 0; font-size: .78rem; color: var(--muted)">Sau khi tạo sổ, mở mục Thành viên để gửi liên kết mời cho bất kỳ ai trong danh sách.</p>
       </sc-if>
     </div>
-    <a href="{{createHref}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff; margin-top: auto">Create sheet</a>
+    <a href="{{createHref}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; font-weight: 600; font-size: .95rem; text-decoration: none; background: #0066ff; color: #ffffff; margin-top: auto">Tạo sổ</a>
   </div>
 </div>
 </x-dc>
@@ -104,24 +100,22 @@ class Component extends DCLogic {
     const people = names.map((n, i) => ({
       name: n,
       initials: n.slice(0, 2).toUpperCase(),
-      removeLabel: 'Remove ' + n,
+      removeLabel: 'Xóa ' + n,
       remove: () => this.setState({ names: names.filter((x, j) => j !== i) }),
       avatarStyle: 'width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .72rem; color: #ffffff; background: ' + colors[i % colors.length] + ';'
     }));
     const total = names.length + 1;
     return {
-      name: s.name ?? 'Hoi An weekend',
-      cur: s.cur ?? 'VND',
+      name: s.name ?? 'Cuối tuần Hội An',
       onName: (e) => this.setState({ name: e.target.value }),
-      onCur: (e) => this.setState({ cur: e.target.value }),
       people,
       draft,
       onDraft: (e) => this.setState({ draft: e.target.value }),
       add: () => { if (trimmed && !dup) this.setState({ names: names.concat([trimmed]), draft: '' }); },
-      addHelp: dup ? trimmed + ' is already on the list. Add a surname or nickname to tell them apart.' : 'Only a name. Add a nickname if two people share one.',
+      addHelp: dup ? trimmed + ' đã có trong danh sách. Thêm họ hoặc biệt danh để phân biệt.' : 'Chỉ cần tên. Thêm biệt danh nếu hai người trùng tên.',
       addHelpStyle: 'margin: 0; font-size: .78rem; color: ' + (dup ? 'var(--negative)' : 'var(--muted)') + ';',
       createHref: names.length ? 'SharedSheet.dc.html' : 'SheetEmpty.dc.html',
-      countLabel: total + (total === 1 ? ' person' : ' people'),
+      countLabel: total + ' thành viên',
       share,
       shareOn: share ? 'true' : 'false',
       toggleShare: () => this.setState({ share: !share }),

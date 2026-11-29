@@ -13,5 +13,7 @@ name-only participants and a dark theme.
 
 Screen titles keep the number they had when they were made, so they do not follow spec order.
 
+The screens show Vietnamese only and VND only (no language or currency choice); wording follows `specs/ui-copy-vi.md`.
+
 This folder is a design reference, not app code. When a spec is written, use the screens in
 its row as the visual source and record any deviation in the spec.

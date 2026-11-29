@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Expense detail</title>
+<title>Chi tiết khoản chi</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -22,25 +22,25 @@ button{font:inherit;color:inherit}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 18px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="SheetDetail.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
-      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Expense</h1>
-      <a href="AddExpense.dc.html" aria-label="Edit expense" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></a>
+      <a href="SheetDetail.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Khoản chi</h1>
+      <a href="AddExpense.dc.html" aria-label="Sửa khoản chi" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></a>
     </div>
     <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px">
       <span style="width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px"><path d="M5 8h14l-1 13H6z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg></span>
-      <div style="{{titleStyle}}">Coffee beans</div>
-      <div style="{{amountStyle}}">VND 180,000</div>
-      <span style="{{badgeStyle}}">{{status}}</span>
+      <div style="{{titleStyle}}">Cà phê hạt</div>
+      <div style="{{amountStyle}}">180.000 ₫</div>
+      <span style="{{badgeStyle}}">{{statusLabel}}</span>
     </div>
     <div role="status" style="{{bannerStyle}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16v.01"></path></svg>{{bannerText}}</div>
     <div style="background: var(--surface); border-radius: 18px; padding: 4px 16px; display: flex; flex-direction: column">
-      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Category</span><span>Groceries</span></div>
-      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Date</span><span>Mon, 3 Nov 2026</span></div>
-      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Sheet</span><span>Personal Expenses</span></div>
-      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Created by</span><span>You</span></div>
-      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; font-size: .9rem"><span style="color: var(--muted)">Notes</span><span style="color: var(--muted)">—</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Danh mục</span><span>Đi chợ</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Ngày</span><span>Thứ Ba, 3/11/2026</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Sổ</span><span>Chi tiêu cá nhân</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem"><span style="color: var(--muted)">Người tạo</span><span>Bạn</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; font-size: .9rem"><span style="color: var(--muted)">Ghi chú</span><span style="color: var(--muted)">—</span></div>
     </div>
-    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">History</h2></div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 1rem; font-weight: 600">Lịch sử</h2></div>
     <ul style="display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: .82rem">
       <sc-for list="{{history}}" as="h" hint-placeholder-count="1">
         <li style="display: flex; justify-content: space-between; gap: 12px"><span>{{h.text}}</span><span style="color: var(--muted); white-space: nowrap">{{h.when}}</span></li>
@@ -50,6 +50,21 @@ button{font:inherit;color:inherit}
       <button type="button" onClick="{{secondary.run}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: var(--surface-2); color: {{secondary.color}}">{{secondary.label}}</button>
       <button type="button" onClick="{{primary.run}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: #0066ff; color: #ffffff">{{primary.label}}</button>
     </div>
+  </div>
+  <div style="{{confirmStyle}}">
+    <div role="dialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-text" style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line)">
+      <h2 id="del-title" style="margin: 0; font-size: 1.05rem; font-weight: 700">Xóa vĩnh viễn khoản chi này?</h2>
+      <p id="del-text" style="margin: 0; color: var(--muted); font-size: .9rem">Khoản chi và lịch sử của nó sẽ bị xóa và không thể khôi phục.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+        <button type="button" onClick="{{confirmDelete}}" style="min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: var(--surface-2); color: var(--negative)">Xóa</button>
+        <button type="button" onClick="{{closeDialog}}" style="min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: #0066ff; color: #ffffff">Giữ lại</button>
+      </div>
+    </div>
+  </div>
+  <div role="status" style="{{deletedStyle}}">
+    <div style="font-size: 1.05rem; font-weight: 700">Đã xóa</div>
+    <div style="color: var(--muted); font-size: .9rem">Khoản chi đã được xóa vĩnh viễn.</div>
+    <button type="button" onClick="{{restart}}" style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; font-weight: 600; cursor: pointer; background: var(--surface-2); color: var(--text)">Xem lại mẫu</button>
   </div>
 </div>
 </x-dc>
@@ -80,8 +95,8 @@ class Component extends DCLogic {
   baseVals() {
     const s = this.state || {};
     const status = s.status ?? 'Draft';
-    const log = s.log ?? [{ text: 'Created as draft', when: '3 Nov · 18:20' }];
-    const go = (next, text) => () => this.setState({ status: next, log: log.concat([{ text, when: 'Today · 9:41' }]) });
+    const log = s.log ?? [{ text: 'Tạo dạng nháp', when: '3/11 · 18:20' }];
+    const go = (next, text) => () => this.setState({ status: next, log: log.concat([{ text, when: 'Hôm nay · 9:41' }]) });
     const badge = 'display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .02em;';
     const banner = 'display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: .8rem; font-weight: 500;';
     let v;
@@ -89,31 +104,39 @@ class Component extends DCLogic {
       v = {
         badgeStyle: badge + ' background: var(--warning-soft); color: var(--warning);',
         bannerStyle: banner + ' background: var(--warning-soft); color: var(--warning);',
-        bannerText: 'Draft: not counted in totals or statistics until you mark it ready.',
-        secondary: { label: 'Void', color: 'var(--negative)', run: go('Void', 'Voided') },
-        primary: { label: 'Mark as ready', run: go('Ready', 'Marked as ready') }
+        bannerText: 'Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt.',
+        secondary: { label: 'Hủy khoản chi', color: 'var(--negative)', run: go('Void', 'Đã hủy') },
+        primary: { label: 'Chốt khoản chi', run: go('Ready', 'Đã chốt') }
       };
     } else if (status === 'Ready') {
       v = {
         badgeStyle: badge + ' background: var(--primary-soft); color: var(--primary-text);',
         bannerStyle: banner + ' background: var(--primary-soft); color: var(--primary-text);',
-        bannerText: 'Ready: counted in the November total and statistics.',
-        secondary: { label: 'Void', color: 'var(--negative)', run: go('Void', 'Voided') },
-        primary: { label: 'Back to draft', run: go('Draft', 'Moved back to draft') }
+        bannerText: 'Đã chốt: được tính vào tổng tháng 11 và thống kê.',
+        secondary: { label: 'Hủy khoản chi', color: 'var(--negative)', run: go('Void', 'Đã hủy') },
+        primary: { label: 'Chuyển về nháp', run: go('Draft', 'Chuyển về nháp') }
       };
     } else {
       v = {
         badgeStyle: badge + ' background: var(--surface-2); color: var(--muted);',
         bannerStyle: banner + ' background: var(--surface-2); color: var(--muted);',
-        bannerText: 'Void: kept for the record, never counted. Restore it to use it again.',
-        secondary: { label: 'Back to draft', color: 'var(--text)', run: go('Draft', 'Restored as draft') },
-        primary: { label: 'Restore as ready', run: go('Ready', 'Restored as ready') }
+        bannerText: 'Đã hủy: không được tính. Chuyển về nháp để dùng lại, hoặc xóa vĩnh viễn.',
+        secondary: { label: 'Xóa vĩnh viễn', color: 'var(--negative)', run: () => this.setState({ dialog: 'confirm' }) },
+        primary: { label: 'Chuyển về nháp', run: go('Draft', 'Khôi phục về nháp') }
       };
     }
     const isVoid = status === 'Void';
+    const overlay = 'position: absolute; inset: 0; z-index: 5; box-sizing: border-box; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 15, 30, .55);';
+    const dialog = s.dialog ?? 'none';
     return {
       ...v,
+      confirmStyle: overlay + ' display: ' + (dialog === 'confirm' ? 'flex' : 'none') + ';',
+      deletedStyle: overlay + ' flex-direction: column; gap: 10px; text-align: center; background: var(--bg); color: var(--text); display: ' + (dialog === 'deleted' ? 'flex' : 'none') + ';',
+      closeDialog: () => this.setState({ dialog: 'none' }),
+      confirmDelete: () => this.setState({ dialog: 'deleted' }),
+      restart: () => this.setState({ dialog: 'none', status: 'Void' }),
       status,
+      statusLabel: { Draft: 'Nháp', Ready: 'Đã chốt', Void: 'Đã hủy' }[status],
       history: log.slice().reverse(),
       titleStyle: 'font-weight: 600; font-size: 1.05rem;' + (isVoid ? ' text-decoration: line-through; color: var(--muted);' : ''),
       amountStyle: 'font-size: 2.2rem; font-weight: 600; letter-spacing: -.01em;' + (isVoid ? ' text-decoration: line-through; color: var(--muted);' : '')

@@ -1,10 +1,15 @@
 import type { ComponentType } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { GoogleUsername } from "./pages/GoogleUsername";
+import { ExpenseDetail } from "./pages/ExpenseDetail";
+import { EditExpense, NewExpense } from "./pages/ExpenseForm";
 import { Home } from "./pages/Home";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
-import { Redirect, useLocation } from "./router";
+import { SheetForm } from "./pages/SheetForm";
+import { SheetDetail } from "./pages/SheetDetail";
+import { SheetList } from "./pages/SheetList";
+import { Redirect, matchRoute, useLocation } from "./router";
 
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin": SignIn,
@@ -12,22 +17,35 @@ const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signup/google": GoogleUsername,
 };
 
-const SIGNED_IN_PAGES: Record<string, ComponentType> = {
-  "/": Home,
-};
+type Params = Record<string, string>;
+
+// Matched in order, so "/sheets/new" wins over "/sheets/:id" once that route exists.
+const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
+  ["/", Home],
+  ["/sheets", SheetList],
+  ["/sheets/new", SheetForm],
+  ["/sheets/:id", SheetDetail],
+  ["/sheets/:id/edit", SheetForm],
+  ["/sheets/:id/expenses/new", NewExpense],
+  ["/expenses/:id", ExpenseDetail],
+  ["/expenses/:id/edit", EditExpense],
+];
 
 function Routes() {
   const { user, loading } = useAuth();
   const { path } = useLocation();
 
-  if (loading) return <div className="screen center">Loading…</div>;
+  if (loading) return <div className="screen center">Đang tải…</div>;
 
   if (!user) {
     const Page = SIGNED_OUT_PAGES[path];
     return Page ? <Page /> : <Redirect to="/signin" />;
   }
-  const Page = SIGNED_IN_PAGES[path];
-  return Page ? <Page /> : <Redirect to="/" />;
+  for (const [pattern, Page] of SIGNED_IN_PAGES) {
+    const params = matchRoute(path, pattern);
+    if (params) return <Page params={params} />;
+  }
+  return <Redirect to="/" />;
 }
 
 export function App() {

@@ -1,0 +1,32 @@
+import type { Category, EventKind, Status } from "./expense";
+import type { Counts, Currency, Totals } from "./money";
+
+export type Sheet = {
+  id: string;
+  name: string;
+  currency: Currency;
+  activityAt: number;
+  totals: Totals;
+};
+
+export type Expense = {
+  id: string;
+  sheetId: string;
+  status: Status;
+  amount: number | null;
+  currency: Currency;
+  item: string | null;
+  category: Category | null;
+  spentOn: string;
+  note: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type ExpenseEvent = { kind: EventKind; detail: string | null; at: number };
+
+export type ExpenseDetail = Expense & { sheetName: string; history: ExpenseEvent[] };
+
+export type MonthSummary = { totals: Totals; counts: Counts };
+
+export type Summary = { month: MonthSummary; previous: MonthSummary };

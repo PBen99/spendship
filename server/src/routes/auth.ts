@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { publicUser, type AppContext, type AppEnv, type UserRow } from "../env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "../lib/crypto";
+import { readJson } from "../lib/json";
 import { createSession, destroySession, getSessionUser } from "../lib/session";
 import {
   checkDisplayName,
@@ -17,21 +18,14 @@ export const LOCK_MS = 5 * 60 * 1000;
 
 export const auth = new Hono<AppEnv>();
 
-async function readJson(c: AppContext): Promise<Record<string, unknown>> {
-  try {
-    const body = await c.req.json();
-    return body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 /** Errors for a username that is invalid or already taken, or null when it can be used. */
-export async function usernameProblem(c: AppContext, username: string): Promise<string | null> {
+export type UsernameProblem = { code: "invalid" | "taken"; message: string };
+
+export async function usernameProblem(c: AppContext, username: string): Promise<UsernameProblem | null> {
   const invalid = checkUsername(username);
-  if (invalid) return invalid;
+  if (invalid) return { code: "invalid", message: invalid };
   const taken = await c.env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first();
-  return taken ? `@${username} is already taken.` : null;
+  return taken ? { code: "taken", message: `@${username} đã có người dùng.` } : null;
 }
 
 auth.get("/me", async (c) => {
@@ -41,7 +35,7 @@ auth.get("/me", async (c) => {
 
 auth.get("/auth/username-available", async (c) => {
   const problem = await usernameProblem(c, normalizeUsername(c.req.query("u")));
-  return c.json(problem ? { available: false, reason: problem } : { available: true });
+  return c.json(problem ? { available: false, reason: problem.message } : { available: true });
 });
 
 auth.post("/auth/signup", async (c) => {
@@ -68,9 +62,9 @@ auth.post("/auth/signup", async (c) => {
     .bind(username, email, email)
     .all<{ username: string; email: string | null }>();
   for (const row of clash.results) {
-    if (row.username === username) errors.username = `@${username} is already taken.`;
+    if (row.username === username) errors.username = `@${username} đã có người dùng.`;
     if (email && row.email && row.email.toLowerCase() === email.toLowerCase()) {
-      errors.email = "An account already uses this email.";
+      errors.email = "Email này đã được dùng cho tài khoản khác.";
     }
   }
   if (Object.keys(errors).length) return c.json({ errors }, 409);

@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  resolve: {
+    alias: { "@shared": new URL("../server/src/shared", import.meta.url).pathname },
+  },
   plugins: [
     react(),
     VitePWA({
@@ -10,6 +13,8 @@ export default defineConfig({
       manifest: {
         name: "Spendship",
         short_name: "Spendship",
+        description: "Theo dõi chi tiêu của bạn và chia sổ với bạn bè.",
+        lang: "vi",
         start_url: "/",
         display: "standalone",
         theme_color: "#0066ff",

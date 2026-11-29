@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Da Nang Trip, read-only</title>
+<title>Chuyến Đà Nẵng, chỉ xem</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -23,32 +23,32 @@ button{font:inherit;color:inherit}
   <div style="display: flex; align-items: center; gap: 8px; padding: 6px 18px 10px; border-bottom: 1px solid var(--line)">
     <svg width="22" height="22" viewBox="0 0 56 56" aria-hidden="true"><circle cx="22" cy="28" r="16" style="fill: none; stroke: #0066ff; stroke-width: 7"></circle><circle cx="34" cy="28" r="16" style="fill: none; stroke: var(--primary-text); stroke-width: 7; opacity: .7"></circle></svg>
     <b style="font-size: .85rem; letter-spacing: .06em">SPENDSHIP</b>
-    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: .72rem; font-weight: 700; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Read-only</span>
+    <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: .72rem; font-weight: 700; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 14px; height: 14px"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Chỉ xem</span>
   </div>
   <div style="flex: 1; overflow: hidden; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 14px">
-    <div><h1 style="margin: 0; font-size: 1.4rem; font-weight: 600">Da Nang Trip</h1><div style="font-size: .8rem; color: var(--muted)">Shared by Linh Tran · updated today 9:12</div></div>
+    <div><h1 style="margin: 0; font-size: 1.4rem; font-weight: 600">Chuyến Đà Nẵng</h1><div style="font-size: .8rem; color: var(--muted)">Linh Tran chia sẻ · cập nhật hôm nay 9:12</div></div>
     <div style="display: flex; flex-direction: column; gap: 8px">
-      <span id="gv-who" style="font-size: .78rem; color: var(--muted)">Who are you?</span>
+      <span id="gv-who" style="font-size: .78rem; color: var(--muted)">Bạn là ai?</span>
       <div role="group" aria-labelledby="gv-who" style="display: flex; gap: 8px">
         <sc-for list="{{people}}" as="p" hint-placeholder-count="2">
           <button type="button" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="{{p.style}}"><span aria-hidden="true" style="{{p.avatarStyle}}">{{p.initials}}</span>{{p.name}}</button>
         </sc-for>
       </div>
     </div>
-    <section aria-label="What you owe" style="position: relative; overflow: hidden; border-radius: 22px; padding: 18px 20px; background: linear-gradient(145deg, var(--hero-1), var(--hero-2)); color: #ffffff; display: flex; gap: 14px; align-items: center">
+    <section aria-label="Số bạn nợ" style="position: relative; overflow: hidden; border-radius: 22px; padding: 18px 20px; background: linear-gradient(145deg, var(--hero-1), var(--hero-2)); color: #ffffff; display: flex; gap: 14px; align-items: center">
       <div aria-hidden="true" style="position: absolute; right: -70px; bottom: -90px; width: 220px; height: 220px; border-radius: 50%; background: rgba(0, 102, 255, .35)"></div>
       <div style="position: relative; flex: 1; display: flex; flex-direction: column; gap: 4px">
         <span style="color: #c3c6dc; font-size: .8rem">{{owesLabel}}</span>
         <span style="font-size: 1.7rem; font-weight: 600">{{owesAmount}}</span>
         <span style="color: #c3c6dc; font-size: .76rem; white-space: pre-line">{{owesDetail}}</span>
       </div>
-      <svg viewBox="0 0 21 21" role="img" aria-label="QR code to pay Linh" style="position: relative; width: 84px; height: 84px; border-radius: 12px; background: #ffffff; padding: 7px; box-sizing: border-box; flex: none; shape-rendering: crispEdges"><path fill="#1e1e2d" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM8 0h1v2H8zM10 1h2v1h-2zM9 3h2v2H9zM12 4h1v3h-1zM8 6h2v2H8zM0 8h2v1H0zM3 8h3v1H3zM8 9h3v1H8zM12 8h2v2h-2zM15 8h2v1h-2zM18 9h3v1h-3zM1 10h2v2H1zM5 10h2v2H5zM9 11h3v1H9zM14 11h2v2h-2zM17 11h1v3h-1zM19 12h2v1h-2zM8 13h2v2H8zM11 14h2v1h-2zM14 15h3v1h-3zM19 15h2v2h-2zM8 16h1v2H8zM10 17h3v1h-3zM15 17h2v2h-2zM18 18h3v1h-3zM9 19h2v2H9zM12 19h2v2h-2zM17 20h2v1h-2z"></path></svg>
+      <svg viewBox="0 0 21 21" role="img" aria-label="Mã QR để trả Linh" style="position: relative; width: 84px; height: 84px; border-radius: 12px; background: #ffffff; padding: 7px; box-sizing: border-box; flex: none; shape-rendering: crispEdges"><path fill="#1e1e2d" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM14 0h7v7h-7zM15 1v5h5V1zM16 2h3v3h-3zM0 14h7v7H0zM1 15v5h5v-5zM2 16h3v3H2zM8 0h1v2H8zM10 1h2v1h-2zM9 3h2v2H9zM12 4h1v3h-1zM8 6h2v2H8zM0 8h2v1H0zM3 8h3v1H3zM8 9h3v1H8zM12 8h2v2h-2zM15 8h2v1h-2zM18 9h3v1h-3zM1 10h2v2H1zM5 10h2v2H5zM9 11h3v1H9zM14 11h2v2h-2zM17 11h1v3h-1zM19 12h2v1h-2zM8 13h2v2H8zM11 14h2v1h-2zM14 15h3v1h-3zM19 15h2v2h-2zM8 16h1v2H8zM10 17h3v1h-3zM15 17h2v2h-2zM18 18h3v1h-3zM9 19h2v2H9zM12 19h2v2h-2zM17 20h2v1h-2z"></path></svg>
     </section>
     <sc-if value="{{notPaid}}" hint-placeholder-val="{{ true }}">
-      <button type="button" onClick="{{markPaid}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; background: #0066ff; color: #ffffff; cursor: pointer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>I've paid Linh</button>
+      <button type="button" onClick="{{markPaid}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; background: #0066ff; color: #ffffff; cursor: pointer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Tôi đã trả Linh</button>
     </sc-if>
     <sc-if value="{{paid}}" hint-placeholder-val="{{ false }}">
-      <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--positive-soft); color: var(--positive); font-size: .8rem; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Thanks. Linh gets a notification and confirms the payment.</div>
+      <div role="status" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--positive-soft); color: var(--positive); font-size: .8rem; font-weight: 500"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Cảm ơn bạn. Linh sẽ nhận được thông báo và xác nhận khoản thanh toán.</div>
     </sc-if>
     <h2 style="margin: 2px 0 0; font-size: 1rem; font-weight: 600">{{listTitle}}</h2>
     <ul style="display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none">
@@ -56,7 +56,7 @@ button{font:inherit;color:inherit}
         <li style="display: flex; justify-content: space-between; gap: 12px; font-size: .86rem"><span><span style="font-weight: 600">{{r.item}}</span><span style="display: block; color: var(--muted); font-size: .76rem">{{r.sub}}</span></span><span style="font-weight: 600; white-space: nowrap">{{r.share}}</span></li>
       </sc-for>
     </ul>
-    <a href="ClaimSpot.dc.html" style="margin-top: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--primary-text)"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span style="flex: 1; font-size: .8rem"><b style="display: block; font-size: .86rem">Want to add expenses too?</b><span style="color: var(--muted)">Create a free account and keep your history.</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--muted)"><path d="m9 18 6-6-6-6"></path></svg></a>
+    <a href="ClaimSpot.dc.html" style="margin-top: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--primary-text)"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg><span style="flex: 1; font-size: .8rem"><b style="display: block; font-size: .86rem">Muốn tự thêm khoản chi?</b><span style="color: var(--muted)">Tạo tài khoản miễn phí và giữ lại lịch sử của bạn.</span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px; color: var(--muted)"><path d="m9 18 6-6-6-6"></path></svg></a>
   </div>
 </div>
 </x-dc>
@@ -90,18 +90,18 @@ class Component extends DCLogic {
     const paid = s.paid ?? {};
     const data = {
       hu: {
-        name: 'Huy', color: '#b2472f', label: 'You owe Linh', amount: 'VND 300,000', detail: 'Bank transfer to •••• 4821\nScan the QR in your banking app',
+        name: 'Huy', color: '#b2472f', label: 'Bạn nợ Linh', amount: '300.000 ₫', detail: 'Chuyển khoản đến •••• 4821\nQuét mã QR trong ứng dụng ngân hàng',
         rows: [
-          { item: 'Hotel, 2 nights', sub: 'Paid by Linh', share: '800,000' },
-          { item: 'Seafood dinner', sub: 'Paid by An', share: '400,000' },
-          { item: 'Airport taxi', sub: 'Paid by you · draft, not counted', share: '—' }
+          { item: 'Khách sạn, 2 đêm', sub: 'Linh trả', share: '800.000 ₫' },
+          { item: 'Bữa tối hải sản', sub: 'An trả', share: '400.000 ₫' },
+          { item: 'Taxi sân bay', sub: 'Bạn trả · nháp, chưa tính', share: '—' }
         ]
       },
       ma: {
-        name: 'Mai', color: '#8a3fa0', label: 'You owe in total', amount: 'VND 350,000', detail: 'Linh 150,000 · scan the QR\nAn 200,000 · ask An for details',
+        name: 'Mai', color: '#8a3fa0', label: 'Bạn nợ tổng cộng', amount: '350.000 ₫', detail: 'Linh 150.000 ₫ · quét mã QR\nAn 200.000 ₫ · hỏi An để biết chi tiết',
         rows: [
-          { item: 'Hotel, 2 nights', sub: 'Paid by Linh', share: '800,000' },
-          { item: 'Seafood dinner', sub: 'Paid by An', share: '400,000' }
+          { item: 'Khách sạn, 2 đêm', sub: 'Linh trả', share: '800.000 ₫' },
+          { item: 'Bữa tối hải sản', sub: 'An trả', share: '400.000 ₫' }
         ]
       }
     };
@@ -125,7 +125,7 @@ class Component extends DCLogic {
       owesAmount: d.amount,
       owesDetail: d.detail,
       rows: d.rows,
-      listTitle: 'Expenses with ' + d.name,
+      listTitle: 'Khoản chi của ' + d.name,
       paid: isPaid,
       notPaid: !isPaid,
       markPaid: () => this.setState({ paid: { ...paid, [who]: true } })

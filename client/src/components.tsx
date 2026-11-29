@@ -1,6 +1,30 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { formatMoney } from "@shared/money";
+import type { Sheet } from "@shared/types";
+import { ApiError, failureText } from "./api";
+import { useAuth } from "./auth";
+import { Link, navigate } from "./router";
 
-type IconName = "user" | "lock" | "eye" | "mail" | "globe" | "back" | "alert" | "check" | "logout" | "sheets";
+type IconName =
+  | "user"
+  | "lock"
+  | "eye"
+  | "mail"
+  | "globe"
+  | "back"
+  | "alert"
+  | "check"
+  | "logout"
+  | "sheets"
+  | "home"
+  | "plus"
+  | "search"
+  | "more"
+  | "chevronLeft"
+  | "chevronRight"
+  | "edit"
+  | "calendar"
+  | "note";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -51,6 +75,47 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="4" y="3" width="16" height="18" rx="3" />
       <path d="M8 8h8M8 12h8M8 16h5" />
+    </>
+  ),
+  home: (
+    <>
+      <path d="M3 11 12 4l9 7" />
+      <path d="M5 10v10h14V10" />
+      <path d="M10 20v-6h4v6" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </>
+  ),
+  chevronLeft: <path d="m15 18-6-6 6-6" />,
+  chevronRight: <path d="m9 18 6-6-6-6" />,
+  edit: (
+    <>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </>
+  ),
+  note: (
+    <>
+      <path d="M4 4h16v12l-4 4H4z" />
+      <path d="M8 9h8M8 13h5" />
     </>
   ),
 };
@@ -124,7 +189,7 @@ export function PasswordField(props: Omit<FieldProps, "icon" | "type">) {
         <button
           type="button"
           className="eye"
-          aria-label={show ? "Hide password" : "Show password"}
+          aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           aria-pressed={show}
           onClick={() => setShow(!show)}
         >
@@ -145,7 +210,7 @@ export function GoogleButton() {
   return (
     <a className="btn outline" href="/api/auth/google/start">
       <Icon name="globe" />
-      Continue with Google
+      Tiếp tục với Google
     </a>
   );
 }
@@ -155,6 +220,200 @@ export function Alert({ children }: { children: ReactNode }) {
     <div className="alert" role="alert">
       <Icon name="alert" />
       <span>{children}</span>
+    </div>
+  );
+}
+
+export function NotFound() {
+  return (
+    <main className="screen center">
+      <h1 className="title" style={{ margin: 0 }}>
+        Không tìm thấy
+      </h1>
+      <p className="center-text">Sổ hoặc khoản chi này không tồn tại.</p>
+      <Link className="btn secondary" href="/" style={{ width: "auto", padding: "0 24px" }}>
+        Về trang chủ
+      </Link>
+    </main>
+  );
+}
+
+export function BottomNav({ current }: { current: "home" | "sheets" }) {
+  const items = [
+    { key: "home", href: "/", label: "Trang chủ", icon: "home" },
+    { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
+  ] as const;
+  return (
+    <nav className="bottom-nav" aria-label="Điều hướng chính">
+      {items.map((it) => (
+        <Link key={it.key} href={it.href} aria-current={it.key === current ? "page" : undefined}>
+          <Icon name={it.icon} />
+          {it.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Dark gradient summary card: title line, headline amount, sub line and optional footer stats. */
+export function MonthCard({
+  label,
+  title,
+  headline,
+  sub,
+  stats,
+}: {
+  label: string;
+  title: string;
+  headline: string;
+  sub?: string;
+  stats?: { label: string; value: string }[];
+}) {
+  return (
+    <section className="month-card" aria-label={label}>
+      <span className="month-card-glow" aria-hidden="true" />
+      <div className="month-card-title">{title}</div>
+      <div className="month-card-amount">{headline}</div>
+      {sub ? <div className="month-card-sub">{sub}</div> : null}
+      {stats && stats.length > 0 ? (
+        <div className="month-card-stats">
+          {stats.map((s) => (
+            <div key={s.label}>
+              {s.label}
+              <b>{s.value}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** One row of a sheet list: name, "Riêng tư" and this month's total. */
+export function SheetRow({ sheet }: { sheet: Sheet }) {
+  return (
+    <Link className="sheet-row" href={`/sheets/${sheet.id}`}>
+      <span className="sheet-icon">
+        <Icon name="user" />
+      </span>
+      <div>
+        <div className="sheet-name">{sheet.name}</div>
+        <div className="sheet-sub">Riêng tư</div>
+      </div>
+      <div className="sheet-amount">
+        {formatMoney(sheet.totals.VND ?? 0)}
+        <small>tháng này</small>
+      </div>
+    </Link>
+  );
+}
+
+/** Sends the user to sign-in when an error is a 401 (session ended). */
+export function useSessionGuard(): (err: unknown) => boolean {
+  const { setUser } = useAuth();
+  return (err) => {
+    if (err instanceof ApiError && err.status === 401) {
+      setUser(null);
+      navigate("/signin", { replace: true });
+      return true;
+    }
+    return false;
+  };
+}
+
+/** Full-screen load failure: honest cause, a retry, and a redirect on 401. */
+export function LoadError({ error, reload }: { error: unknown; reload?: () => void }) {
+  const guard = useSessionGuard();
+  const expired = error instanceof ApiError && error.status === 401;
+  useEffect(() => {
+    if (expired) guard(error);
+  }, [expired]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (expired) return null;
+  return (
+    <main className="screen center">
+      <p className="center-text">{failureText(error)}</p>
+      {reload ? (
+        <button className="btn secondary" type="button" onClick={reload} style={{ width: "auto", padding: "0 24px" }}>
+          Thử lại
+        </button>
+      ) : null}
+    </main>
+  );
+}
+
+/** Modal confirmation. Focus moves in, Tab stays inside, Escape or cancel closes it, focus goes back. */
+export function ConfirmDialog({
+  title,
+  text,
+  confirmLabel,
+  cancelLabel,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  text: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const titleId = useId();
+  const textId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    cancelRef.current?.focus();
+    return () => opener?.focus();
+  }, []);
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      cancel.current();
+    } else if (e.key === "Tab") {
+      const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  return (
+    <div className="dialog-backdrop" onClick={() => cancel.current()}>
+      <div
+        ref={boxRef}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={textId}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => onKeyDown(e.nativeEvent)}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <p id={textId}>{text}</p>
+        <div className="dialog-actions">
+          <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
+          <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={onCancel}>
+            {cancelLabel}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

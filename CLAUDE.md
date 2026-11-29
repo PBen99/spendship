@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Workflow
 
-Spec-driven, deliberately lightweight: every feature has a file in `specs/` (see `specs/README.md` for the rules and template). Read the relevant spec before coding, fix the spec before the code if it is wrong, and tick its tasks as they are completed. Repo documents are written in English.
+Spec-driven, deliberately lightweight: every feature has a file in `specs/` (see `specs/README.md` for the rules and template). Read the relevant spec before coding, fix the spec before the code if it is wrong, and tick its tasks as they are completed. Repo documents are written in English. The app itself is Vietnamese-only and VND-only: every text a user sees (UI, API messages) follows `specs/ui-copy-vi.md`, and specs quote UI copy in Vietnamese.
 
 ## Commands
 

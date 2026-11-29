@@ -1,0 +1,136 @@
+# UI copy (Vietnamese)
+
+The app's interface is in Vietnamese only and handles one currency, VND. Repo documents stay in
+English; every text a user sees (UI, validation and error messages from the API, page title) uses
+the wording below. Specs quote UI copy in Vietnamese. When a new spec needs a term that is not
+here, add it here first.
+
+## Money and dates
+- Amounts: grouped with `.`, symbol `₫` after a space: `4.280.000 ₫`, `0 ₫`. No decimals.
+  Input accepts digits with or without `.` grouping (`48000`, `48.000`).
+- Weekdays (short): CN, T2, T3, T4, T5, T6, T7. Long: Chủ nhật, Thứ Hai, Thứ Ba, Thứ Tư,
+  Thứ Năm, Thứ Sáu, Thứ Bảy.
+- Months: "tháng 11" inside a sentence, "Tháng 11" at the start of a label.
+- Day header in a list: "Hôm nay · 29/11", "T7 · 28/11", another year "T2 · 3/11/2025".
+- Long date: "Thứ Ba, 3/11/2026". History time: "Hôm nay · 9:41", "3/11 · 18:20".
+- Percent: "−8%", "+12%", "0%", "—" when there is nothing to compare.
+
+## Core terms
+| English (code, specs) | Vietnamese (UI) |
+|---|---|
+| sheet / sheets | sổ |
+| expense | khoản chi |
+| item (what was paid for) | nội dung |
+| amount | số tiền |
+| category | danh mục |
+| date | ngày |
+| note | ghi chú |
+| Draft | Nháp |
+| Ready | Đã chốt |
+| Void | Đã hủy |
+| Private | Riêng tư |
+| participant / member | thành viên |
+| split | chia tiền |
+| settle up | thanh toán |
+| balance | số dư |
+| statistics | thống kê |
+| notifications | thông báo |
+| settings | cài đặt |
+| invite | mời |
+| read-only link | liên kết chỉ xem |
+| pending sync | chờ đồng bộ |
+| offline | ngoại tuyến |
+| shared sheet (type) | Chung |
+| owner / editor / viewer | Chủ sổ / Người chỉnh sửa / Người xem |
+| record payment | Ghi nhận thanh toán |
+| bank transfer / cash | Chuyển khoản / Tiền mặt |
+| split equally / by item | Chia đều / Chia theo mục |
+| split so far / remaining / over | Đã chia / Còn lại / Thừa |
+| theme (light / dark / system) | Giao diện (Sáng / Tối / Theo hệ thống) |
+| resolve conflict / your version | Xử lý xung đột / Bản của bạn |
+| revoke link | Thu hồi liên kết |
+| claim your spot | Nhận lại chỗ |
+| I have an invitation | Tôi có lời mời |
+| month chip (short) | Th7, Th8 … Th11 |
+| notification groups | Hôm nay / Hôm qua / Trước đó |
+
+## Categories
+Food = Ăn uống, Groceries = Đi chợ, Transport = Đi lại, Home = Nhà cửa, Stay = Lưu trú,
+Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
+
+## Navigation and common
+- Bottom navigation: Trang chủ, Sổ, Thống kê, Cài đặt.
+- Back: "Quay lại". Loading: "Đang tải…". Retry: "Thử lại". Save changes: "Lưu thay đổi".
+- Offline: "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại."
+- Other failure: "Đã có lỗi. Hãy thử lại."
+- Not found: title "Không tìm thấy", text "Sổ hoặc khoản chi này không tồn tại.", button "Về trang chủ".
+- Sign out: "Đăng xuất". Account menu (label): "Menu tài khoản".
+- Aria labels: main navigation "Điều hướng chính", month card "Tháng này", category chips
+  "Lọc theo danh mục", sheet picker "Sổ".
+- Load errors: "Không tải được tóm tắt của bạn.", "Không tải được danh sách sổ.",
+  "Không tải được sổ này."
+
+## Accounts (spec 001)
+- Sign in page: title "Đăng nhập", button "Đăng nhập", link "Chưa có tài khoản? Đăng ký".
+- Sign up page: title "Tạo tài khoản", subtitle "Theo dõi chi tiêu của bạn và chia sổ với bạn bè.",
+  button "Tạo tài khoản", link "Đã có tài khoản? Đăng nhập".
+- Fields: "Tên hiển thị" (placeholder "Tên người khác nhìn thấy"), "Tên người dùng",
+  "Email (không bắt buộc)", "Mật khẩu". Show / hide password: "Hiện mật khẩu" / "Ẩn mật khẩu".
+- Google: "Tiếp tục với Google"; divider "hoặc".
+- Google username page: title "Chọn tên người dùng", lead "Bạn đã đăng nhập bằng Google. Hãy chọn
+  tên người dùng để bạn bè tìm thấy và mời bạn vào sổ của họ.", account line "· từ Google",
+  suggestions "Gợi ý còn trống", button "Tiếp tục", link "Dùng tài khoản khác", back label
+  "Quay lại đăng nhập".
+- Placeholders: username "linh.tran", email "email@example.com".
+- Wrong sign-in: "Tên người dùng hoặc mật khẩu không đúng." plus "Còn 3 lần thử." / "Còn 1 lần thử.";
+  pause: "Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau 5 phút." (minutes left, rounded up);
+  hint under the password field: "Kiểm tra lại mật khẩu rồi thử lại."
+- Field messages: "Nhập tên của bạn.", "Tối thiểu 3 ký tự.", "Tối đa 30 ký tự.",
+  "Chỉ dùng chữ thường, số, dấu chấm và gạch dưới.", "@linh.tran đã có người dùng.",
+  "@linh.tran dùng được." (availability), "Không dùng được." (unavailable, no reason given),
+  "Nhập email hợp lệ.",
+  "Email này đã được dùng cho tài khoản khác.", "Quá ngắn: tối thiểu 8 ký tự.",
+  "Tối đa 200 ký tự.", "Tối đa 50 ký tự."
+- Google refused: "Email Google này đã thuộc một tài khoản dùng mật khẩu. Hãy đăng nhập bằng tên
+  người dùng và mật khẩu." Google failed: "Đăng nhập Google không thành công. Hãy thử lại."
+
+## Sheets and expenses (spec 002)
+- Home: "Chào mừng" (no sheets) / "Chào mừng trở lại"; card "Chi tiêu tháng 11", stats
+  "Khoản đã chốt" and "So với tháng 10"; empty card "0 ₫" + "Tổng chi tiêu tháng sẽ hiện ở đây khi
+  bạn thêm khoản chi."; quick actions "Thêm khoản chi", "Sổ mới"; section "Sổ của bạn", link
+  "Xem tất cả"; empty state "Chưa có sổ nào" / "Sổ dùng để ghi các khoản chi. Hãy tạo một sổ riêng
+  cho bạn." / button "Tạo sổ".
+- Sheets list: title "Sổ", search "Tìm sổ", count "1 sổ" / "3 sổ", row sub-line "Riêng tư",
+  amount note "tháng này", button "Sổ mới".
+- Sheet form: titles "Sổ mới" / "Sửa sổ", field "Tên sổ", buttons "Tạo sổ" / "Lưu thay đổi",
+  errors "Nhập tên sổ." / "Tối đa 50 ký tự.".
+- Sheet detail: options button label "Tùy chọn sổ", search "Tìm theo nội dung hoặc ghi chú",
+  chip "Tất cả", total label "Tổng tháng 11 · chỉ khoản đã chốt", arrows "Tháng trước" /
+  "Tháng sau", Draft row "Đi chợ · chưa tính" (or "Chưa tính"), untitled "Không tên",
+  empty "Chưa có khoản chi nào" / "Thêm khoản chi đầu tiên của bạn." / button
+  "Thêm khoản chi đầu tiên", other empty month "Không có khoản chi nào trong tháng 9.",
+  no match "Không có khoản chi phù hợp.", floating button "Thêm khoản chi".
+- Expense form: titles "Khoản chi mới" / "Sửa khoản chi"; amount label "Số tiền (₫)"; fields
+  "Nội dung" (placeholder "Bạn đã trả cho gì?"), "Ngày", "Danh mục", "Ghi chú (không bắt buộc)"
+  (placeholder "Thêm ghi chú"); buttons "Lưu nháp", "Lưu khoản chi", "Lưu thay đổi"; summary
+  "Có 1 mục cần sửa. Bạn vẫn có thể lưu nháp." / "Có 3 mục cần sửa. Bạn vẫn có thể lưu nháp."
+  (without the second sentence when no draft button is shown).
+- Expense messages: "Nhập số tiền lớn hơn 0.", "Nhập số tiền hợp lệ.", "Số tiền không có phần lẻ.",
+  "Số tiền quá lớn.", 'Nhập tên ngắn, ví dụ "Ăn trưa".', "Chọn danh mục để khoản chi hiện trong
+  thống kê.", "Nhập số tiền hoặc nội dung để lưu nháp.", "Nhập ngày hợp lệ.", "Tối đa 80 ký tự.",
+  "Tối đa 500 ký tự."
+- Expense detail: title "Khoản chi", edit label "Sửa khoản chi", rows "Danh mục", "Ngày", "Sổ",
+  "Người tạo" = "Bạn", "Ghi chú" ("—" when empty); section "Lịch sử"; 409 notice "Khoản chi đã
+  thay đổi. Đang hiện bản mới nhất."; in the form: "Khoản chi này đã thay đổi nên không sửa được lúc
+  này." with link "Quay lại khoản chi".
+- API-only messages: unknown status "Chọn nháp hoặc đã chốt.", other currency "Chỉ hỗ trợ VND."
+- Status buttons: Draft → "Hủy khoản chi", "Chốt khoản chi"; Ready → "Hủy khoản chi",
+  "Chuyển về nháp"; Void → "Xóa vĩnh viễn", "Chuyển về nháp".
+- Delete confirmation: title "Xóa vĩnh viễn khoản chi này?", text "Khoản chi và lịch sử của nó sẽ
+  bị xóa và không thể khôi phục.", buttons "Xóa" (danger) and "Giữ lại".
+- Banners: Nháp "Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt."; Đã chốt "Đã chốt:
+  được tính vào tổng tháng 11 và thống kê."; Đã hủy "Đã hủy: không được tính. Chuyển về nháp để
+  dùng lại, hoặc xóa vĩnh viễn."
+- History: "Tạo dạng nháp", "Tạo và chốt", "Đã sửa số tiền, danh mục" (fields: số tiền, nội dung,
+  ngày, danh mục, ghi chú), "Đã chốt", "Chuyển về nháp", "Đã hủy", "Khôi phục về nháp"
+  ("Khôi phục và chốt" only for history written before Void → Ready was removed).

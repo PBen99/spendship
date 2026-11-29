@@ -336,7 +336,7 @@
       "x": -480,
       "y": 1004,
       "w": 400,
-      "text": "002 · Personal sheets & expenses\nHome, sheets list, sheet, add and edit expense, Draft / Ready / Void, with their empty and error states.\nDecide here: how money and currencies are stored.",
+      "text": "002 · Personal sheets & expenses\nHome, sheets list, sheet, add and edit expense, Draft / Ready / Void, with their empty and error states.\nThe app is VND-only and Vietnamese, so there is nothing to decide about currencies.",
       "size": "m",
       "fill": "blue"
     },
@@ -416,7 +416,7 @@
       "x": -480,
       "y": 11044,
       "w": 400,
-      "text": "012 · Preferences\nTheme, default currency, language. The Sync status row belongs to 004.",
+      "text": "012 · Preferences\nTheme. Default currency and language are gone: the app is VND-only and Vietnamese. The Sync status row belongs to 004.",
       "size": "m",
       "fill": "blue"
     }

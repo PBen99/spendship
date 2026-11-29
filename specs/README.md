@@ -10,6 +10,8 @@ real problem asks for it.
 2. If the spec is wrong or incomplete, fix the spec first, then the code.
 3. Tick a task only when it is done and its acceptance criteria hold.
 4. Set `Status` to `done` when every acceptance criterion is ticked.
+5. The app is Vietnamese-only and VND-only. Quote UI copy in Vietnamese using `ui-copy-vi.md`;
+   add new terms there first.
 
 ## Template
 

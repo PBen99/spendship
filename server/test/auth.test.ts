@@ -36,11 +36,11 @@ describe("sign up", () => {
   });
 
   it.each([
-    ["username", { username: "ab" }, "Use at least 3 characters."],
-    ["username", { username: "linh tran!" }, "Only letters, numbers, dots and underscores."],
-    ["email", { email: "not-an-email" }, "Enter a valid email."],
-    ["password", { password: "short" }, "Too short: use at least 8 characters."],
-    ["displayName", { displayName: "  " }, "Enter your name."],
+    ["username", { username: "ab" }, "Tối thiểu 3 ký tự."],
+    ["username", { username: "linh tran!" }, "Chỉ dùng chữ thường, số, dấu chấm và gạch dưới."],
+    ["email", { email: "not-an-email" }, "Nhập email hợp lệ."],
+    ["password", { password: "short" }, "Quá ngắn: tối thiểu 8 ký tự."],
+    ["displayName", { displayName: "  " }, "Nhập tên của bạn."],
   ])("rejects an invalid %s next to the field", async (field, change, message) => {
     const client = makeClient();
     const res = await client.post("/api/auth/signup", { ...validSignup, ...change });
@@ -72,7 +72,7 @@ describe("sign up", () => {
     });
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({
-      errors: { username: "@linh.tran is already taken.", email: "An account already uses this email." },
+      errors: { username: "@linh.tran đã có người dùng.", email: "Email này đã được dùng cho tài khoản khác." },
     });
   });
 
@@ -80,7 +80,7 @@ describe("sign up", () => {
     const client = await signedUp();
     expect(await (await client.get("/api/auth/username-available?u=linh.tran")).json()).toEqual({
       available: false,
-      reason: "@linh.tran is already taken.",
+      reason: "@linh.tran đã có người dùng.",
     });
     expect(await (await client.get("/api/auth/username-available?u=linh_2")).json()).toEqual({ available: true });
   });

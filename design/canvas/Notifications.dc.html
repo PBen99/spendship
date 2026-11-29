@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Notifications</title>
+<title>Thông báo</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -22,16 +22,16 @@ button{font:inherit;color:inherit}
   <div aria-hidden="true" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 22px 4px; font-size: .8rem; font-weight: 600"><span>9:41</span><span style="letter-spacing: 2px">●●● ▮</span></div>
   <div style="flex: 1; overflow: hidden; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 16px">
     <div style="display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px">
-      <a href="Home.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
-      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Notifications</h1>
-      <a href="Settings.dc.html" aria-label="Notification settings" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
+      <a href="Home.dc.html" aria-label="Quay lại" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+      <h1 style="margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600">Thông báo</h1>
+      <a href="Settings.dc.html" aria-label="Cài đặt thông báo" style="width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; color: var(--text)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></a>
     </div>
     <div style="display: flex; align-items: center; gap: 10px">
-      <div role="group" aria-label="Show" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--surface-2)">
-        <button type="button" aria-pressed="{{tabAll.pressed}}" onClick="{{tabAll.pick}}" style="{{tabAll.style}}">All</button>
+      <div role="group" aria-label="Hiển thị" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: var(--surface-2)">
+        <button type="button" aria-pressed="{{tabAll.pressed}}" onClick="{{tabAll.pick}}" style="{{tabAll.style}}">Tất cả</button>
         <button type="button" aria-pressed="{{tabUnread.pressed}}" onClick="{{tabUnread.pick}}" style="{{tabUnread.style}}">{{unreadLabel}}</button>
       </div>
-      <button type="button" onClick="{{markAll}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-weight: 600; font-size: .82rem; color: var(--primary-text); cursor: pointer">Mark all read</button>
+      <button type="button" onClick="{{markAll}}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-weight: 600; font-size: .82rem; color: var(--primary-text); cursor: pointer">Đánh dấu đã đọc hết</button>
     </div>
     <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
       <section aria-label="{{g.label}}" style="display: flex; flex-direction: column; gap: 8px">
@@ -64,8 +64,8 @@ button{font:inherit;color:inherit}
     <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
       <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px">
         <span style="width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--positive-soft); color: var(--positive)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M20 6 9 17l-5-5"></path></svg></span>
-        <h2 style="margin: 4px 0 0; font-size: 1.05rem; font-weight: 600">You're all caught up</h2>
-        <p style="margin: 0; font-size: .85rem; color: var(--muted)">New expenses, payments and sync issues show up here.</p>
+        <h2 style="margin: 4px 0 0; font-size: 1.05rem; font-weight: 600">Bạn đã xem hết</h2>
+        <p style="margin: 0; font-size: .85rem; color: var(--muted)">Khoản chi mới, thanh toán và lỗi đồng bộ sẽ hiện ở đây.</p>
       </div>
     </sc-if>
   </div>
@@ -97,15 +97,15 @@ class Component extends DCLogic {
   }
   baseVals() {
     const s = this.state || {};
-    const tab = s.tab ?? 'All';
+    const tab = s.tab ?? 'Tất cả';
     const allRead = !!s.allRead;
     const data = [
-      { group: 'Today', kind: 'sync', href: 'SyncConflict.dc.html', title: 'Seafood dinner has 2 versions', sub: 'Choose which one to keep · Da Nang Trip', when: '9:12', unread: true, tone: 'warn' },
-      { group: 'Today', kind: 'pay', href: 'RecordPayment.dc.html', title: 'Huy says he paid you VND 300,000', sub: 'Confirm to close the balance · Da Nang Trip', when: '8:40', unread: true },
-      { group: 'Today', kind: 'add', href: 'SharedSheet.dc.html', title: 'An added Seafood dinner', sub: 'Your share VND 400,000 · Da Nang Trip', when: '7:55', unread: true },
-      { group: 'Yesterday', kind: 'draft', href: 'SharedSheet.dc.html', title: 'Huy saved Airport taxi as a draft', sub: 'Shares incomplete · Da Nang Trip', when: 'Thu', unread: false },
-      { group: 'Yesterday', kind: 'draft', href: 'ExpenseDetail.dc.html', title: 'Coffee beans is still a draft', sub: 'Not counted yet · Personal Expenses', when: 'Thu', unread: false },
-      { group: 'Earlier', kind: 'check', href: 'SettleUp.dc.html', title: 'An paid Huy VND 100,000', sub: 'Settlement · Da Nang Trip', when: '1 Nov', unread: false }
+      { group: 'Hôm nay', kind: 'sync', href: 'SyncConflict.dc.html', title: 'Bữa tối hải sản có 2 phiên bản', sub: 'Chọn phiên bản cần giữ · Chuyến Đà Nẵng', when: '9:12', unread: true, tone: 'warn' },
+      { group: 'Hôm nay', kind: 'pay', href: 'RecordPayment.dc.html', title: 'Huy báo đã trả bạn 300.000 ₫', sub: 'Xác nhận để tất toán số dư · Chuyến Đà Nẵng', when: '8:40', unread: true },
+      { group: 'Hôm nay', kind: 'add', href: 'SharedSheet.dc.html', title: 'An đã thêm Bữa tối hải sản', sub: 'Phần của bạn 400.000 ₫ · Chuyến Đà Nẵng', when: '7:55', unread: true },
+      { group: 'Hôm qua', kind: 'draft', href: 'SharedSheet.dc.html', title: 'Huy đã lưu Taxi sân bay dạng nháp', sub: 'Chưa chia đủ · Chuyến Đà Nẵng', when: 'T5', unread: false },
+      { group: 'Hôm qua', kind: 'draft', href: 'ExpenseDetail.dc.html', title: 'Cà phê hạt vẫn là nháp', sub: 'Chưa tính · Chi tiêu cá nhân', when: 'T5', unread: false },
+      { group: 'Trước đó', kind: 'check', href: 'SettleUp.dc.html', title: 'An đã trả Huy 100.000 ₫', sub: 'Thanh toán · Chuyến Đà Nẵng', when: '1/11', unread: false }
     ];
     const items = data.map((n) => {
       const unread = n.unread && !allRead;
@@ -114,14 +114,14 @@ class Component extends DCLogic {
         ...n,
         unread,
         isSync: n.kind === 'sync', isPay: n.kind === 'pay', isAdd: n.kind === 'add', isDraft: n.kind === 'draft', isCheck: n.kind === 'check',
-        aria: (unread ? 'Unread: ' : '') + n.title + '. ' + n.sub,
+        aria: (unread ? 'Chưa đọc: ' : '') + n.title + '. ' + n.sub,
         cardStyle: 'display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; color: inherit; text-decoration: none;' + (unread ? ' background: var(--surface); border: 1px solid var(--primary-line);' : ' background: transparent; border: 1px solid var(--line);'),
         iconStyle: 'width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;' + (warn ? ' background: var(--warning-soft); color: var(--warning);' : ' background: var(--surface-2); color: var(--text);'),
         titleStyle: 'font-size: .88rem;' + (unread ? ' font-weight: 700;' : ' font-weight: 500;')
       };
     });
-    const shown = items.filter((n) => tab === 'All' || n.unread);
-    const groups = ['Today', 'Yesterday', 'Earlier']
+    const shown = items.filter((n) => tab === 'Tất cả' || n.unread);
+    const groups = ['Hôm nay', 'Hôm qua', 'Trước đó']
       .map((label) => ({ label, items: shown.filter((n) => n.group === label) }))
       .filter((g) => g.items.length > 0);
     const unreadCount = items.filter((n) => n.unread).length;
@@ -134,9 +134,9 @@ class Component extends DCLogic {
       };
     };
     return {
-      tabAll: seg('All'),
-      tabUnread: seg('Unread'),
-      unreadLabel: unreadCount ? 'Unread (' + unreadCount + ')' : 'Unread',
+      tabAll: seg('Tất cả'),
+      tabUnread: seg('Chưa đọc'),
+      unreadLabel: unreadCount ? 'Chưa đọc (' + unreadCount + ')' : 'Chưa đọc',
       markAll: () => this.setState({ allRead: true }),
       groups,
       empty: groups.length === 0

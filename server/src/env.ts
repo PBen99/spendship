@@ -6,8 +6,6 @@ export type Bindings = {
   GOOGLE_CLIENT_SECRET?: string;
 };
 
-export type AppEnv = { Bindings: Bindings };
-export type AppContext = Context<AppEnv>;
 
 export type UserRow = {
   id: string;
@@ -17,6 +15,9 @@ export type UserRow = {
   password_hash: string | null;
   google_sub: string | null;
 };
+
+export type AppEnv = { Bindings: Bindings; Variables: { user: UserRow } };
+export type AppContext = Context<AppEnv>;
 
 export type PublicUser = { id: string; username: string; displayName: string; email: string | null };
 
