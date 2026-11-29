@@ -9,14 +9,22 @@ async function create(client: Client, name = "Groceries", currency = "VND") {
   return { res, sheet: ((await res.json()) as { sheet: SheetJson }).sheet };
 }
 
-function insertExpense(client: Client, sheetId: string, n: number, status: string, amount: number | null, spentOn: string) {
+function insertExpense(
+  client: Client,
+  sheetId: string,
+  n: number,
+  status: string,
+  amount: number | null,
+  spentOn: string,
+  currency = "VND",
+) {
   const user = client.sqlite.db.prepare("SELECT id FROM users").get() as { id: string };
   client.sqlite.db
     .prepare(
       `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'VND', 'x', 'food', ?, 1, 1)`,
+       VALUES (?, ?, ?, ?, ?, ?, 'x', 'food', ?, 1, 1)`,
     )
-    .run(`e${n}`, sheetId, user.id, status, amount, spentOn);
+    .run(`e${n}`, sheetId, user.id, status, amount, currency, spentOn);
 }
 
 describe("sheets API", () => {
@@ -130,5 +138,67 @@ describe("sheets API", () => {
     expect(Object.keys(((await bad.json()) as { errors: object }).errors)).toEqual(["currency"]);
     const ok = (await (await client.patch(`/api/sheets/${sheet.id}`, { name: "  Trimmed  " })).json()) as { sheet: SheetJson };
     expect(ok.sheet).toMatchObject({ name: "Trimmed", currency: "VND" });
+  });
+
+  describe("summary", () => {
+    type SummaryJson = {
+      month: { totals: Record<string, number>; counts: Record<string, number> };
+      previous: { totals: Record<string, number>; counts: Record<string, number> };
+    };
+    const summary = async (client: Client, month = "2026-11") =>
+      (await client.get(`/api/summary?month=${month}`)).json() as Promise<SummaryJson>;
+
+    it("summary counts ready only across sheets", async () => {
+      const client = await signedIn();
+      const vnd = (await create(client, "Groceries", "VND")).sheet;
+      const eur = (await create(client, "Trip", "EUR")).sheet;
+      insertExpense(client, vnd.id, 1, "ready", 100, "2026-11-02");
+      insertExpense(client, vnd.id, 2, "draft", 500, "2026-11-03");
+      insertExpense(client, vnd.id, 3, "void", 700, "2026-11-04");
+      insertExpense(client, eur.id, 4, "ready", 1250, "2026-11-05", "EUR");
+      const body = await summary(client);
+      expect(body.month.totals).toEqual({ VND: 100, EUR: 1250 });
+      expect(body.month.counts).toEqual({ VND: 1, EUR: 1 });
+    });
+
+    it("summary includes the previous month", async () => {
+      const client = await signedIn();
+      const { sheet } = await create(client);
+      insertExpense(client, sheet.id, 1, "ready", 300, "2026-10-15");
+      insertExpense(client, sheet.id, 2, "ready", 900, "2026-11-15");
+      const body = await summary(client, "2026-11");
+      expect(body.previous).toEqual({ totals: { VND: 300 }, counts: { VND: 1 } });
+      expect(body.month.totals).toEqual({ VND: 900 });
+      const body2 = await summary(client, "2027-01");
+      expect(body2.previous).toEqual({ totals: {}, counts: {} });
+    });
+
+    it("summary ignores other users", async () => {
+      const db = freshDb();
+      const owner = await signedIn("owner.one", db);
+      const other = await signedIn("other.two", db);
+      const { sheet } = await create(owner);
+      insertExpense(owner, sheet.id, 1, "ready", 400, "2026-11-10");
+      expect(await summary(other)).toEqual({
+        month: { totals: {}, counts: {} },
+        previous: { totals: {}, counts: {} },
+      });
+      expect((await summary(owner)).month.totals).toEqual({ VND: 400 });
+    });
+
+    it("summary requires a session", async () => {
+      const res = await makeClient().get("/api/summary?month=2026-11");
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: "unauthenticated" });
+    });
+
+    it("summary bad month is 400", async () => {
+      const client = await signedIn();
+      for (const path of ["/api/summary", "/api/summary?month=2026-13", "/api/summary?month=x"]) {
+        const res = await client.get(path);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ error: "bad_month" });
+      }
+    });
   });
 });

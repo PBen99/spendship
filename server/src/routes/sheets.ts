@@ -3,10 +3,10 @@ import type { AppContext, AppEnv } from "../env";
 import { readJson } from "../lib/json";
 import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
-import { isMonth, monthStart, nextMonth } from "../shared/dates";
+import { isMonth, monthStart, nextMonth, prevMonth } from "../shared/dates";
 import { checkSheetName } from "../shared/expense";
-import { isCurrency, type Currency, type Totals } from "../shared/money";
-import type { Sheet } from "../shared/types";
+import { isCurrency, type Counts, type Currency, type Totals } from "../shared/money";
+import type { MonthSummary, Sheet, Summary } from "../shared/types";
 
 export type SheetRow = {
   id: string;
@@ -21,6 +21,7 @@ export const sheets = new Hono<AppEnv>();
 
 sheets.use("/sheets", requireUser);
 sheets.use("/sheets/*", requireUser);
+sheets.use("/summary", requireUser);
 
 const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
 const badMonth = (c: AppContext) => c.json({ error: "bad_month" }, 400);
@@ -58,6 +59,26 @@ async function readyTotals(
   return map;
 }
 
+/** Ready totals and counts per currency across all of the owner's sheets for one month. */
+async function monthSummary(db: D1Database, owner: string, month: string): Promise<MonthSummary> {
+  const { results } = await db
+    .prepare(
+      `SELECT e.currency AS currency, SUM(e.amount) AS total, COUNT(*) AS n
+         FROM expenses e JOIN sheets s ON s.id = e.sheet_id
+        WHERE s.owner_id = ? AND e.status = 'ready' AND e.spent_on >= ? AND e.spent_on < ?
+        GROUP BY e.currency`,
+    )
+    .bind(owner, monthStart(month), monthStart(nextMonth(month)))
+    .all<{ currency: Currency; total: number; n: number }>();
+  const totals: Totals = {};
+  const counts: Counts = {};
+  for (const r of results) {
+    totals[r.currency] = r.total;
+    counts[r.currency] = r.n;
+  }
+  return { totals, counts };
+}
+
 function toSheet(row: SheetRow, totals: Totals = {}): Sheet {
   return { id: row.id, name: row.name, currency: row.currency, activityAt: row.activity_at, totals };
 }
@@ -73,6 +94,18 @@ sheets.get("/sheets", async (c) => {
     .all<SheetRow>();
   const totals = await readyTotals(c.env.DB, "s.owner_id = ?", [owner], month);
   return c.json({ sheets: results.map((r) => toSheet(r, totals.get(r.id))) });
+});
+
+sheets.get("/summary", async (c) => {
+  const month = c.req.query("month");
+  if (!isMonth(month)) return badMonth(c);
+  const owner = c.var.user.id;
+  const [current, previous] = await Promise.all([
+    monthSummary(c.env.DB, owner, month),
+    monthSummary(c.env.DB, owner, prevMonth(month)),
+  ]);
+  const body: Summary = { month: current, previous };
+  return c.json(body);
 });
 
 sheets.post("/sheets", async (c) => {
