@@ -19,11 +19,13 @@ export const LOCK_MS = 5 * 60 * 1000;
 export const auth = new Hono<AppEnv>();
 
 /** Errors for a username that is invalid or already taken, or null when it can be used. */
-export async function usernameProblem(c: AppContext, username: string): Promise<string | null> {
+export type UsernameProblem = { code: "invalid" | "taken"; message: string };
+
+export async function usernameProblem(c: AppContext, username: string): Promise<UsernameProblem | null> {
   const invalid = checkUsername(username);
-  if (invalid) return invalid;
+  if (invalid) return { code: "invalid", message: invalid };
   const taken = await c.env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first();
-  return taken ? `@${username} đã có người dùng.` : null;
+  return taken ? { code: "taken", message: `@${username} đã có người dùng.` } : null;
 }
 
 auth.get("/me", async (c) => {
@@ -33,7 +35,7 @@ auth.get("/me", async (c) => {
 
 auth.get("/auth/username-available", async (c) => {
   const problem = await usernameProblem(c, normalizeUsername(c.req.query("u")));
-  return c.json(problem ? { available: false, reason: problem } : { available: true });
+  return c.json(problem ? { available: false, reason: problem.message } : { available: true });
 });
 
 auth.post("/auth/signup", async (c) => {
