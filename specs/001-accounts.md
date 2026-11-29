@@ -1,6 +1,6 @@
 # 001 – Accounts & sign-in
 
-Status: draft
+Status: in progress
 
 ## Goal
 People need their own account before they can keep sheets. This spec lets someone create an
@@ -57,7 +57,8 @@ belong to spec 013 and are not built here.
 - [ ] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
       tokens are stored only as hashes; a state-changing request from another origin is refused.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
-      dark theme, except that the "Forgot password?" link is not shown until spec 013.
+      dark theme, except that the "Forgot password?" link is not shown until spec 013, the
+      phone status bar is not drawn, and Sign out sits on the placeholder home until Settings exists.
 - [ ] Database changes are applied by D1 migrations, locally and in the deploy pipeline before
       the new Worker goes live.
 
@@ -74,16 +75,16 @@ belong to spec 013 and are not built here.
   `/api/auth/google/callback` on production and on the local dev origin.
 
 ## Tasks
-- [ ] D1 migrations folder, first migration (`users`, `sessions`, `login_attempts`), local apply
+- [x] D1 migrations folder, first migration (`users`, `sessions`, `login_attempts`), local apply
       script. `users` keeps the password hash and the Google id as separate optional columns, so
       spec 014 can let one account have both without reshaping the table. Add a pipeline step
       that runs `wrangler d1 migrations apply --remote` before `wrangler deploy`.
-- [ ] Server: password hashing, session helpers (token, hashed row, cookie set and cleared),
+- [x] Server: password hashing, session helpers (token, hashed row, cookie set and cleared),
       `Origin` check for state-changing requests, `GET /api/me`.
-- [ ] Server: `POST /api/auth/signup`, `POST /api/auth/signin` (with attempt counter and pause),
+- [x] Server: `POST /api/auth/signup`, `POST /api/auth/signin` (with attempt counter and pause),
       `POST /api/auth/signout`, with unit tests.
-- [ ] Client: routing with signed-in / signed-out guards, theme tokens from the design, Sign up,
+- [x] Client: routing with signed-in / signed-out guards, theme tokens from the design, Sign up,
       Sign in (including the error state) and the empty home page.
-- [ ] Server + client: Google sign-in (authorization code flow with PKCE and state check),
+- [x] Server + client: Google sign-in (authorization code flow with PKCE and state check),
       first-time username page, refusal when the email belongs to a password account.
 - [ ] Manual check of every acceptance criterion on the deployed site; set `Status: done`.

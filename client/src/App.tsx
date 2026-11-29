@@ -1,26 +1,39 @@
-import { useEffect, useState } from "react";
+import type { ComponentType } from "react";
+import { AuthProvider, useAuth } from "./auth";
+import { GoogleUsername } from "./pages/GoogleUsername";
+import { Home } from "./pages/Home";
+import { SignIn } from "./pages/SignIn";
+import { SignUp } from "./pages/SignUp";
+import { Redirect, useLocation } from "./router";
 
-type Health = { status: string; db: boolean };
+const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
+  "/signin": SignIn,
+  "/signup": SignUp,
+  "/signup/google": GoogleUsername,
+};
+
+const SIGNED_IN_PAGES: Record<string, ComponentType> = {
+  "/": Home,
+};
+
+function Routes() {
+  const { user, loading } = useAuth();
+  const { path } = useLocation();
+
+  if (loading) return <div className="screen center">Loading…</div>;
+
+  if (!user) {
+    const Page = SIGNED_OUT_PAGES[path];
+    return Page ? <Page /> : <Redirect to="/signin" />;
+  }
+  const Page = SIGNED_IN_PAGES[path];
+  return Page ? <Page /> : <Redirect to="/" />;
+}
 
 export function App() {
-  const [health, setHealth] = useState<Health | "error" | null>(null);
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => (res.ok ? (res.json() as Promise<Health>) : Promise.reject(res.status)))
-      .then(setHealth)
-      .catch(() => setHealth("error"));
-  }, []);
-
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", padding: 24 }}>
-      <h1>Spendship</h1>
-      <p>
-        API:{" "}
-        {health === null && "checking…"}
-        {health === "error" && "unreachable"}
-        {health && health !== "error" && `${health.status} (db: ${health.db ? "ok" : "down"})`}
-      </p>
-    </main>
+    <AuthProvider>
+      <Routes />
+    </AuthProvider>
   );
 }
