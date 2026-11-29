@@ -1,6 +1,6 @@
 # 003 – Statistics
 
-Status: draft
+Status: in progress
 
 ## Goal
 The user wants to see where their money went in a month: how much they spent in total and how
@@ -116,15 +116,15 @@ No migration.
   `owner_id`.
 
 ## Tasks
-- [ ] Server: `GET /api/stats` with tests (Ready only, month bounds, one sheet vs all, sort order,
+- [x] Server: `GET /api/stats` with tests (Ready only, month bounds, one sheet vs all, sort order,
       drafts count/sum/onlyId, `400`, `401`, `404` for another user's sheet).
-- [ ] Shared: share and whole-percent helpers and the stats response type, with unit tests.
-- [ ] Client: category colour tokens (light and dark) and a stats icon; "Thống kê" tab in the
+- [x] Shared: share and whole-percent helpers and the stats response type, with unit tests.
+- [x] Client: category colour tokens (light and dark) and a stats icon; "Thống kê" tab in the
       bottom navigation and the Home quick action; route `/stats`.
-- [ ] Client: sheet detail reads `category` from its URL.
-- [ ] Client: Statistics page — month chips, sheet menu, summary card, SVG donut, category list
+- [x] Client: sheet detail reads `category` from its URL.
+- [x] Client: Statistics page — month chips, sheet menu, summary card, SVG donut, category list
       with bars and links, note, load error.
-- [ ] Client: empty state with the draft hint and "Thêm khoản chi".
+- [x] Client: empty state with the draft hint and "Thêm khoản chi".
 - [x] Glossary: this spec's terms are in `specs/ui-copy-vi.md`.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
