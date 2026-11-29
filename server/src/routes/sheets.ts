@@ -136,11 +136,11 @@ sheets.post("/sheets", async (c) => {
 
 sheets.get("/sheets/:id", async (c) => {
   const month = c.req.query("month");
-  if (!isMonth(month)) return badMonth(c);
+  if (month !== undefined && !isMonth(month)) return badMonth(c);
   const row = await loadOwnedSheet(c, c.req.param("id"));
   if (!row) return notFound(c);
-  const totals = await readyTotals(c.env.DB, "s.id = ?", [row.id], month);
-  return c.json({ sheet: toSheet(row, totals.get(row.id)) });
+  const totals = month ? await readyTotals(c.env.DB, "s.id = ?", [row.id], month) : undefined;
+  return c.json({ sheet: toSheet(row, totals?.get(row.id)) });
 });
 
 sheets.patch("/sheets/:id", async (c) => {

@@ -95,11 +95,22 @@ describe("sheets API", () => {
   it("rejects a missing or invalid month", async () => {
     const client = await signedIn();
     const { sheet } = await create(client);
-    for (const path of ["/api/sheets", "/api/sheets?month=2026-13", `/api/sheets/${sheet.id}`, `/api/sheets/${sheet.id}?month=x`]) {
+    for (const path of ["/api/sheets", "/api/sheets?month=2026-13", `/api/sheets/${sheet.id}?month=x`]) {
       const res = await client.get(path);
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "bad_month" });
     }
+  });
+
+  it("reads one sheet without a month, with empty totals", async () => {
+    const client = await signedIn();
+    const { sheet } = await create(client);
+    insertExpense(client, sheet.id, 1, "ready", 100, "2026-11-15");
+    const res = await client.get(`/api/sheets/${sheet.id}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { sheet: SheetJson };
+    expect(body.sheet.id).toBe(sheet.id);
+    expect(body.sheet.totals).toEqual({});
   });
 
   it("month totals use spent_on boundaries", async () => {
