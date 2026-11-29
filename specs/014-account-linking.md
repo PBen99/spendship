@@ -8,9 +8,9 @@ they have proved they own both.
 
 ## Behaviour
 - Google sign-in with an email that belongs to a password account (refused in 001) instead asks:
-  "An account with this email already exists. Enter its password to link Google." The right
+  "Đã có tài khoản dùng email này. Nhập mật khẩu của tài khoản đó để liên kết Google." The right
   password links the two; a wrong one counts towards the normal sign-in pause.
-- A signed-in password user can link Google from Settings ("Link Google account").
+- A signed-in password user can link Google from Settings ("Liên kết tài khoản Google").
 - A Google-only user can set a password from Settings and then sign in either way.
 - After linking, the account's email counts as verified, because Google verified it.
 - Accounts are never merged just because their emails match: the email of a password account is

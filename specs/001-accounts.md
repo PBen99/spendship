@@ -8,6 +8,8 @@ account with a username and password or with Google, sign in and stay signed in,
 Nothing else in the app exists yet: after signing in, the user lands on an empty home page that
 later specs fill.
 
+The interface is Vietnamese-only; screen and message wording follows `specs/ui-copy-vi.md`.
+
 Design reference: row `001` in `design/canvas/` (screens Sign in, Sign in · wrong password,
 Sign up, Google · pick a username). The Forgot password and Reset password screens in that row
 belong to spec 013 and are not built here.
@@ -16,9 +18,9 @@ belong to spec 013 and are not built here.
 - **Sign up with a password.** A visitor enters display name, username, password and, if they
   want, an email, and gets an account. They are signed in straight away and see the empty home page.
 - **Sign in.** A user enters username and password. A wrong combination shows one generic error
-  ("Username or password is incorrect") and how many tries are left. After 5 failed tries in a
+  ("Tên người dùng hoặc mật khẩu không đúng.") and how many tries are left. After 5 failed tries in a
   row the username is paused for 5 minutes.
-- **Google.** "Continue with Google" works on both Sign in and Sign up.
+- **Google.** "Tiếp tục với Google" works on both Sign in and Sign up.
   - A returning Google user lands on the home page.
   - A first-time Google user picks a username (shown with their Google name and email) and then
     lands on the empty home page.
@@ -32,7 +34,7 @@ belong to spec 013 and are not built here.
 ### Rules
 - Username: 3–30 characters, lowercase letters, digits, `.` and `_`; unique; cannot be changed.
   Input is lowercased before it is checked.
-- Email: optional (the field is labelled "Email (optional)"). When given it must look like an
+- Email: optional (the field is labelled "Email (không bắt buộc)"). When given it must look like an
   email and be unique (case-insensitive); it is never shown to other users and not verified at
   sign-up. Its only use is password reset (spec 013), so an account without email cannot recover
   a forgotten password by itself.
@@ -59,7 +61,7 @@ belong to spec 013 and are not built here.
 - [ ] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
       tokens are stored only as hashes; a state-changing request from another origin is refused.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
-      dark theme, except that: the "Forgot password?" link is not shown until spec 013; fixed
+      dark theme, except that: the forgot-password link is not shown until spec 013; fixed
       help lines under fields are left out (only error and availability messages appear there);
       the phone status bar is not drawn; Sign out sits on the placeholder home until Settings exists.
 - [ ] Database changes are applied by D1 migrations, locally and in the deploy pipeline before
@@ -90,4 +92,6 @@ belong to spec 013 and are not built here.
       Sign in (including the error state) and the empty home page.
 - [x] Server + client: Google sign-in (authorization code flow with PKCE and state check),
       first-time username page, refusal when the email belongs to a password account.
+- [ ] Vietnamese UI: every screen and server message of this spec uses the wording in
+      `specs/ui-copy-vi.md` (the app is Vietnamese-only).
 - [ ] Manual check of every acceptance criterion on the deployed site; set `Status: done`.

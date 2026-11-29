@@ -9,9 +9,9 @@ account, without help from anyone.
 Design reference: Forgot password and Reset password screens in row `001` of `design/canvas/`.
 
 ## Behaviour
-- From Sign in (and Sign in · wrong password) the user opens "Forgot password?" and enters their
-  username or email. The answer is always "If an account matches, we've sent a link to its
-  email", whether or not the account exists.
+- From Sign in (and Sign in · wrong password) the user opens "Quên mật khẩu?" and enters their
+  username or email. The answer is always "Nếu có tài khoản khớp, chúng tôi đã gửi liên kết đến
+  email của tài khoản đó.", whether or not the account exists.
 - The email holds a link that is valid for 30 minutes and works once.
 - The link opens a page to set a new password (entered twice, at least 8 characters). Saving it
   signs the user in on this device and ends all their other sessions.
@@ -29,7 +29,7 @@ Design reference: Forgot password and Reset password screens in row `001` of `de
 - [ ] A reset link works once and expires after 30 minutes; the reset token is stored only as a
       hash.
 - [ ] Saving a new password ends every other session of that user.
-- [ ] The "Forgot password?" link appears on Sign in and Sign in · wrong password, matching the
+- [ ] The "Quên mật khẩu?" link appears on Sign in and Sign in · wrong password, matching the
       design.
 
 ## Out of scope
@@ -45,5 +45,5 @@ Design reference: Forgot password and Reset password screens in row `001` of `de
 - [ ] Migration: `password_resets` table (token hash, user, expiry, used at).
 - [ ] Server: email sender behind a small interface (real provider in production, fake in tests),
       `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, with unit tests.
-- [ ] Client: Forgot password and Reset password pages, and the "Forgot password?" links.
+- [ ] Client: Forgot password and Reset password pages, and the "Quên mật khẩu?" links.
 - [ ] Manual check on the deployed site with a real inbox; set `Status: done`.
