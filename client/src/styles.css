@@ -274,3 +274,8 @@ a.cat-row:hover { background: var(--surface-2); }
 .cat-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
 .cat-bar span { display: block; height: 100%; border-radius: 3px; }
 .stats-note { margin: 0; font-size: .78rem; color: var(--muted); }
+.stats-empty-text { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.stats-empty-text h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.stats-empty-text p { margin: 0; font-size: .85rem; color: var(--muted); max-width: 32ch; }
+.draft-hint { display: flex; align-items: center; gap: 10px; background: var(--warning-soft); color: var(--warning); border-radius: 14px; padding: 12px 14px; font-size: .82rem; font-weight: 500; text-decoration: none; }
+.draft-hint span { flex: 1; }

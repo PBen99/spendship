@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { chipLabel, localToday, monthOf, monthTitle, recentMonths, statsMonth } from "@shared/dates";
+import { chipLabel, localToday, monthName, monthOf, monthTitle, recentMonths, statsMonth } from "@shared/dates";
 import { CATEGORY_LABELS } from "@shared/expense";
 import { formatMoney } from "@shared/money";
-import { chartLabel, donutSegments, share, wholePercent } from "@shared/stats";
+import { chartLabel, donutSegments, draftHint, share, wholePercent } from "@shared/stats";
 import type { Sheet, Stats as StatsData, StatsCategory } from "@shared/types";
 import { useApi } from "../api";
 import { BottomNav, Icon, NotFound } from "../components";
@@ -163,11 +163,35 @@ export function Stats() {
       </div>
     );
     if (stats.total === 0) {
-      // Placeholder for the empty month: Task 5 adds the empty-state text, draft hint and "Thêm khoản chi".
+      const addTo = sheet ?? sheets[0]?.id ?? null;
+      const addHref = addTo ? `/sheets/${encodeURIComponent(addTo)}/expenses/new` : "/sheets/new";
+      const { drafts } = stats;
+      const hintText = draftHint(drafts);
       body = (
         <>
           {summary}
           <Donut categories={[]} total={0} label={null} />
+          <div className="stats-empty-text">
+            <h2>Không có khoản đã chốt trong {monthName(month)}</h2>
+            <p>Thống kê chỉ tính khoản đã chốt. Khoản nháp không được tính.</p>
+          </div>
+          {drafts.count > 0 &&
+            (drafts.onlyId ? (
+              <Link className="draft-hint" href={`/expenses/${encodeURIComponent(drafts.onlyId)}`}>
+                <Icon name="alert" />
+                <span>{hintText}</span>
+                <Icon name="chevronRight" size={16} />
+              </Link>
+            ) : (
+              <div className="draft-hint">
+                <Icon name="alert" />
+                <span>{hintText}</span>
+              </div>
+            ))}
+          <Link className="btn primary" href={addHref}>
+            <Icon name="plus" />
+            Thêm khoản chi
+          </Link>
         </>
       );
     } else {
