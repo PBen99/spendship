@@ -67,20 +67,25 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 |---|---|---|
 | Nháp (Draft) | → Ready (only if complete), → Void | "Hủy khoản chi", "Chốt khoản chi" |
 | Đã chốt (Ready) | → Draft, → Void | "Hủy khoản chi", "Chuyển về nháp" |
-| Đã hủy (Void) | → Draft, → Ready (only if complete) | "Chuyển về nháp", "Khôi phục và chốt" |
+| Đã hủy (Void) | → Draft, or delete permanently | "Xóa vĩnh viễn", "Chuyển về nháp" |
 
 - **Only Ready expenses count** in any total (Home, sheets list, sheet detail, and statistics in
   spec 003). Draft and Void never count.
 - *Complete* means: amount above 0, an item and a category. A Draft may miss any of these but
-  needs at least an amount or an item. "Chốt khoản chi" / "Khôi phục và chốt" on an incomplete
-  expense opens the edit form with the missing fields marked; "Lưu khoản chi" there saves the
-  changes and makes it Ready in one step (for a Void expense this is the restore, so it is the one
-  way a Void expense reaches the form).
+  needs at least an amount or an item. "Chốt khoản chi" on an incomplete expense opens the edit
+  form with the missing fields marked; "Lưu khoản chi" there saves the changes and makes it Ready
+  in one step. A Void expense never reaches the form: it goes back to Draft first.
+- **Delete permanently** ("Xóa vĩnh viễn") exists only for a Void expense. It first asks for
+  confirmation in a dialog ("Xóa vĩnh viễn khoản chi này?" / "Khoản chi và lịch sử của nó sẽ bị
+  xóa và không thể khôi phục." / buttons "Xóa" and "Giữ lại"). Confirming removes the expense and
+  its history for good and returns to the sheet on the expense's month. Draft and Ready expenses
+  cannot be deleted; they are voided first.
 - Banners: Nháp "Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt."; Đã chốt "Đã chốt:
-  được tính vào tổng tháng ‹n› và thống kê."; Đã hủy "Đã hủy: được giữ lại để đối chiếu, không
-  bao giờ được tính. Khôi phục để dùng lại."
+  được tính vào tổng tháng ‹n› và thống kê."; Đã hủy "Đã hủy: không được tính. Chuyển về nháp để
+  dùng lại, hoặc xóa vĩnh viễn."
 - History records: "Tạo dạng nháp" / "Tạo và chốt", "Đã sửa ‹changed fields›", "Đã chốt",
-  "Chuyển về nháp", "Đã hủy", "Khôi phục về nháp", "Khôi phục và chốt", each with date and time.
+  "Chuyển về nháp", "Đã hủy", "Khôi phục về nháp", each with date and time. (A deleted expense
+  leaves no history.)
 
 ### Categories
 - A fixed built-in list for the MVP, stored as a stable key, each with its own icon:
@@ -96,7 +101,7 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 - Access: in this spec a sheet and its expenses are visible to and changeable by their owner
   only. Any other user, or a sheet or expense that does not exist, gets `404` (the same answer, so
   ids reveal nothing). All write requests go through the `Origin` check from spec 001.
-- Nothing is deleted in this spec: an expense is voided instead, and sheets stay.
+- Sheets are never deleted in this spec. An expense is deleted only from Void, after confirmation.
 
 ## Acceptance criteria
 - [ ] A user with no sheets sees the empty Home; after creating a sheet with a name they land on
@@ -111,6 +116,9 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
       Home card, the sheets list and the sheet total equal to the sum of Ready expenses only.
 - [ ] Every transition in the status table works from the detail page, an incomplete expense
       cannot become Ready (also refused by the API), and a Void expense cannot be edited.
+- [ ] "Xóa vĩnh viễn" on a Void expense asks for confirmation; "Giữ lại" changes nothing,
+      "Xóa" removes the expense and its history; the API refuses to delete a Draft or Ready
+      expense and another user's expense.
 - [ ] Each create, edit and status change adds the matching History line with date and time;
       an edit names the changed fields.
 - [ ] The sheet detail groups expenses by day, steps between months, and the category chips and
@@ -146,7 +154,7 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 - Statistics (003); offline saving, Pending sync and the offline banner (004).
 - Other people on a sheet, shared sheets, splits, balances, settle up (005–007); read-only links,
   invites and roles (008, 009); notifications (010).
-- Deleting a sheet or an expense, archiving sheets, user-defined categories, other currencies,
+- Deleting a sheet, archiving sheets, user-defined categories, other currencies,
   other languages, receipts or photos, recurring expenses, search across months.
 
 ## Data model and API
@@ -174,6 +182,8 @@ Endpoints (all require a session; `month` is `YYYY-MM`). Totals keep the per-cur
 - `PATCH /api/expenses/:id` — edit fields (refused for Void, and for Ready if it would become
   incomplete).
 - `POST /api/expenses/:id/status` — `{ to }`, following the status table.
+- `DELETE /api/expenses/:id` — only for a Void expense (`409 invalid_transition` otherwise);
+  removes the expense and its events in one batch, bumps the sheet's `activity_at`, answers `204`.
 
 ## Tasks
 - [x] Shared money module (parse input, format for display, sums) with unit tests; categories
@@ -194,6 +204,8 @@ Endpoints (all require a session; `month` is `YYYY-MM`). Totals keep the per-cur
 - [x] Client: expense detail with status buttons, banners and history.
 - [x] VND only and Vietnamese UI: money module and API limited to VND, every message and screen in
       Vietnamese per `specs/ui-copy-vi.md`, currency choices removed, tests updated.
+- [ ] Void expenses: "Xóa vĩnh viễn" with confirmation and `DELETE /api/expenses/:id`; Void
+      only goes back to Draft (no Void → Ready); tests.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 

@@ -125,10 +125,12 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   này." with link "Quay lại khoản chi".
 - API-only messages: unknown status "Chọn nháp hoặc đã chốt.", other currency "Chỉ hỗ trợ VND."
 - Status buttons: Draft → "Hủy khoản chi", "Chốt khoản chi"; Ready → "Hủy khoản chi",
-  "Chuyển về nháp"; Void → "Chuyển về nháp", "Khôi phục và chốt".
+  "Chuyển về nháp"; Void → "Xóa vĩnh viễn", "Chuyển về nháp".
+- Delete confirmation: title "Xóa vĩnh viễn khoản chi này?", text "Khoản chi và lịch sử của nó sẽ
+  bị xóa và không thể khôi phục.", buttons "Xóa" (danger) and "Giữ lại".
 - Banners: Nháp "Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt."; Đã chốt "Đã chốt:
-  được tính vào tổng tháng 11 và thống kê."; Đã hủy "Đã hủy: được giữ lại để đối chiếu, không bao
-  giờ được tính. Khôi phục để dùng lại."
+  được tính vào tổng tháng 11 và thống kê."; Đã hủy "Đã hủy: không được tính. Chuyển về nháp để
+  dùng lại, hoặc xóa vĩnh viễn."
 - History: "Tạo dạng nháp", "Tạo và chốt", "Đã sửa số tiền, danh mục" (fields: số tiền, nội dung,
-  ngày, danh mục, ghi chú), "Đã chốt", "Chuyển về nháp", "Đã hủy", "Khôi phục về nháp",
-  "Khôi phục và chốt".
+  ngày, danh mục, ghi chú), "Đã chốt", "Chuyển về nháp", "Đã hủy", "Khôi phục về nháp"
+  ("Khôi phục và chốt" only for history written before Void → Ready was removed).
