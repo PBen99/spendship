@@ -24,7 +24,8 @@ type IconName =
   | "chevronRight"
   | "edit"
   | "calendar"
-  | "note";
+  | "note"
+  | "stats";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -116,6 +117,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M4 4h16v12l-4 4H4z" />
       <path d="M8 9h8M8 13h5" />
+    </>
+  ),
+  stats: (
+    <>
+      <path d="M12 3v9h9" />
+      <path d="M20.5 15A9 9 0 1 1 9 3.5" />
     </>
   ),
 };
@@ -238,10 +245,11 @@ export function NotFound() {
   );
 }
 
-export function BottomNav({ current }: { current: "home" | "sheets" }) {
+export function BottomNav({ current }: { current: "home" | "sheets" | "stats" }) {
   const items = [
     { key: "home", href: "/", label: "Trang chủ", icon: "home" },
     { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
+    { key: "stats", href: "/stats", label: "Thống kê", icon: "stats" },
   ] as const;
   return (
     <nav className="bottom-nav" aria-label="Điều hướng chính">
