@@ -1,4 +1,6 @@
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { formatMoney, otherCurrencies } from "@shared/money";
+import type { Sheet } from "@shared/types";
 import { Link } from "./router";
 
 type IconName =
@@ -248,5 +250,60 @@ export function BottomNav({ current }: { current: "home" | "sheets" }) {
         </Link>
       ))}
     </nav>
+  );
+}
+
+/** Dark gradient summary card: title line, headline amount, sub line and optional footer stats. */
+export function MonthCard({
+  label,
+  title,
+  headline,
+  sub,
+  stats,
+}: {
+  label: string;
+  title: string;
+  headline: string;
+  sub?: string;
+  stats?: { label: string; value: string }[];
+}) {
+  return (
+    <section className="month-card" aria-label={label}>
+      <span className="month-card-glow" aria-hidden="true" />
+      <div className="month-card-title">{title}</div>
+      <div className="month-card-amount">{headline}</div>
+      {sub ? <div className="month-card-sub">{sub}</div> : null}
+      {stats && stats.length > 0 ? (
+        <div className="month-card-stats">
+          {stats.map((s) => (
+            <div key={s.label}>
+              {s.label}
+              <b>{s.value}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** One row of a sheet list: name, "Private" and this month's total in the sheet's currency. */
+export function SheetRow({ sheet }: { sheet: Sheet }) {
+  const others = otherCurrencies(sheet.totals, sheet.currency);
+  return (
+    <Link className="sheet-row" href={`/sheets/${sheet.id}`}>
+      <span className="sheet-icon">
+        <Icon name="user" />
+      </span>
+      <div>
+        <div className="sheet-name">{sheet.name}</div>
+        <div className="sheet-sub">Private</div>
+      </div>
+      <div className="sheet-amount">
+        {formatMoney(sheet.totals[sheet.currency] ?? 0, sheet.currency)}
+        <small>this month</small>
+        {others.length > 0 ? <small>+ other currencies</small> : null}
+      </div>
+    </Link>
   );
 }

@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { localToday, monthName, monthOf } from "@shared/dates";
-import { formatMoney, otherCurrencies } from "@shared/money";
 import type { Sheet } from "@shared/types";
 import { useApi } from "../api";
-import { BottomNav, Icon } from "../components";
+import { BottomNav, Icon, SheetRow } from "../components";
 import { Link } from "../router";
 
 export function SheetList() {
@@ -46,27 +45,11 @@ export function SheetList() {
             <span>{monthName(month)}</span>
           </div>
           <ul className="sheet-list">
-            {sheets.map((s) => {
-              const others = otherCurrencies(s.totals, s.currency);
-              return (
-                <li key={s.id}>
-                  <Link className="sheet-row" href={`/sheets/${s.id}`}>
-                    <span className="sheet-icon">
-                      <Icon name="user" />
-                    </span>
-                    <div>
-                      <div className="sheet-name">{s.name}</div>
-                      <div className="sheet-sub">Private</div>
-                    </div>
-                    <div className="sheet-amount">
-                      {formatMoney(s.totals[s.currency] ?? 0, s.currency)}
-                      <small>this month</small>
-                      {others.length > 0 ? <small>+ other currencies</small> : null}
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
+            {sheets.map((s) => (
+              <li key={s.id}>
+                <SheetRow sheet={s} />
+              </li>
+            ))}
           </ul>
         </>
       )}
