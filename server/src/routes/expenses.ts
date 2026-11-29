@@ -35,7 +35,6 @@ type ExpenseRow = {
 
 export const expenses = new Hono<AppEnv>();
 
-expenses.use("/sheets/:id/expenses", requireUser);
 expenses.use("/expenses", requireUser);
 expenses.use("/expenses/*", requireUser);
 
@@ -64,6 +63,15 @@ const fieldsOf = (r: ExpenseRow): ExpenseFields => ({
   note: r.note,
 });
 
+const rowFields = (f: ExpenseFields) => ({
+  amount: f.amount,
+  currency: f.currency,
+  item: f.item,
+  category: f.category,
+  spent_on: f.spentOn,
+  note: f.note,
+});
+
 /** The expense (with its sheet name) when its sheet belongs to the signed-in user. */
 async function loadOwnedExpense(c: AppContext, id: string) {
   return c.env.DB.prepare(
@@ -90,10 +98,10 @@ function updateExpense(db: D1Database, id: string, status: Status, f: ExpenseFie
 }
 
 expenses.get("/sheets/:id/expenses", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
   const month = c.req.query("month");
   if (month !== undefined && !isMonth(month)) return badMonth(c);
+  const sheet = await loadOwnedSheet(c, c.req.param("id"));
+  if (!sheet) return notFound(c);
   const range = month ? monthRange(month) : [];
   const { results } = await c.env.DB.prepare(
     `SELECT * FROM expenses WHERE sheet_id = ?${month ? " AND spent_on >= ? AND spent_on < ?" : ""}
@@ -117,6 +125,19 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   const now = Date.now();
   const id = crypto.randomUUID();
   const db = c.env.DB;
+  const row: ExpenseRow = {
+    id,
+    sheet_id: sheet.id,
+    status,
+    amount: f.amount,
+    currency: f.currency,
+    item: f.item,
+    category: f.category,
+    spent_on: f.spentOn,
+    note: f.note,
+    created_at: now,
+    updated_at: now,
+  };
   await db.batch([
     db
       .prepare(
@@ -127,8 +148,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
     insertEvent(db, id, c.var.user.id, status === "ready" ? "created_ready" : "created_draft", null, now),
     touchSheet(db, sheet.id, now),
   ]);
-  const row = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(id).first<ExpenseRow>();
-  return c.json({ expense: toExpense(row as ExpenseRow) }, 201);
+  return c.json({ expense: toExpense(row) }, 201);
 });
 
 expenses.get("/expenses/:id", async (c) => {
@@ -169,8 +189,8 @@ expenses.patch("/expenses/:id", async (c) => {
     writes.push(touchSheet(db, row.sheet_id, now));
     await db.batch(writes);
   }
-  const updated = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(row.id).first<ExpenseRow>();
-  return c.json({ expense: toExpense(updated as ExpenseRow) });
+  const updated: ExpenseRow = { ...row, status: target, ...rowFields(f), updated_at: changed.length > 0 || statusChanged ? now : row.updated_at };
+  return c.json({ expense: toExpense(updated) });
 });
 
 expenses.post("/expenses/:id/status", async (c) => {
@@ -193,8 +213,7 @@ expenses.post("/expenses/:id/status", async (c) => {
     insertEvent(db, row.id, c.var.user.id, transitionKind(row.status, next), null, now),
     touchSheet(db, row.sheet_id, now),
   ]);
-  const updated = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(row.id).first<ExpenseRow>();
-  return c.json({ expense: toExpense(updated as ExpenseRow) });
+  return c.json({ expense: toExpense({ ...row, status: next, updated_at: now }) });
 });
 
 expenses.delete("/expenses/:id", async (c) => {

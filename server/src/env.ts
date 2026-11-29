@@ -6,7 +6,6 @@ export type Bindings = {
   GOOGLE_CLIENT_SECRET?: string;
 };
 
-
 export type UserRow = {
   id: string;
   username: string;

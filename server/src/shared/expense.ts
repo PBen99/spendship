@@ -3,6 +3,11 @@ import { MAX_AMOUNT, type Currency } from "./money";
 
 export const CURRENCY_MESSAGE = "Chỉ hỗ trợ VND.";
 
+/** Currency is optional: VND is the only supported one. */
+export function checkCurrency(v: unknown): string | null {
+  return v === undefined || v === null || v === "VND" ? null : CURRENCY_MESSAGE;
+}
+
 export const CATEGORY_KEYS = [
   "food", "groceries", "transport", "home", "stay", "fun", "shopping", "health", "other",
 ] as const;
@@ -79,11 +84,9 @@ export function validateExpenseBody(body: Record<string, unknown>, target: Statu
     else errors.amount = READY_MESSAGES.amount;
   }
 
-  // Optional: VND is the only supported currency.
   const currency: Currency = "VND";
-  if (body.currency !== undefined && body.currency !== null && body.currency !== currency) {
-    errors.currency = CURRENCY_MESSAGE;
-  }
+  const currencyError = checkCurrency(body.currency);
+  if (currencyError) errors.currency = currencyError;
 
   const rawItem = text(body.item);
   let item: string | null = null;
@@ -145,16 +148,16 @@ export type EventKind =
   | "restored_draft"
   | "restored_ready";
 
-// "restored_ready" can no longer be produced; it stays so old history rows still render.
+// "restored_ready" can no longer be produced (void only goes back to draft); it stays in
+// EventKind and historyText so old history rows still render.
 export function transitionKind(from: Status, to: Status): EventKind {
   if (to === "void") return "voided";
-  if (from === "void") return to === "ready" ? "restored_ready" : "restored_draft";
+  if (from === "void") return "restored_draft";
   return to === "ready" ? "marked_ready" : "back_to_draft";
 }
 
 const FIELD_LABELS: Record<string, string> = {
   amount: "số tiền",
-  currency: "tiền tệ",
   item: "nội dung",
   date: "ngày",
   category: "danh mục",

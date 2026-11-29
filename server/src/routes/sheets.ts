@@ -4,7 +4,7 @@ import { badMonth, notFound, readJson } from "../lib/json";
 import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { isMonth, monthRange, prevMonth } from "../shared/dates";
-import { CURRENCY_MESSAGE, checkSheetName } from "../shared/expense";
+import { checkCurrency, checkSheetName } from "../shared/expense";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
 
@@ -84,12 +84,12 @@ sheets.get("/sheets", async (c) => {
   const month = c.req.query("month");
   if (!isMonth(month)) return badMonth(c);
   const owner = c.var.user.id;
-  const { results } = await c.env.DB.prepare(
-    "SELECT * FROM sheets WHERE owner_id = ? ORDER BY activity_at DESC, created_at DESC",
-  )
-    .bind(owner)
-    .all<SheetRow>();
-  const totals = await readyTotals(c.env.DB, "s.owner_id = ?", [owner], month);
+  const [{ results }, totals] = await Promise.all([
+    c.env.DB.prepare("SELECT * FROM sheets WHERE owner_id = ? ORDER BY activity_at DESC, created_at DESC")
+      .bind(owner)
+      .all<SheetRow>(),
+    readyTotals(c.env.DB, "s.owner_id = ?", [owner], month),
+  ]);
   return c.json({ sheets: results.map((r) => toSheet(r, totals.get(r.id))) });
 });
 
@@ -111,9 +111,8 @@ sheets.post("/sheets", async (c) => {
   const errors: FieldErrors = {};
   const nameError = checkSheetName(name);
   if (nameError) errors.name = nameError;
-  if (body.currency !== undefined && body.currency !== null && body.currency !== "VND") {
-    errors.currency = CURRENCY_MESSAGE;
-  }
+  const currencyError = checkCurrency(body.currency);
+  if (currencyError) errors.currency = currencyError;
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
@@ -151,23 +150,20 @@ sheets.patch("/sheets/:id", async (c) => {
   const body = await readJson(c);
   const errors: FieldErrors = {};
   let name = row.name;
-  let currency = row.currency;
   if ("name" in body) {
     name = str(body.name).trim();
     const nameError = checkSheetName(name);
     if (nameError) errors.name = nameError;
   }
-  if (body.currency !== undefined && body.currency !== null) {
-    if (body.currency === "VND") currency = "VND";
-    else errors.currency = CURRENCY_MESSAGE;
-  }
+  const currencyError = checkCurrency(body.currency);
+  if (currencyError) errors.currency = currencyError;
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
   await c.env.DB.prepare("UPDATE sheets SET name = ?, currency = ?, activity_at = ? WHERE id = ?")
-    .bind(name, currency, now, row.id)
+    .bind(name, row.currency, now, row.id)
     .run();
-  const updated: SheetRow = { ...row, name, currency, activity_at: now };
+  const updated: SheetRow = { ...row, name, activity_at: now };
   const totals = monthParam ? await readyTotals(c.env.DB, "s.id = ?", [row.id], monthParam) : undefined;
   return c.json({ sheet: toSheet(updated, totals?.get(row.id)) });
 });

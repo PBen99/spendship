@@ -184,6 +184,7 @@ describe("expenses API", () => {
   it("requires a session", async () => {
     const client = makeClient();
     expect((await client.get("/api/sheets/x/expenses")).status).toBe(401);
+    expect((await client.post("/api/sheets/x/expenses", { status: "draft" })).status).toBe(401);
     expect((await client.get("/api/expenses/x")).status).toBe(401);
     expect((await client.post("/api/expenses/x/status", { to: "void" })).status).toBe(401);
     expect((await client.delete("/api/expenses/x")).status).toBe(401);

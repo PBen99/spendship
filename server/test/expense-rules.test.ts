@@ -131,7 +131,6 @@ describe("expense rules", () => {
     expect(TRANSITIONS.void).toEqual(["draft"]);
     expect(TRANSITIONS.draft).toEqual(["ready", "void"]);
     expect(TRANSITIONS.ready).toEqual(["draft", "void"]);
-    expect(transitionKind("void", "ready")).toBe("restored_ready");
     expect(transitionKind("void", "draft")).toBe("restored_draft");
     expect(transitionKind("draft", "ready")).toBe("marked_ready");
     expect(transitionKind("ready", "draft")).toBe("back_to_draft");
