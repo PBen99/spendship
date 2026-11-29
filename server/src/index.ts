@@ -1,12 +1,21 @@
 import { Hono } from "hono";
+import type { AppEnv } from "./env";
+import { originCheck } from "./middleware/origin";
+import { auth } from "./routes/auth";
+import { google } from "./routes/google";
 
-export type Bindings = { DB: D1Database };
+export type { Bindings } from "./env";
 
-const app = new Hono<{ Bindings: Bindings }>();
+const app = new Hono<AppEnv>();
+
+app.use("/api/*", originCheck);
 
 app.get("/api/health", async (c) => {
   const row = await c.env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
   return c.json({ status: "ok", db: row?.ok === 1 });
 });
+
+app.route("/api", auth);
+app.route("/api/auth/google", google);
 
 export default app;
