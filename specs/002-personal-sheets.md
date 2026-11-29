@@ -192,7 +192,7 @@ Endpoints (all require a session; `month` is `YYYY-MM`). Totals keep the per-cur
 - [x] Client: add / edit expense form with field errors and summary, sheet picker, the three
       save buttons.
 - [x] Client: expense detail with status buttons, banners and history.
-- [ ] VND only and Vietnamese UI: money module and API limited to VND, every message and screen in
+- [x] VND only and Vietnamese UI: money module and API limited to VND, every message and screen in
       Vietnamese per `specs/ui-copy-vi.md`, currency choices removed, tests updated.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.

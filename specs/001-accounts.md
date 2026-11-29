@@ -92,6 +92,6 @@ belong to spec 013 and are not built here.
       Sign in (including the error state) and the empty home page.
 - [x] Server + client: Google sign-in (authorization code flow with PKCE and state check),
       first-time username page, refusal when the email belongs to a password account.
-- [ ] Vietnamese UI: every screen and server message of this spec uses the wording in
+- [x] Vietnamese UI: every screen and server message of this spec uses the wording in
       `specs/ui-copy-vi.md` (the app is Vietnamese-only).
 - [ ] Manual check of every acceptance criterion on the deployed site; set `Status: done`.
