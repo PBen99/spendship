@@ -18,6 +18,7 @@ npm run typecheck
 npm test               # vitest, server only
 npm run build          # client build into client/dist
 npm run deploy         # build + wrangler deploy
+npm run db:migrate:local -w server   # apply D1 migrations to the local database
 ```
 
 Dependencies come from the public npm registry only. `package-lock.json` must keep `registry.npmjs.org` URLs in its `resolved` fields, since CI runs on GitHub-hosted runners.
@@ -27,7 +28,7 @@ Single test: `npm run test -w server -- src/index.test.ts -t "reports ok"`.
 ## Architecture
 
 - **One Cloudflare Worker serves everything.** `server/wrangler.jsonc` points its `assets` at `../client/dist` (SPA fallback), and `run_worker_first: ["/api/*"]` sends API paths to the Hono app in `server/src/index.ts`. Because of that, `client/dist` must exist before `wrangler dev`/`deploy`; `npm run dev -w server` creates an empty one, and deploys build the client first.
-- **Database is D1 (SQLite), bound as `DB`.** The `database_id` in `wrangler.jsonc` is the id of the production `spendship` database.
+- **Database is D1 (SQLite), bound as `DB`.** The `database_id` in `wrangler.jsonc` is the id of the production `spendship` database. Schema changes are numbered SQL files in `server/migrations/` (never edit one that has been merged; add a new one). The deploy job applies them remotely before `wrangler deploy`; server tests apply them to an in-memory `node:sqlite` database.
 - **The client is a PWA** (`vite-plugin-pwa`, config in `client/vite.config.ts`). The service worker's navigation fallback must keep denying `/api/*`, otherwise API requests get the SPA shell.
 - **Server code is Workers-runtime TypeScript, not a Node server.** Do not add Express-style or Node-only dependencies without checking they work on Workers.
 

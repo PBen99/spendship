@@ -12,7 +12,8 @@
     {
       "binding": "DB",
       "database_name": "spendship",
-      "database_id": "57a2c1a6-060b-4893-870c-c7725fab3d31"
+      "database_id": "57a2c1a6-060b-4893-870c-c7725fab3d31",
+      "migrations_dir": "migrations"
     }
   ]
 }
