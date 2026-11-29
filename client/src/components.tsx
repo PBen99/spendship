@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { formatMoney } from "@shared/money";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
@@ -338,5 +338,82 @@ export function LoadError({ error, reload }: { error: unknown; reload?: () => vo
         </button>
       ) : null}
     </main>
+  );
+}
+
+/** Modal confirmation. Focus moves in, Tab stays inside, Escape or cancel closes it, focus goes back. */
+export function ConfirmDialog({
+  title,
+  text,
+  confirmLabel,
+  cancelLabel,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  text: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const titleId = useId();
+  const textId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    cancelRef.current?.focus();
+    return () => opener?.focus();
+  }, []);
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      cancel.current();
+    } else if (e.key === "Tab") {
+      const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  return (
+    <div className="dialog-backdrop" onClick={() => cancel.current()}>
+      <div
+        ref={boxRef}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={textId}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => onKeyDown(e.nativeEvent)}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <p id={textId}>{text}</p>
+        <div className="dialog-actions">
+          <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
+          <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={onCancel}>
+            {cancelLabel}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

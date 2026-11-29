@@ -5,29 +5,30 @@ import { formatMoney } from "@shared/money";
 import type { ExpenseDetail as ExpenseDetailData } from "@shared/types";
 import { ApiError, api, failureText, fieldErrors, useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
-import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Icon, LoadError, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
 
 const STATUS_LABEL: Record<Status, string> = { draft: "Nháp", ready: "Đã chốt", void: "Đã hủy" };
 
-type Action = { label: string; to: Status };
+type Action = { label: string; to: Status | "delete" };
 
 const ACTIONS: Record<Status, { secondary: Action; primary: Action }> = {
   draft: { secondary: { label: "Hủy khoản chi", to: "void" }, primary: { label: "Chốt khoản chi", to: "ready" } },
   ready: { secondary: { label: "Hủy khoản chi", to: "void" }, primary: { label: "Chuyển về nháp", to: "draft" } },
-  void: { secondary: { label: "Chuyển về nháp", to: "draft" }, primary: { label: "Khôi phục và chốt", to: "ready" } },
+  void: { secondary: { label: "Xóa vĩnh viễn", to: "delete" }, primary: { label: "Chuyển về nháp", to: "draft" } },
 };
 
 function banner(e: ExpenseDetailData): string {
   if (e.status === "draft") return "Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt.";
   if (e.status === "ready") return `Đã chốt: được tính vào tổng ${monthName(monthOf(e.spentOn))} và thống kê.`;
-  return "Đã hủy: được giữ lại để đối chiếu, không bao giờ được tính. Khôi phục để dùng lại.";
+  return "Đã hủy: không được tính. Chuyển về nháp để dùng lại, hoặc xóa vĩnh viễn.";
 }
 
 export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
   const { data, error, reload } = useApi<{ expense: ExpenseDetailData }>(`/api/expenses/${encodeURIComponent(id)}`);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const guard = useSessionGuard();
 
@@ -39,7 +40,36 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   const muted = e.status === "void";
   const { secondary, primary } = ACTIONS[e.status];
 
+  function fail(err: unknown) {
+    if (err instanceof ApiError && err.status === 409) setMessage("Khoản chi đã thay đổi. Đang hiện bản mới nhất.");
+    else if (guard(err)) return false;
+    else {
+      const fields = fieldErrors(err);
+      setMessage(fields ? Object.values(fields).join(" ") : failureText(err));
+    }
+    return true;
+  }
+
+  async function remove() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api(`/api/expenses/${encodeURIComponent(id)}`, { method: "DELETE" });
+      navigate(`/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`, { replace: true });
+      return;
+    } catch (err) {
+      setConfirming(false);
+      if (!fail(err)) return;
+    }
+    setBusy(false);
+    reload();
+  }
+
   async function run(action: Action) {
+    if (action.to === "delete") {
+      setConfirming(true);
+      return;
+    }
     if (action.to === "ready" && missingForReady(e).length > 0) {
       navigate(`/expenses/${encodeURIComponent(id)}/edit?ready=1`);
       return;
@@ -49,12 +79,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
     try {
       await api(`/api/expenses/${encodeURIComponent(id)}/status`, { method: "POST", body: { to: action.to } });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) setMessage("Khoản chi đã thay đổi. Đang hiện bản mới nhất.");
-      else if (guard(err)) return;
-      else {
-        const fields = fieldErrors(err);
-        setMessage(fields ? Object.values(fields).join(" ") : failureText(err));
-      }
+      if (!fail(err)) return;
     }
     setBusy(false);
     reload();
@@ -119,7 +144,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
       </ul>
       <div className="form-actions" style={{ marginTop: "auto" }}>
         <button
-          className={`btn secondary${secondary.to === "void" ? " danger" : ""}`}
+          className={`btn secondary${secondary.to === "void" || secondary.to === "delete" ? " danger" : ""}`}
           type="button"
           disabled={busy}
           onClick={() => run(secondary)}
@@ -130,6 +155,17 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
           {primary.label}
         </button>
       </div>
+      {confirming ? (
+        <ConfirmDialog
+          title="Xóa vĩnh viễn khoản chi này?"
+          text="Khoản chi và lịch sử của nó sẽ bị xóa và không thể khôi phục."
+          confirmLabel="Xóa"
+          cancelLabel="Giữ lại"
+          busy={busy}
+          onConfirm={() => void remove()}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : null}
     </main>
   );
 }

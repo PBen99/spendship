@@ -55,8 +55,8 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <main className="screen center">Đang tải…</main>;
   const wantReady = search.get("ready") === "1";
-  // A Void expense is only edited as part of restoring it as Ready.
-  if (data.expense.status === "void" && !wantReady) return <Redirect to={`/expenses/${id}`} />;
+  // A Void expense is not editable; it only goes back to draft or is deleted.
+  if (data.expense.status === "void") return <Redirect to={`/expenses/${id}`} />;
   return <FormBody expense={data.expense} wantReady={wantReady} />;
 }
 

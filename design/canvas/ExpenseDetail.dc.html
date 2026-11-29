@@ -51,6 +51,21 @@ button{font:inherit;color:inherit}
       <button type="button" onClick="{{primary.run}}" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: #0066ff; color: #ffffff">{{primary.label}}</button>
     </div>
   </div>
+  <div style="{{confirmStyle}}">
+    <div role="dialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-text" style="width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line)">
+      <h2 id="del-title" style="margin: 0; font-size: 1.05rem; font-weight: 700">Xóa vĩnh viễn khoản chi này?</h2>
+      <p id="del-text" style="margin: 0; color: var(--muted); font-size: .9rem">Khoản chi và lịch sử của nó sẽ bị xóa và không thể khôi phục.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+        <button type="button" onClick="{{confirmDelete}}" style="min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: var(--surface-2); color: var(--negative)">Xóa</button>
+        <button type="button" onClick="{{closeDialog}}" style="min-height: 52px; border-radius: 14px; border: 0; font-weight: 600; font-size: .95rem; cursor: pointer; background: #0066ff; color: #ffffff">Giữ lại</button>
+      </div>
+    </div>
+  </div>
+  <div role="status" style="{{deletedStyle}}">
+    <div style="font-size: 1.05rem; font-weight: 700">Đã xóa</div>
+    <div style="color: var(--muted); font-size: .9rem">Khoản chi đã được xóa vĩnh viễn.</div>
+    <button type="button" onClick="{{restart}}" style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; font-weight: 600; cursor: pointer; background: var(--surface-2); color: var(--text)">Xem lại mẫu</button>
+  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["Light","Dark","System"],"default":"Light","section":"Theme"},"$preview":{"width":390,"height":844}}'>
@@ -105,14 +120,21 @@ class Component extends DCLogic {
       v = {
         badgeStyle: badge + ' background: var(--surface-2); color: var(--muted);',
         bannerStyle: banner + ' background: var(--surface-2); color: var(--muted);',
-        bannerText: 'Đã hủy: được giữ lại để đối chiếu, không bao giờ được tính. Khôi phục để dùng lại.',
-        secondary: { label: 'Chuyển về nháp', color: 'var(--text)', run: go('Draft', 'Khôi phục về nháp') },
-        primary: { label: 'Khôi phục và chốt', run: go('Ready', 'Khôi phục và chốt') }
+        bannerText: 'Đã hủy: không được tính. Chuyển về nháp để dùng lại, hoặc xóa vĩnh viễn.',
+        secondary: { label: 'Xóa vĩnh viễn', color: 'var(--negative)', run: () => this.setState({ dialog: 'confirm' }) },
+        primary: { label: 'Chuyển về nháp', run: go('Draft', 'Khôi phục về nháp') }
       };
     }
     const isVoid = status === 'Void';
+    const overlay = 'position: absolute; inset: 0; z-index: 5; box-sizing: border-box; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 15, 30, .55);';
+    const dialog = s.dialog ?? 'none';
     return {
       ...v,
+      confirmStyle: overlay + ' display: ' + (dialog === 'confirm' ? 'flex' : 'none') + ';',
+      deletedStyle: overlay + ' flex-direction: column; gap: 10px; text-align: center; background: var(--bg); color: var(--text); display: ' + (dialog === 'deleted' ? 'flex' : 'none') + ';',
+      closeDialog: () => this.setState({ dialog: 'none' }),
+      confirmDelete: () => this.setState({ dialog: 'deleted' }),
+      restart: () => this.setState({ dialog: 'none', status: 'Void' }),
       status,
       statusLabel: { Draft: 'Nháp', Ready: 'Đã chốt', Void: 'Đã hủy' }[status],
       history: log.slice().reverse(),

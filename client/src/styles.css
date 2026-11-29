@@ -221,3 +221,9 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .history li { display: flex; justify-content: space-between; gap: 12px; }
 .history li span:last-child { color: var(--muted); white-space: nowrap; }
 .btn.danger { color: var(--negative); }
+
+.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 15, 30, .55); }
+.dialog { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+.dialog h2 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.dialog p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.dialog-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
