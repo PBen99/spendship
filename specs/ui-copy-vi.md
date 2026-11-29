@@ -40,6 +40,19 @@ here, add it here first.
 | read-only link | liên kết chỉ xem |
 | pending sync | chờ đồng bộ |
 | offline | ngoại tuyến |
+| shared sheet (type) | Chung |
+| owner / editor / viewer | Chủ sổ / Người chỉnh sửa / Người xem |
+| record payment | Ghi nhận thanh toán |
+| bank transfer / cash | Chuyển khoản / Tiền mặt |
+| split equally / by item | Chia đều / Chia theo mục |
+| split so far / remaining / over | Đã chia / Còn lại / Thừa |
+| theme (light / dark / system) | Giao diện (Sáng / Tối / Theo hệ thống) |
+| resolve conflict / your version | Xử lý xung đột / Bản của bạn |
+| revoke link | Thu hồi liên kết |
+| claim your spot | Nhận lại chỗ |
+| I have an invitation | Tôi có lời mời |
+| month chip (short) | Th7, Th8 … Th11 |
+| notification groups | Hôm nay / Hôm qua / Trước đó |
 
 ## Categories
 Food = Ăn uống, Groceries = Đi chợ, Transport = Đi lại, Home = Nhà cửa, Stay = Lưu trú,
@@ -52,6 +65,10 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Other failure: "Đã có lỗi. Hãy thử lại."
 - Not found: title "Không tìm thấy", text "Sổ hoặc khoản chi này không tồn tại.", button "Về trang chủ".
 - Sign out: "Đăng xuất". Account menu (label): "Menu tài khoản".
+- Aria labels: main navigation "Điều hướng chính", month card "Tháng này", category chips
+  "Lọc theo danh mục", sheet picker "Sổ".
+- Load errors: "Không tải được tóm tắt của bạn.", "Không tải được danh sách sổ.",
+  "Không tải được sổ này."
 
 ## Accounts (spec 001)
 - Sign in page: title "Đăng nhập", button "Đăng nhập", link "Chưa có tài khoản? Đăng ký".
@@ -60,12 +77,18 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Fields: "Tên hiển thị" (placeholder "Tên người khác nhìn thấy"), "Tên người dùng",
   "Email (không bắt buộc)", "Mật khẩu". Show / hide password: "Hiện mật khẩu" / "Ẩn mật khẩu".
 - Google: "Tiếp tục với Google"; divider "hoặc".
-- Google username page: title "Chọn tên người dùng", button "Tiếp tục".
+- Google username page: title "Chọn tên người dùng", lead "Bạn đã đăng nhập bằng Google. Hãy chọn
+  tên người dùng để bạn bè tìm thấy và mời bạn vào sổ của họ.", account line "· từ Google",
+  suggestions "Gợi ý còn trống", button "Tiếp tục", link "Dùng tài khoản khác", back label
+  "Quay lại đăng nhập".
+- Placeholders: username "linh.tran", email "email@example.com".
 - Wrong sign-in: "Tên người dùng hoặc mật khẩu không đúng." plus "Còn 3 lần thử." / "Còn 1 lần thử.";
-  pause: "Tạm khóa đăng nhập 5 phút vì sai quá nhiều lần."
+  pause: "Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau 5 phút." (minutes left, rounded up);
+  hint under the password field: "Kiểm tra lại mật khẩu rồi thử lại."
 - Field messages: "Nhập tên của bạn.", "Tối thiểu 3 ký tự.", "Tối đa 30 ký tự.",
   "Chỉ dùng chữ thường, số, dấu chấm và gạch dưới.", "@linh.tran đã có người dùng.",
-  "@linh.tran dùng được." (availability), "Nhập email hợp lệ.",
+  "@linh.tran dùng được." (availability), "Không dùng được." (unavailable, no reason given),
+  "Nhập email hợp lệ.",
   "Email này đã được dùng cho tài khoản khác.", "Quá ngắn: tối thiểu 8 ký tự.",
   "Tối đa 200 ký tự.", "Tối đa 50 ký tự."
 - Google refused: "Email Google này đã thuộc một tài khoản dùng mật khẩu. Hãy đăng nhập bằng tên
@@ -98,7 +121,9 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Tối đa 500 ký tự."
 - Expense detail: title "Khoản chi", edit label "Sửa khoản chi", rows "Danh mục", "Ngày", "Sổ",
   "Người tạo" = "Bạn", "Ghi chú" ("—" when empty); section "Lịch sử"; 409 notice "Khoản chi đã
-  thay đổi. Đang hiện bản mới nhất."
+  thay đổi. Đang hiện bản mới nhất."; in the form: "Khoản chi này đã thay đổi nên không sửa được lúc
+  này." with link "Quay lại khoản chi".
+- API-only messages: unknown status "Chọn nháp hoặc đã chốt.", other currency "Chỉ hỗ trợ VND."
 - Status buttons: Draft → "Hủy khoản chi", "Chốt khoản chi"; Ready → "Hủy khoản chi",
   "Chuyển về nháp"; Void → "Chuyển về nháp", "Khôi phục và chốt".
 - Banners: Nháp "Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt."; Đã chốt "Đã chốt:

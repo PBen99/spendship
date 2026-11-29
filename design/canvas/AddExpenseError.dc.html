@@ -118,7 +118,7 @@ class Component extends DCLogic {
     });
     return {
       amount, item, cats,
-      date: s.date ?? 'Thứ Bảy, 29/11/2026',
+      date: s.date ?? 'Chủ nhật, 29/11/2026',
       onAmount: (e) => this.setState({ amount: e.target.value }),
       onItem: (e) => this.setState({ item: e.target.value }),
       onDate: (e) => this.setState({ date: e.target.value }),
