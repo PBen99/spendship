@@ -204,7 +204,7 @@ Endpoints (all require a session; `month` is `YYYY-MM`). Totals keep the per-cur
 - [x] Client: expense detail with status buttons, banners and history.
 - [x] VND only and Vietnamese UI: money module and API limited to VND, every message and screen in
       Vietnamese per `specs/ui-copy-vi.md`, currency choices removed, tests updated.
-- [ ] Void expenses: "Xóa vĩnh viễn" with confirmation and `DELETE /api/expenses/:id`; Void
+- [x] Void expenses: "Xóa vĩnh viễn" with confirmation and `DELETE /api/expenses/:id`; Void
       only goes back to Draft (no Void → Ready); tests.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
