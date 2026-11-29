@@ -1,7 +1,9 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { formatMoney, otherCurrencies } from "@shared/money";
 import type { Sheet } from "@shared/types";
-import { Link } from "./router";
+import { ApiError, failureText } from "./api";
+import { useAuth } from "./auth";
+import { Link, navigate } from "./router";
 
 type IconName =
   | "user"
@@ -305,5 +307,38 @@ export function SheetRow({ sheet }: { sheet: Sheet }) {
         {others.length > 0 ? <small>+ other currencies</small> : null}
       </div>
     </Link>
+  );
+}
+
+/** Sends the user to sign-in when an error is a 401 (session ended). */
+export function useSessionGuard(): (err: unknown) => boolean {
+  const { setUser } = useAuth();
+  return (err) => {
+    if (err instanceof ApiError && err.status === 401) {
+      setUser(null);
+      navigate("/signin", { replace: true });
+      return true;
+    }
+    return false;
+  };
+}
+
+/** Full-screen load failure: honest cause, a retry, and a redirect on 401. */
+export function LoadError({ error, reload }: { error: unknown; reload?: () => void }) {
+  const guard = useSessionGuard();
+  const expired = error instanceof ApiError && error.status === 401;
+  useEffect(() => {
+    if (expired) guard(error);
+  }, [expired]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (expired) return null;
+  return (
+    <main className="screen center">
+      <p className="center-text">{failureText(error)}</p>
+      {reload ? (
+        <button className="btn secondary" type="button" onClick={reload} style={{ width: "auto", padding: "0 24px" }}>
+          Try again
+        </button>
+      ) : null}
+    </main>
   );
 }

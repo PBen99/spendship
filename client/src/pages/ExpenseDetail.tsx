@@ -3,12 +3,11 @@ import { eventTime, longDate, monthName, monthOf } from "@shared/dates";
 import { CATEGORY_LABELS, historyText, missingForReady, type Status } from "@shared/expense";
 import { formatMoney } from "@shared/money";
 import type { ExpenseDetail as ExpenseDetailData } from "@shared/types";
-import { ApiError, api, fieldErrors, useApi } from "../api";
+import { ApiError, api, failureText, fieldErrors, useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
-import { Alert, Icon, NotFound } from "../components";
+import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
 
-const OFFLINE = "Can't reach Spendship. Check your connection and try again.";
 const STATUS_LABEL: Record<Status, string> = { draft: "Draft", ready: "Ready", void: "Void" };
 
 type Action = { label: string; to: Status };
@@ -30,18 +29,10 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   const { data, error, reload } = useApi<{ expense: ExpenseDetailData }>(`/api/expenses/${encodeURIComponent(id)}`);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const guard = useSessionGuard();
 
   if (error?.status === 404) return <NotFound />;
-  if (error) {
-    return (
-      <main className="screen center">
-        <p className="center-text">{OFFLINE}</p>
-        <button className="btn secondary" type="button" onClick={reload} style={{ width: "auto", padding: "0 24px" }}>
-          Try again
-        </button>
-      </main>
-    );
-  }
+  if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <main className="screen center">Loading…</main>;
 
   const e = data.expense;
@@ -58,10 +49,11 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
     try {
       await api(`/api/expenses/${encodeURIComponent(id)}/status`, { method: "POST", body: { to: action.to } });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) setMessage("This expense changed. Reload and try again.");
+      if (err instanceof ApiError && err.status === 409) setMessage("This expense changed. Showing the latest version.");
+      else if (guard(err)) return;
       else {
         const fields = fieldErrors(err);
-        setMessage(fields ? Object.values(fields).join(" ") : OFFLINE);
+        setMessage(fields ? Object.values(fields).join(" ") : failureText(err));
       }
     }
     setBusy(false);
@@ -71,7 +63,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   return (
     <main className="screen">
       <div className="topbar">
-        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(e.sheetId)}`} aria-label="Back">
+        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`} aria-label="Back">
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">Expense</h1>

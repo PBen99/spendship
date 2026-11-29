@@ -11,6 +11,14 @@ export class ApiError extends Error {
   }
 }
 
+export const OFFLINE = "Can't reach Spendship. Check your connection and try again.";
+export const FAILED = "Something went wrong. Try again.";
+
+/** Offline text only for network failures (no response); other errors get the generic text. */
+export function failureText(err: unknown): string {
+  return err instanceof ApiError && err.status !== 0 ? FAILED : OFFLINE;
+}
+
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
     method: options.method ?? "GET",

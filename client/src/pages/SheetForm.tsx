@@ -2,16 +2,16 @@ import { useState, type FormEvent } from "react";
 import { checkSheetName } from "@shared/expense";
 import { CURRENCY_CODES, type Currency } from "@shared/money";
 import type { Sheet } from "@shared/types";
-import { api, fieldErrors, useApi, type FieldErrors } from "../api";
-import { Alert, Icon, NotFound } from "../components";
+import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
+import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
 
 export function SheetForm({ params }: { params: Record<string, string> }) {
   const id = params.id;
-  const { data, error } = useApi<{ sheet: Sheet }>(id ? `/api/sheets/${encodeURIComponent(id)}` : null);
+  const { data, error, reload } = useApi<{ sheet: Sheet }>(id ? `/api/sheets/${encodeURIComponent(id)}` : null);
   if (!id) return <FormBody />;
   if (error?.status === 404) return <NotFound />;
-  if (error) return <main className="screen center">Can't reach Spendship. Check your connection and try again.</main>;
+  if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <main className="screen center">Loading…</main>;
   return <FormBody sheet={data.sheet} />;
 }
@@ -20,7 +20,8 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
   const [name, setName] = useState(sheet?.name ?? "");
   const [currency, setCurrency] = useState<Currency>(sheet?.currency ?? "VND");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const guard = useSessionGuard();
   const [busy, setBusy] = useState(false);
   const back = sheet ? `/sheets/${sheet.id}` : "/sheets";
 
@@ -32,7 +33,7 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
       return;
     }
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const body = { name: name.trim(), currency };
       if (sheet) {
@@ -45,7 +46,7 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
     } catch (err) {
       const fields = fieldErrors(err);
       if (fields) setErrors(fields);
-      else setFailed(true);
+      else if (!guard(err)) setFailed(failureText(err));
     } finally {
       setBusy(false);
     }
@@ -60,7 +61,7 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
         </Link>
         <h1 className="page-title">{sheet ? "Edit sheet" : "New sheet"}</h1>
       </div>
-      {failed ? <Alert>Can't reach Spendship. Check your connection and try again.</Alert> : null}
+      {failed ? <Alert>{failed}</Alert> : null}
       <div className="field">
         <label htmlFor="sf-name">Sheet name</label>
         <div className={`control${nameError ? " invalid" : ""}`}>

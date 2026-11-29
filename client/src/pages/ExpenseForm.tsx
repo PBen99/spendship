@@ -3,8 +3,8 @@ import { monthOf, localToday } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
 import { CURRENCY_CODES, formatAmount, isCurrency, parseAmount, type Currency } from "@shared/money";
 import type { Expense, ExpenseDetail, Sheet } from "@shared/types";
-import { ApiError, api, fieldErrors, useApi, type FieldErrors } from "../api";
-import { Alert, Icon, NotFound } from "../components";
+import { ApiError, OFFLINE, api, fieldErrors, useApi, type FieldErrors } from "../api";
+import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
 import { Link, Redirect, navigate, useLocation } from "../router";
 
 type Values = {
@@ -15,8 +15,6 @@ type Values = {
   spentOn: string;
   note: string;
 };
-
-const OFFLINE = "Can't reach Spendship. Check your connection and try again.";
 
 /** Runs the shared server validation; the amount text's own parse error is more specific, so it wins. */
 function check(v: Values, target: "ready" | "draft"): FieldErrors {
@@ -43,8 +41,8 @@ function check(v: Values, target: "ready" | "draft"): FieldErrors {
 
 export function NewExpense({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
-  const { data, error } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
-  if (error) return <main className="screen center">{OFFLINE}</main>;
+  const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
+  if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <main className="screen center">Loading…</main>;
   const sheet = data.sheets.find((s) => s.id === id);
   if (!sheet) return <NotFound />;
@@ -54,9 +52,9 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
 export function EditExpense({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
   const { search } = useLocation();
-  const { data, error } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`);
+  const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`);
   if (error?.status === 404) return <NotFound />;
-  if (error) return <main className="screen center">{OFFLINE}</main>;
+  if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <main className="screen center">Loading…</main>;
   const wantReady = search.get("ready") === "1";
   // A Void expense is only edited as part of restoring it as Ready.
@@ -106,6 +104,7 @@ function FormBody({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
   const inFlight = useRef(false);
+  const guard = useSessionGuard();
 
   const clear = (...keys: string[]) => {
     if (keys.some((k) => errors[k])) {
@@ -154,16 +153,17 @@ function FormBody({
         await api<{ expense: Expense }>(`/api/expenses/${encodeURIComponent(expense.id)}`, { method: "PATCH", body });
         navigate(`/expenses/${expense.id}`, { replace: true });
       } else {
-        await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(sheetId)}/expenses`, {
+        const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(sheetId)}/expenses`, {
           method: "POST",
           body: { ...fields, status: target },
         });
-        navigate(`/sheets/${sheetId}`, { replace: true });
+        navigate(`/sheets/${encodeURIComponent(sheetId)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
       }
     } catch (err) {
       const server = fieldErrors(err);
       if (server) setErrors(server);
-      else if (!(err instanceof ApiError)) setFailed("offline");
+      else if (guard(err)) return;
+      else if (!(err instanceof ApiError) || err.status === 0) setFailed("offline");
       else setFailed(err.status === 409 ? "conflict" : "other");
     } finally {
       inFlight.current = false;

@@ -53,7 +53,8 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const sheet = sheetRes.data?.sheet;
   const all = expRes.data?.expenses;
 
-  const showEmpty = all !== undefined && all.length === 0 && picked === null && query.trim() === "";
+  const isCurrent = month === monthOf(today);
+  const showEmpty = all !== undefined && all.length === 0 && picked === null && query.trim() === "" && isCurrent;
 
   let body = null;
   if (failed) {
@@ -136,7 +137,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           </div>
         ) : null}
         {total}
-        {all.length === 0 && !filtering ? (
+        {all.length === 0 && !filtering && isCurrent ? (
           <section className="empty" aria-labelledby="sheet-empty">
             <span className="empty-icon">
               <Icon name="note" size={32} />
@@ -149,7 +150,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
             </Link>
           </section>
         ) : rows.length === 0 ? (
-          <p className="center-text">No expenses match.</p>
+          <p className="center-text">{all.length === 0 && !filtering ? `No expenses in ${monthName(month)}.` : "No expenses match."}</p>
         ) : (
           <ul className="expense-list">
             {groups.flatMap((g) => [
