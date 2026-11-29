@@ -14,7 +14,7 @@ export function SheetList() {
   const sheets = (data?.sheets ?? []).filter((s) => s.name.toLowerCase().includes(needle));
 
   return (
-    <main className="screen with-nav">
+    <main className="screen with-nav with-fab">
       <div className="topbar">
         <span />
         <h1 className="page-title">Sheets</h1>

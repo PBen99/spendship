@@ -53,6 +53,8 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const sheet = sheetRes.data?.sheet;
   const all = expRes.data?.expenses;
 
+  const showEmpty = all !== undefined && all.length === 0 && picked === null && query.trim() === "";
+
   let body = null;
   if (failed) {
     body = (
@@ -167,7 +169,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   }
 
   return (
-    <main className="screen with-nav">
+    <main className={`screen with-nav${showEmpty ? "" : " with-fab"}`}>
       <div className="topbar">
         <Link className="icon-btn" href="/sheets" aria-label="Back">
           <Icon name="chevronLeft" />
@@ -178,10 +180,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         </Link>
       </div>
       {body}
-      <Link className="fab" href={`/sheets/${encodeURIComponent(id)}/expenses/new`}>
-        <Icon name="plus" />
-        Add expense
-      </Link>
+      {showEmpty ? null : (
+        <Link className="fab" href={`/sheets/${encodeURIComponent(id)}/expenses/new`}>
+          <Icon name="plus" />
+          Add expense
+        </Link>
+      )}
       <BottomNav current="sheets" />
     </main>
   );

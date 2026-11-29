@@ -113,6 +113,7 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .page-title { margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600; }
 .field .label { font-size: .78rem; color: var(--muted); }
 .screen.with-nav { padding-bottom: 104px; }
+.screen.with-nav.with-fab { padding-bottom: 176px; }
 
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 14px; background: var(--surface-2); }
 .segmented button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600; font-size: .85rem; cursor: pointer; }
@@ -138,7 +139,7 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 
 .fab { position: fixed; bottom: 96px; right: max(20px, calc(50% - 200px)); height: 56px; padding: 0 20px; border-radius: 28px; background: var(--primary); color: var(--on-primary); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 10px 24px rgba(0, 102, 255, .35); text-decoration: none; }
 
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; max-width: 440px; margin: 0 auto; z-index: 10; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
 .bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 12px; font-size: .72rem; text-decoration: none; color: var(--muted); }
 .bottom-nav a[aria-current="page"] { color: var(--primary-text); font-weight: 600; }
 
