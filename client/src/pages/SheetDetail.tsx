@@ -62,7 +62,9 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const all = expRes.data?.expenses;
 
   const isCurrent = month === monthOf(today);
-  const showEmpty = all !== undefined && all.length === 0 && picked === null && query.trim() === "" && isCurrent;
+  const presentNow = all ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c)) : [];
+  const resolvedCategory = picked && presentNow.includes(picked) ? picked : null;
+  const showEmpty = all !== undefined && all.length === 0 && resolvedCategory === null && query.trim() === "" && isCurrent;
 
   let body = null;
   if (failed) {
@@ -85,8 +87,8 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   } else if (!sheet || !all) {
     body = <p className="center-text">Đang tải…</p>;
   } else {
-    const present = CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c));
-    const category = picked && present.includes(picked) ? picked : null;
+    const present = presentNow;
+    const category = resolvedCategory;
     const needle = query.trim().toLowerCase();
     const filtering = category !== null || needle !== "";
     const rows = all

@@ -10,8 +10,13 @@ import { Link, navigate, useLocation } from "../router";
 
 const ALL_SHEETS = "Tất cả sổ";
 
+// `sheet` null means "all sheets"; an empty string is a present-but-invalid id (404).
+function scopeQuery(month: string, sheet: string | null): string {
+  return `month=${month}${sheet !== null ? `&sheet=${encodeURIComponent(sheet)}` : ""}`;
+}
+
 function statsHref(month: string, sheet: string | null): string {
-  return `/stats?month=${month}${sheet ? `&sheet=${encodeURIComponent(sheet)}` : ""}`;
+  return `/stats?${scopeQuery(month, sheet)}`;
 }
 
 /** Ring of category shares, largest first, clockwise from the top. `label === null` draws the empty dashed ring. */
@@ -115,7 +120,7 @@ export function Stats() {
   const month = statsMonth(search.get("month"), monthOf(localToday()));
   const sheet = search.get("sheet");
   const months = recentMonths(monthOf(localToday()));
-  const statsRes = useApi<StatsData>(`/api/stats?month=${month}${sheet ? `&sheet=${encodeURIComponent(sheet)}` : ""}`);
+  const statsRes = useApi<StatsData>(`/api/stats?${scopeQuery(month, sheet)}`);
   const sheetsRes = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${month}`);
   const chipsRef = useRef<HTMLDivElement>(null);
 
@@ -131,7 +136,7 @@ export function Stats() {
   const error = statsRes.error || sheetsRes.error;
   const stats = statsRes.data;
   const ready = stats && sheetsRes.data;
-  const scopeName = sheet ? (sheets.find((s) => s.id === sheet)?.name ?? "") : ALL_SHEETS;
+  const scopeName = sheet !== null ? (sheets.find((s) => s.id === sheet)?.name ?? "") : ALL_SHEETS;
 
   let body = null;
   if (error) {
@@ -219,7 +224,7 @@ export function Stats() {
               );
               return (
                 <li key={c.category}>
-                  {sheet ? (
+                  {sheet !== null ? (
                     <Link
                       className="cat-row"
                       href={`/sheets/${encodeURIComponent(sheet)}?month=${month}&category=${c.category}`}
