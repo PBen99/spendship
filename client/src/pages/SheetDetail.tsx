@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
-import { CATEGORY_KEYS, CATEGORY_LABELS, type Category } from "@shared/expense";
+import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shared/expense";
 import { formatMoney, sumReady } from "@shared/money";
 import type { Expense, Sheet } from "@shared/types";
 import { useApi } from "../api";
@@ -40,10 +40,18 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const sheetRes = useApi<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(id)}?month=${month}`);
   const expRes = useApi<{ expenses: Expense[] }>(`/api/sheets/${encodeURIComponent(id)}/expenses?month=${month}`);
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<Category | null>(null);
+  const askedCategory = search.get("category");
+  const picked: Category | null = isCategory(askedCategory) ? askedCategory : null;
+
+  function pick(next: Category | null) {
+    const params = new URLSearchParams(search);
+    if (next) params.set("category", next);
+    else params.delete("category");
+    const qs = params.toString();
+    navigate(qs ? `${path}?${qs}` : path, { replace: true });
+  }
 
   function step(to: string) {
-    setPicked(null);
     navigate(`${path}?month=${to}`, { replace: true });
   }
 
@@ -125,11 +133,11 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         </div>
         {present.length > 0 ? (
           <div className="chips-scroll" role="group" aria-label="Lọc theo danh mục">
-            <button type="button" className="chip" aria-pressed={category === null} onClick={() => setPicked(null)}>
+            <button type="button" className="chip" aria-pressed={category === null} onClick={() => pick(null)}>
               Tất cả
             </button>
             {present.map((c) => (
-              <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setPicked(c)}>
+              <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => pick(c)}>
                 {CATEGORY_LABELS[c]}
               </button>
             ))}
