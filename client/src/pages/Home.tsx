@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { localToday, monthName, monthOf, prevMonth } from "@shared/dates";
-import { formatMoney, headlineCurrency, otherCurrencies, otherCurrenciesLine, percentChange } from "@shared/money";
+import { formatMoney, percentChange } from "@shared/money";
 import type { Sheet, Summary } from "@shared/types";
 import { useApi } from "../api";
 import { useAuth } from "../auth";
@@ -32,7 +32,7 @@ function AvatarMenu({ initials, onSignOut, busy }: { initials: string; onSignOut
       <button
         type="button"
         className="avatar avatar-btn"
-        aria-label="Account menu"
+        aria-label="Menu tài khoản"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -43,7 +43,7 @@ function AvatarMenu({ initials, onSignOut, busy }: { initials: string; onSignOut
         <div className="menu" role="menu">
           <button type="button" role="menuitem" onClick={onSignOut} disabled={busy}>
             <Icon name="logout" />
-            Sign out
+            Đăng xuất
           </button>
         </div>
       ) : null}
@@ -88,26 +88,22 @@ export function Home() {
     if (!hasSheets) {
       card = (
         <MonthCard
-          label="This month"
-          title={`Spent in ${monthName(month)}`}
-          headline="VND 0"
-          sub="Your monthly total shows here once you add an expense."
+          label="Tháng này"
+          title={`Chi tiêu ${monthName(month)}`}
+          headline={formatMoney(0)}
+          sub="Tổng chi tiêu tháng sẽ hiện ở đây khi bạn thêm khoản chi."
         />
       );
     } else {
-      const h = headlineCurrency(cur.counts);
-      const shown = h ?? sheets[0]!.currency;
-      const sub = h ? otherCurrenciesLine(otherCurrencies(cur.totals, h)) : "";
-      const readyCount = Object.values(cur.counts).reduce((a, n) => a + (n ?? 0), 0);
+      const total = cur.totals.VND ?? 0;
       card = (
         <MonthCard
-          label="This month"
-          title={`Spent in ${monthName(month)}`}
-          headline={formatMoney(cur.totals[shown] ?? 0, shown)}
-          sub={sub}
+          label="Tháng này"
+          title={`Chi tiêu ${monthName(month)}`}
+          headline={formatMoney(total)}
           stats={[
-            { label: "Ready expenses", value: String(readyCount) },
-            { label: `vs. ${monthName(prev)}`, value: percentChange(cur.totals[shown] ?? 0, previous.totals[shown] ?? 0) },
+            { label: "Khoản đã chốt", value: String(cur.counts.VND ?? 0) },
+            { label: `So với ${monthName(prev)}`, value: percentChange(total, previous.totals.VND ?? 0) },
           ]}
         />
       );
@@ -121,13 +117,13 @@ export function Home() {
       <div className="home-head">
         <AvatarMenu initials={initials} onSignOut={handleSignOut} busy={busy} />
         <div className="who">
-          <div className="help">{ready && !hasSheets ? "Welcome" : "Welcome back"}</div>
+          <div className="help">{ready && !hasSheets ? "Chào mừng" : "Chào mừng trở lại"}</div>
           <b>{user.displayName}</b>
         </div>
       </div>
       {error ? (
         <div className="empty">
-          <p>Can't load your summary.</p>
+          <p>Không tải được tóm tắt của bạn.</p>
           <button
             className="btn secondary"
             type="button"
@@ -137,11 +133,11 @@ export function Home() {
             }}
             style={{ width: "auto", padding: "0 24px" }}
           >
-            Try again
+            Thử lại
           </button>
         </div>
       ) : !ready ? (
-        <p className="center-text">Loading…</p>
+        <p className="center-text">Đang tải…</p>
       ) : (
         <>
           {card}
@@ -152,19 +148,19 @@ export function Home() {
                   <span>
                     <Icon name="plus" />
                   </span>
-                  Add expense
+                  Thêm khoản chi
                 </Link>
                 <Link href="/sheets/new">
                   <span>
                     <Icon name="sheets" />
                   </span>
-                  New sheet
+                  Sổ mới
                 </Link>
               </div>
               <div className="section-head">
-                <h2>Your sheets</h2>
+                <h2>Sổ của bạn</h2>
                 <Link className="link" href="/sheets">
-                  See all
+                  Xem tất cả
                 </Link>
               </div>
               <ul className="sheet-list home-sheets">
@@ -190,11 +186,11 @@ export function Home() {
               >
                 <Icon name="sheets" size={30} />
               </span>
-              <h2 id="home-empty">No sheets yet</h2>
-              <p>A sheet holds your expenses. Start a private one for yourself.</p>
+              <h2 id="home-empty">Chưa có sổ nào</h2>
+              <p>Sổ dùng để ghi các khoản chi. Hãy tạo một sổ riêng cho bạn.</p>
               <Link className="btn primary" href="/sheets/new" style={{ marginTop: 8 }}>
                 <Icon name="plus" />
-                Create a sheet
+                Tạo sổ
               </Link>
             </section>
           )}

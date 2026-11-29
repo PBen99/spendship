@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category } from "@shared/expense";
-import { formatMoney, otherCurrencies, otherCurrenciesLine, sumReady } from "@shared/money";
+import { formatMoney, sumReady } from "@shared/money";
 import type { Expense, Sheet } from "@shared/types";
 import { useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
@@ -10,21 +10,21 @@ import { Link, navigate, useLocation } from "../router";
 
 function ExpenseRow({ expense: e }: { expense: Expense }) {
   const label = e.category ? CATEGORY_LABELS[e.category] : "";
-  const sub = e.status === "draft" ? (label ? `${label} · not counted` : "Not counted") : label;
+  const sub = e.status === "draft" ? (label ? `${label} · chưa tính` : "Chưa tính") : label;
   const muted = e.status === "void";
   return (
     <Link className="expense-row" href={`/expenses/${e.id}`}>
       <span className="sheet-icon">{e.category ? <CategoryIcon category={e.category} /> : <Icon name="note" />}</span>
       <div>
         <div className={`expense-item${muted ? " void" : ""}`}>
-          <span>{e.item ?? "Untitled"}</span>
-          {e.status === "draft" ? <span className="badge draft">Draft</span> : null}
-          {muted ? <span className="badge void">Void</span> : null}
+          <span>{e.item ?? "Không tên"}</span>
+          {e.status === "draft" ? <span className="badge draft">Nháp</span> : null}
+          {muted ? <span className="badge void">Đã hủy</span> : null}
         </div>
         {sub ? <div className="sheet-sub">{sub}</div> : null}
       </div>
       <div className={`expense-amount${muted ? " void" : ""}`}>
-        {e.amount === null ? "—" : formatMoney(e.amount, e.currency)}
+        {e.amount === null ? "—" : formatMoney(e.amount)}
       </div>
     </Link>
   );
@@ -60,7 +60,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   if (failed) {
     body = (
       <div className="empty">
-        <p>Can't load this sheet.</p>
+        <p>Không tải được sổ này.</p>
         <button
           className="btn secondary"
           type="button"
@@ -70,12 +70,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           }}
           style={{ width: "auto", padding: "0 24px" }}
         >
-          Try again
+          Thử lại
         </button>
       </div>
     );
   } else if (!sheet || !all) {
-    body = <p className="center-text">Loading…</p>;
+    body = <p className="center-text">Đang tải…</p>;
   } else {
     const present = CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c));
     const category = picked && present.includes(picked) ? picked : null;
@@ -90,16 +90,15 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
 
     const totals = sumReady(rows);
     const total = (
-      <section className="total-card" aria-label={`${monthName(month)} total`}>
-        <button type="button" className="step-btn" aria-label="Previous month" onClick={() => step(prevMonth(month))}>
+      <section className="total-card" aria-label={`Tổng ${monthName(month)}`}>
+        <button type="button" className="step-btn" aria-label="Tháng trước" onClick={() => step(prevMonth(month))}>
           <Icon name="chevronLeft" />
         </button>
         <div className="total-body">
-          <div className="total-label">{monthName(month)} total · ready only</div>
-          <div className="total-amount">{formatMoney(totals[sheet.currency] ?? 0, sheet.currency)}</div>
-          <div className="total-label">{otherCurrenciesLine(otherCurrencies(totals, sheet.currency))}</div>
+          <div className="total-label">Tổng {monthName(month)} · chỉ khoản đã chốt</div>
+          <div className="total-amount">{formatMoney(totals.VND ?? 0)}</div>
         </div>
-        <button type="button" className="step-btn" aria-label="Next month" onClick={() => step(nextMonth(month))}>
+        <button type="button" className="step-btn" aria-label="Tháng sau" onClick={() => step(nextMonth(month))}>
           <Icon name="chevronRight" />
         </button>
       </section>
@@ -118,16 +117,16 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           <Icon name="search" />
           <input
             type="search"
-            aria-label="Search item or note"
-            placeholder="Search item or note"
+            aria-label="Tìm theo nội dung hoặc ghi chú"
+            placeholder="Tìm theo nội dung hoặc ghi chú"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         {present.length > 0 ? (
-          <div className="chips-scroll" role="group" aria-label="Category filter">
+          <div className="chips-scroll" role="group" aria-label="Lọc theo danh mục">
             <button type="button" className="chip" aria-pressed={category === null} onClick={() => setPicked(null)}>
-              All
+              Tất cả
             </button>
             {present.map((c) => (
               <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setPicked(c)}>
@@ -142,15 +141,15 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
             <span className="empty-icon">
               <Icon name="note" size={32} />
             </span>
-            <h2 id="sheet-empty">No expenses yet</h2>
-            <p>Add your first expense.</p>
+            <h2 id="sheet-empty">Chưa có khoản chi nào</h2>
+            <p>Thêm khoản chi đầu tiên của bạn.</p>
             <Link className="btn primary" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ width: "auto", padding: "0 24px", marginTop: 10 }}>
               <Icon name="plus" />
-              Add first expense
+              Thêm khoản chi đầu tiên
             </Link>
           </section>
         ) : rows.length === 0 ? (
-          <p className="center-text">{all.length === 0 && !filtering ? `No expenses in ${monthName(month)}.` : "No expenses match."}</p>
+          <p className="center-text">{all.length === 0 && !filtering ? `Không có khoản chi nào trong ${monthName(month)}.` : "Không có khoản chi phù hợp."}</p>
         ) : (
           <ul className="expense-list">
             {groups.flatMap((g) => [
@@ -172,11 +171,11 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   return (
     <main className={`screen with-nav${showEmpty ? "" : " with-fab"}`}>
       <div className="topbar">
-        <Link className="icon-btn" href="/sheets" aria-label="Back">
+        <Link className="icon-btn" href="/sheets" aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">{sheet?.name ?? ""}</h1>
-        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(id)}/edit`} aria-label="Sheet options">
+        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(id)}/edit`} aria-label="Tùy chọn sổ">
           <Icon name="more" />
         </Link>
       </div>
@@ -184,7 +183,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
       {showEmpty ? null : (
         <Link className="fab" href={`/sheets/${encodeURIComponent(id)}/expenses/new`}>
           <Icon name="plus" />
-          Add expense
+          Thêm khoản chi
         </Link>
       )}
       <BottomNav current="sheets" />

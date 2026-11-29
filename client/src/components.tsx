@@ -1,5 +1,5 @@
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { formatMoney, otherCurrencies } from "@shared/money";
+import { formatMoney } from "@shared/money";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
 import { useAuth } from "./auth";
@@ -189,7 +189,7 @@ export function PasswordField(props: Omit<FieldProps, "icon" | "type">) {
         <button
           type="button"
           className="eye"
-          aria-label={show ? "Hide password" : "Show password"}
+          aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           aria-pressed={show}
           onClick={() => setShow(!show)}
         >
@@ -210,7 +210,7 @@ export function GoogleButton() {
   return (
     <a className="btn outline" href="/api/auth/google/start">
       <Icon name="globe" />
-      Continue with Google
+      Tiếp tục với Google
     </a>
   );
 }
@@ -228,11 +228,11 @@ export function NotFound() {
   return (
     <main className="screen center">
       <h1 className="title" style={{ margin: 0 }}>
-        Not found
+        Không tìm thấy
       </h1>
-      <p className="center-text">This sheet or expense does not exist.</p>
+      <p className="center-text">Sổ hoặc khoản chi này không tồn tại.</p>
       <Link className="btn secondary" href="/" style={{ width: "auto", padding: "0 24px" }}>
-        Go to Home
+        Về trang chủ
       </Link>
     </main>
   );
@@ -240,11 +240,11 @@ export function NotFound() {
 
 export function BottomNav({ current }: { current: "home" | "sheets" }) {
   const items = [
-    { key: "home", href: "/", label: "Home", icon: "home" },
-    { key: "sheets", href: "/sheets", label: "Sheets", icon: "sheets" },
+    { key: "home", href: "/", label: "Trang chủ", icon: "home" },
+    { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
   ] as const;
   return (
-    <nav className="bottom-nav" aria-label="Main">
+    <nav className="bottom-nav" aria-label="Điều hướng chính">
       {items.map((it) => (
         <Link key={it.key} href={it.href} aria-current={it.key === current ? "page" : undefined}>
           <Icon name={it.icon} />
@@ -289,9 +289,8 @@ export function MonthCard({
   );
 }
 
-/** One row of a sheet list: name, "Private" and this month's total in the sheet's currency. */
+/** One row of a sheet list: name, "Riêng tư" and this month's total. */
 export function SheetRow({ sheet }: { sheet: Sheet }) {
-  const others = otherCurrencies(sheet.totals, sheet.currency);
   return (
     <Link className="sheet-row" href={`/sheets/${sheet.id}`}>
       <span className="sheet-icon">
@@ -299,12 +298,11 @@ export function SheetRow({ sheet }: { sheet: Sheet }) {
       </span>
       <div>
         <div className="sheet-name">{sheet.name}</div>
-        <div className="sheet-sub">Private</div>
+        <div className="sheet-sub">Riêng tư</div>
       </div>
       <div className="sheet-amount">
-        {formatMoney(sheet.totals[sheet.currency] ?? 0, sheet.currency)}
-        <small>this month</small>
-        {others.length > 0 ? <small>+ other currencies</small> : null}
+        {formatMoney(sheet.totals.VND ?? 0)}
+        <small>tháng này</small>
       </div>
     </Link>
   );
@@ -336,7 +334,7 @@ export function LoadError({ error, reload }: { error: unknown; reload?: () => vo
       <p className="center-text">{failureText(error)}</p>
       {reload ? (
         <button className="btn secondary" type="button" onClick={reload} style={{ width: "auto", padding: "0 24px" }}>
-          Try again
+          Thử lại
         </button>
       ) : null}
     </main>

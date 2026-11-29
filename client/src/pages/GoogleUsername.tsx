@@ -48,7 +48,7 @@ export function GoogleUsername() {
         `/api/auth/username-available?u=${encodeURIComponent(username)}`,
       ).catch(() => null);
       if (!res) return setCheck({ state: "idle" });
-      setCheck(res.available ? { state: "ok" } : { state: "bad", reason: res.reason ?? "Not available." });
+      setCheck(res.available ? { state: "ok" } : { state: "bad", reason: res.reason ?? "Không dùng được." });
     }, 300);
     return () => clearTimeout(timer);
   }, [username]);
@@ -85,21 +85,21 @@ export function GoogleUsername() {
     }
   }
 
-  if (!pending) return <div className="screen center">Loading…</div>;
+  if (!pending) return <div className="screen center">Đang tải…</div>;
 
   const shown = username.trim().toLowerCase();
   return (
     <form className="screen" onSubmit={submit} noValidate>
       <div className="topbar">
-        <Link className="icon-btn" href="/signup" aria-label="Back">
+        <Link className="icon-btn" href="/signup" aria-label="Quay lại">
           <Icon name="back" />
         </Link>
       </div>
       <h1 className="title" style={{ marginTop: 0 }}>
-        Almost done
+        Chọn tên người dùng
       </h1>
       <p className="lead">
-        You signed in with Google. Pick a username so friends can find you and invite you to their sheets.
+        Bạn đã đăng nhập bằng Google. Hãy chọn tên người dùng để bạn bè tìm thấy và mời bạn vào sổ của họ.
       </p>
       <div className="card">
         <div className="avatar" aria-hidden="true">
@@ -107,7 +107,7 @@ export function GoogleUsername() {
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 600 }}>{pending.name}</div>
-          <div className="help">{pending.email} · from Google</div>
+          <div className="help">{pending.email} · từ Google</div>
         </div>
         <span style={{ color: "var(--positive)" }}>
           <Icon name="check" />
@@ -115,7 +115,7 @@ export function GoogleUsername() {
       </div>
       <Field
         id="gu-user"
-        label="Username"
+        label="Tên người dùng"
         icon="user"
         prefix="@"
         autoComplete="username"
@@ -123,12 +123,12 @@ export function GoogleUsername() {
         value={username}
         onChange={(e) => setUsername(e.target.value)}
         error={check.state === "bad" ? check.reason : null}
-        okMessage={check.state === "ok" ? `@${shown} is available.` : null}
+        okMessage={check.state === "ok" ? `@${shown} dùng được.` : null}
       />
       {suggestions.length ? (
         <div className="field">
           <span className="help" id="gu-sugg">
-            Available
+            Gợi ý còn trống
           </span>
           <div className="chips" role="group" aria-labelledby="gu-sugg">
             {suggestions.map((s) => (
@@ -141,10 +141,10 @@ export function GoogleUsername() {
       ) : null}
       <div className="push-bottom">
         <button className="btn primary" type="submit" disabled={busy || check.state !== "ok"}>
-          Continue
+          Tiếp tục
         </button>
         <Link className="btn ghost" href="/signin">
-          Use a different account
+          Dùng tài khoản khác
         </Link>
       </div>
     </form>

@@ -13,6 +13,8 @@ export default defineConfig({
       manifest: {
         name: "Spendship",
         short_name: "Spendship",
+        description: "Theo dõi chi tiêu của bạn và chia sổ với bạn bè.",
+        lang: "vi",
         start_url: "/",
         display: "standalone",
         theme_color: "#0066ff",

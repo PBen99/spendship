@@ -35,7 +35,7 @@ function Routes() {
   const { user, loading } = useAuth();
   const { path } = useLocation();
 
-  if (loading) return <div className="screen center">Loading…</div>;
+  if (loading) return <div className="screen center">Đang tải…</div>;
 
   if (!user) {
     const Page = SIGNED_OUT_PAGES[path];

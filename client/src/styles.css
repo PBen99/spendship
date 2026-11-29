@@ -115,9 +115,6 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .screen.with-nav { padding-bottom: 104px; }
 .screen.with-nav.with-fab { padding-bottom: 176px; }
 
-.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 14px; background: var(--surface-2); }
-.segmented button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600; font-size: .85rem; cursor: pointer; }
-.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 
 .search { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px; border-radius: 14px; background: var(--surface-2); color: var(--muted); }
 .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; font-size: .9rem; }
@@ -191,8 +188,6 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .amount-block { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; text-align: center; }
 .currency-pill { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; min-height: 44px; border-radius: 999px; background: var(--surface-2); font-size: .8rem; font-weight: 600; }
-.currency-pill select { appearance: none; border: 0; background: transparent; font-weight: 600; font-size: .8rem; padding: 10px 0; cursor: pointer; }
-.currency-pill select option { color: initial; }
 .amount-input { width: 220px; max-width: 100%; text-align: center; font-size: 2.6rem; font-weight: 600; letter-spacing: -.01em; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 0 4px; }
 .amount-input:focus-visible { outline: none; border-bottom-color: var(--primary-text); }
 .amount-input.invalid { border-bottom-color: var(--negative); }

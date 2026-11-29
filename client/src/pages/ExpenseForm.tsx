@@ -1,15 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
 import { monthOf, localToday } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
-import { CURRENCY_CODES, formatAmount, isCurrency, parseAmount, type Currency } from "@shared/money";
+import { formatAmount, parseAmount } from "@shared/money";
 import type { Expense, ExpenseDetail, Sheet } from "@shared/types";
-import { ApiError, OFFLINE, api, fieldErrors, useApi, type FieldErrors } from "../api";
+import { ApiError, FAILED, OFFLINE, api, fieldErrors, useApi, type FieldErrors } from "../api";
 import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
 import { Link, Redirect, navigate, useLocation } from "../router";
 
 type Values = {
   amount: string;
-  currency: Currency;
   item: string;
   category: Category | null;
   spentOn: string;
@@ -19,11 +18,10 @@ type Values = {
 /** Runs the shared server validation; the amount text's own parse error is more specific, so it wins. */
 function check(v: Values, target: "ready" | "draft"): FieldErrors {
   const text = v.amount.trim();
-  const parsed = text === "" ? null : parseAmount(text, v.currency);
+  const parsed = text === "" ? null : parseAmount(text);
   const result = validateExpenseBody(
     {
       amount: parsed?.ok ? parsed.minor : null,
-      currency: v.currency,
       item: v.item,
       category: v.category,
       spentOn: v.spentOn,
@@ -43,7 +41,7 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
   const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
   if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <main className="screen center">Loading…</main>;
+  if (!data) return <main className="screen center">Đang tải…</main>;
   const sheet = data.sheets.find((s) => s.id === id);
   if (!sheet) return <NotFound />;
   return <FormBody sheet={sheet} sheets={data.sheets} wantReady={false} />;
@@ -55,7 +53,7 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`);
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <main className="screen center">Loading…</main>;
+  if (!data) return <main className="screen center">Đang tải…</main>;
   const wantReady = search.get("ready") === "1";
   // A Void expense is only edited as part of restoring it as Ready.
   if (data.expense.status === "void" && !wantReady) return <Redirect to={`/expenses/${id}`} />;
@@ -76,12 +74,9 @@ function FormBody({
   const sheetId = expense?.sheetId ?? sheet?.id ?? "";
   const back = expense ? `/expenses/${expense.id}` : `/sheets/${sheetId}`;
   const canDraft = !expense || expense.status === "draft";
-  const primaryLabel = expense?.status === "ready" ? "Save changes" : "Save expense";
+  const primaryLabel = expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
 
-  // Until the user picks a currency in new mode, it follows the chosen sheet.
-  const [picked, setPicked] = useState<Currency | null>(expense?.currency ?? null);
-  const currency: Currency = picked ?? sheet?.currency ?? "VND";
-  const [amount, setAmount] = useState(expense && expense.amount !== null ? formatAmount(expense.amount, expense.currency) : "");
+  const [amount, setAmount] = useState(expense && expense.amount !== null ? formatAmount(expense.amount) : "");
   const [item, setItem] = useState(expense?.item ?? "");
   const [category, setCategory] = useState<Category | null>(expense?.category ?? null);
   const [spentOn, setSpentOn] = useState(expense?.spentOn ?? localToday());
@@ -90,8 +85,7 @@ function FormBody({
     wantReady && expense
       ? check(
           {
-            amount: expense.amount !== null ? formatAmount(expense.amount, expense.currency) : "",
-            currency: expense.currency,
+            amount: expense.amount !== null ? formatAmount(expense.amount) : "",
             item: expense.item ?? "",
             category: expense.category,
             spentOn: expense.spentOn,
@@ -114,21 +108,9 @@ function FormBody({
     }
   };
 
-  function changeCurrency(next: Currency) {
-    setPicked(next);
-    // Re-parse the typed text under the new currency, but only if an amount error is showing.
-    if (errors.amount) {
-      const parsed = parseAmount(amount, next);
-      const rest = { ...errors };
-      if (parsed.ok) delete rest.amount;
-      else rest.amount = parsed.error;
-      setErrors(rest);
-    }
-  }
-
   async function save(target: "ready" | "draft") {
     if (inFlight.current) return;
-    const values: Values = { amount, currency, item, category, spentOn, note };
+    const values: Values = { amount, item, category, spentOn, note };
     const found = check(values, target);
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -138,10 +120,9 @@ function FormBody({
     setBusy(true);
     setFailed(null);
     setErrors({});
-    const parsed = amount.trim() === "" ? null : parseAmount(amount, currency);
+    const parsed = amount.trim() === "" ? null : parseAmount(amount);
     const fields = {
       amount: parsed?.ok ? parsed.minor : null,
-      currency,
       item: item.trim() === "" ? null : item.trim(),
       category,
       spentOn,
@@ -179,7 +160,7 @@ function FormBody({
   const fieldKeys = Object.keys(errors).filter((k) => k !== "form" && errors[k]);
   const summary = [
     fieldKeys.length > 0
-      ? `${fieldKeys.length === 1 ? "1 field needs" : `${fieldKeys.length} fields need`} attention.${canDraft ? " You can still save it as a draft." : ""}`
+      ? `Có ${fieldKeys.length} mục cần sửa.${canDraft ? " Bạn vẫn có thể lưu nháp." : ""}`
       : null,
     errors.form ?? null,
   ]
@@ -190,46 +171,31 @@ function FormBody({
   return (
     <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
       <div className="topbar">
-        <Link className="icon-btn" href={back} aria-label="Back">
+        <Link className="icon-btn" href={back} aria-label="Quay lại">
           <Icon name="back" />
         </Link>
-        <h1 className="page-title">{expense ? "Edit expense" : "New expense"}</h1>
+        <h1 className="page-title">{expense ? "Sửa khoản chi" : "Khoản chi mới"}</h1>
       </div>
       {failed === "offline" ? <Alert>{OFFLINE}</Alert> : null}
-      {failed === "other" ? <Alert>Something went wrong. Try again.</Alert> : null}
+      {failed === "other" ? <Alert>{FAILED}</Alert> : null}
       {failed === "conflict" ? (
         <Alert>
-          This expense changed and can't be edited right now. <Link href={back}>Back to the expense</Link>
+          Khoản chi này đã thay đổi nên không sửa được lúc này. <Link href={back}>Quay lại khoản chi</Link>
         </Alert>
       ) : null}
       {summary ? <Alert>{summary}</Alert> : null}
 
       <div className="amount-block">
-        <span className="currency-pill">
-          <select
-            aria-label="Currency"
-            value={currency}
-            onChange={(e) => {
-              if (isCurrency(e.target.value)) changeCurrency(e.target.value);
-            }}
-          >
-            {CURRENCY_CODES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <svg className="i" viewBox="0 0 24 24" aria-hidden="true" style={{ width: 14, height: 14 }}>
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+        <span className="currency-pill" aria-hidden="true">
+          ₫
         </span>
         <label className="sr-only" htmlFor="ex-amount">
-          Amount in {currency}
+          Số tiền (₫)
         </label>
         <input
           id="ex-amount"
           className={`amount-input${amountError ? " invalid" : ""}`}
-          inputMode={currency === "VND" ? "numeric" : "decimal"}
+          inputMode="numeric"
           placeholder="0"
           autoComplete="off"
           value={amount}
@@ -248,7 +214,7 @@ function FormBody({
         {sheets && sheet ? (
           <select
             className="sheet-pick"
-            aria-label="Sheet"
+            aria-label="Sổ"
             value={sheet.id}
             onChange={(e) => navigate(`/sheets/${encodeURIComponent(e.target.value)}/expenses/new`, { replace: true })}
           >
@@ -264,14 +230,14 @@ function FormBody({
       </div>
 
       <div className="field">
-        <label htmlFor="ex-item">Item</label>
+        <label htmlFor="ex-item">Nội dung</label>
         <div className={`control${errors.item ? " invalid" : ""}`}>
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h10" />
           </svg>
           <input
             id="ex-item"
-            placeholder="What did you pay for?"
+            placeholder="Bạn đã trả cho gì?"
             autoComplete="off"
             value={item}
             aria-invalid={errors.item ? true : undefined}
@@ -290,7 +256,7 @@ function FormBody({
       </div>
 
       <div className="field">
-        <label htmlFor="ex-date">Date</label>
+        <label htmlFor="ex-date">Ngày</label>
         <div className={`control${errors.spentOn ? " invalid" : ""}`}>
           <Icon name="calendar" />
           <input
@@ -314,7 +280,7 @@ function FormBody({
 
       <div className="field">
         <span className="label" id="ex-cat">
-          Category
+          Danh mục
         </span>
         <div
           className={`chips-scroll chips-pad${errors.category ? " invalid" : ""}`}
@@ -345,12 +311,12 @@ function FormBody({
       </div>
 
       <div className="field">
-        <label htmlFor="ex-note">Notes (optional)</label>
+        <label htmlFor="ex-note">Ghi chú (không bắt buộc)</label>
         <div className={`control${errors.note ? " invalid" : ""}`}>
           <Icon name="note" />
           <input
             id="ex-note"
-            placeholder="Add a note"
+            placeholder="Thêm ghi chú"
             autoComplete="off"
             value={note}
             aria-invalid={errors.note ? true : undefined}
@@ -371,7 +337,7 @@ function FormBody({
       <div className={`push-bottom form-actions${canDraft ? "" : " single"}`}>
         {canDraft ? (
           <button className="btn secondary" type="button" disabled={busy} onClick={() => void save("draft")}>
-            Save draft
+            Lưu nháp
           </button>
         ) : null}
         <button className="btn primary" type="submit" disabled={busy}>

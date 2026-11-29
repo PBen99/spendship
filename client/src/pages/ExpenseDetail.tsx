@@ -8,20 +8,20 @@ import { CategoryIcon } from "../categoryIcons";
 import { Alert, Icon, LoadError, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
 
-const STATUS_LABEL: Record<Status, string> = { draft: "Draft", ready: "Ready", void: "Void" };
+const STATUS_LABEL: Record<Status, string> = { draft: "Nháp", ready: "Đã chốt", void: "Đã hủy" };
 
 type Action = { label: string; to: Status };
 
 const ACTIONS: Record<Status, { secondary: Action; primary: Action }> = {
-  draft: { secondary: { label: "Void", to: "void" }, primary: { label: "Mark as ready", to: "ready" } },
-  ready: { secondary: { label: "Void", to: "void" }, primary: { label: "Back to draft", to: "draft" } },
-  void: { secondary: { label: "Back to draft", to: "draft" }, primary: { label: "Restore as ready", to: "ready" } },
+  draft: { secondary: { label: "Hủy khoản chi", to: "void" }, primary: { label: "Chốt khoản chi", to: "ready" } },
+  ready: { secondary: { label: "Hủy khoản chi", to: "void" }, primary: { label: "Chuyển về nháp", to: "draft" } },
+  void: { secondary: { label: "Chuyển về nháp", to: "draft" }, primary: { label: "Khôi phục và chốt", to: "ready" } },
 };
 
 function banner(e: ExpenseDetailData): string {
-  if (e.status === "draft") return "Draft: not counted in totals or statistics until you mark it ready.";
-  if (e.status === "ready") return `Ready: counted in the ${monthName(monthOf(e.spentOn))} total and statistics.`;
-  return "Void: kept for the record, never counted. Restore it to use it again.";
+  if (e.status === "draft") return "Nháp: chưa tính vào tổng và thống kê cho đến khi bạn chốt.";
+  if (e.status === "ready") return `Đã chốt: được tính vào tổng ${monthName(monthOf(e.spentOn))} và thống kê.`;
+  return "Đã hủy: được giữ lại để đối chiếu, không bao giờ được tính. Khôi phục để dùng lại.";
 }
 
 export function ExpenseDetail({ params }: { params: Record<string, string> }) {
@@ -33,7 +33,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
 
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <main className="screen center">Loading…</main>;
+  if (!data) return <main className="screen center">Đang tải…</main>;
 
   const e = data.expense;
   const muted = e.status === "void";
@@ -49,7 +49,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
     try {
       await api(`/api/expenses/${encodeURIComponent(id)}/status`, { method: "POST", body: { to: action.to } });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) setMessage("This expense changed. Showing the latest version.");
+      if (err instanceof ApiError && err.status === 409) setMessage("Khoản chi đã thay đổi. Đang hiện bản mới nhất.");
       else if (guard(err)) return;
       else {
         const fields = fieldErrors(err);
@@ -63,22 +63,22 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   return (
     <main className="screen">
       <div className="topbar">
-        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`} aria-label="Back">
+        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`} aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
-        <h1 className="page-title">Expense</h1>
+        <h1 className="page-title">Khoản chi</h1>
         {muted ? (
           <span />
         ) : (
-          <Link className="icon-btn" href={`/expenses/${encodeURIComponent(id)}/edit`} aria-label="Edit expense">
+          <Link className="icon-btn" href={`/expenses/${encodeURIComponent(id)}/edit`} aria-label="Sửa khoản chi">
             <Icon name="edit" />
           </Link>
         )}
       </div>
       <div className="detail-head">
         <span className="detail-icon">{e.category ? <CategoryIcon category={e.category} size={26} /> : <Icon name="note" size={26} />}</span>
-        <div className={`detail-item${muted ? " void" : ""}`}>{e.item ?? "Untitled"}</div>
-        <div className={`detail-amount${muted ? " void" : ""}`}>{e.amount === null ? "—" : formatMoney(e.amount, e.currency)}</div>
+        <div className={`detail-item${muted ? " void" : ""}`}>{e.item ?? "Không tên"}</div>
+        <div className={`detail-amount${muted ? " void" : ""}`}>{e.amount === null ? "—" : formatMoney(e.amount)}</div>
         <span className={`badge ${e.status}`}>{STATUS_LABEL[e.status]}</span>
       </div>
       {message ? <Alert>{message}</Alert> : null}
@@ -88,27 +88,27 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
       </div>
       <div className="detail-card">
         <div className="detail-row">
-          <span>Category</span>
+          <span>Danh mục</span>
           <span>{e.category ? CATEGORY_LABELS[e.category] : "—"}</span>
         </div>
         <div className="detail-row">
-          <span>Date</span>
+          <span>Ngày</span>
           <span>{longDate(e.spentOn)}</span>
         </div>
         <div className="detail-row">
-          <span>Sheet</span>
+          <span>Sổ</span>
           <span>{e.sheetName}</span>
         </div>
         <div className="detail-row">
-          <span>Created by</span>
-          <span>You</span>
+          <span>Người tạo</span>
+          <span>Bạn</span>
         </div>
         <div className="detail-row">
-          <span>Notes</span>
+          <span>Ghi chú</span>
           <span className={e.note ? undefined : "muted"}>{e.note || "—"}</span>
         </div>
       </div>
-      <h2 className="section-title">History</h2>
+      <h2 className="section-title">Lịch sử</h2>
       <ul className="history">
         {e.history.map((h, i) => (
           <li key={i}>

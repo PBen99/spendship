@@ -38,64 +38,64 @@ export function SignUp() {
   return (
     <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
       <div className="topbar">
-        <Link className="icon-btn" href="/signin" aria-label="Back to sign in">
+        <Link className="icon-btn" href="/signin" aria-label="Quay lại đăng nhập">
           <Icon name="back" />
         </Link>
       </div>
       <h1 className="title" style={{ marginTop: 0 }}>
-        Create account
+        Tạo tài khoản
       </h1>
-      <p className="lead">Track your own spending and share sheets with friends.</p>
-      {failed ? <Alert>Can't reach Spendship. Check your connection and try again.</Alert> : null}
+      <p className="lead">Theo dõi chi tiêu của bạn và chia sổ với bạn bè.</p>
+      {failed ? <Alert>Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.</Alert> : null}
       <Field
         id="su-name"
-        label="Display name"
+        label="Tên hiển thị"
         icon="user"
         autoComplete="name"
-        placeholder="How others see you"
+        placeholder="Tên người khác nhìn thấy"
         value={form.displayName}
         onChange={(e) => update("displayName", e.target.value)}
         error={errors.displayName}
       />
       <Field
         id="su-user"
-        label="Username"
+        label="Tên người dùng"
         icon="mail"
         autoComplete="username"
         autoCapitalize="none"
-        placeholder="username"
+        placeholder="linh.tran"
         value={form.username}
         onChange={(e) => update("username", e.target.value)}
         error={errors.username}
       />
       <Field
         id="su-email"
-        label="Email (optional)"
+        label="Email (không bắt buộc)"
         icon="mail"
         type="email"
         autoComplete="email"
-        placeholder="you@example.com"
+        placeholder="email@example.com"
         value={form.email}
         onChange={(e) => update("email", e.target.value)}
         error={errors.email}
       />
       <PasswordField
         id="su-pass"
-        label="Password"
+        label="Mật khẩu"
         autoComplete="new-password"
         value={form.password}
         onChange={(e) => update("password", e.target.value)}
-        error={errors.password ?? (passwordTooShort ? "Too short: use at least 8 characters." : null)}
+        error={errors.password ?? (passwordTooShort ? "Quá ngắn: tối thiểu 8 ký tự." : null)}
       />
       <button className="btn primary" type="submit" disabled={busy}>
-        Create account
+        Tạo tài khoản
       </button>
-      <div className="divider">or</div>
+      <div className="divider">hoặc</div>
       <GoogleButton />
       <p className="center-text">
-        Already have an account?{" "}
+        Đã có tài khoản?{" "}
         <Link className="link" href="/signin">
-          Sign in
+          Đăng nhập
         </Link>
       </p>
     </form>

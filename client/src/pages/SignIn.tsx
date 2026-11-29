@@ -14,17 +14,15 @@ type SignInError =
 function messageFor(error: SignInError): string {
   switch (error.kind) {
     case "invalid":
-      return `Username or password is incorrect. ${error.triesLeft} ${error.triesLeft === 1 ? "try" : "tries"} left before a 5-minute pause.`;
-    case "locked": {
-      const minutes = Math.max(1, Math.ceil(error.seconds / 60));
-      return `Too many tries. Wait ${minutes} ${minutes === 1 ? "minute" : "minutes"} and try again.`;
-    }
+      return `Tên người dùng hoặc mật khẩu không đúng. Còn ${error.triesLeft} lần thử.`;
+    case "locked":
+      return "Tạm khóa đăng nhập 5 phút vì sai quá nhiều lần.";
     case "google_email_in_use":
-      return "An account already uses this Google email. Sign in with your username and password.";
+      return "Email Google này đã thuộc một tài khoản dùng mật khẩu. Hãy đăng nhập bằng tên người dùng và mật khẩu.";
     case "google_failed":
-      return "Google sign-in didn't work. Please try again.";
+      return "Đăng nhập Google không thành công. Hãy thử lại.";
     case "offline":
-      return "Can't reach Spendship. Check your connection and try again.";
+      return "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.";
   }
 }
 
@@ -68,11 +66,11 @@ export function SignIn() {
   return (
     <form className="screen" onSubmit={submit} noValidate>
       <Logo />
-      <h1 className="title">Sign in</h1>
+      <h1 className="title">Đăng nhập</h1>
       {error ? <Alert>{messageFor(error)}</Alert> : null}
       <Field
         id="si-user"
-        label="Username"
+        label="Tên người dùng"
         icon="user"
         autoComplete="username"
         autoCapitalize="none"
@@ -82,25 +80,25 @@ export function SignIn() {
       />
       <PasswordField
         id="si-pass"
-        label="Password"
+        label="Mật khẩu"
         autoComplete="current-password"
         value={password}
         onChange={(e) => {
           setPassword(e.target.value);
           setPasswordTouched(true);
         }}
-        error={passwordInvalid ? "Check the password and try again." : null}
+        error={passwordInvalid ? "Kiểm tra lại mật khẩu rồi thử lại." : null}
         required
       />
       <button className="btn primary" type="submit" disabled={busy || error?.kind === "locked"}>
-        Sign in
+        Đăng nhập
       </button>
-      <div className="divider">or</div>
+      <div className="divider">hoặc</div>
       <GoogleButton />
       <p className="center-text">
-        New to Spendship?{" "}
+        Chưa có tài khoản?{" "}
         <Link className="link" href="/signup">
-          Create an account
+          Đăng ký
         </Link>
       </p>
     </form>

@@ -11,8 +11,8 @@ export class ApiError extends Error {
   }
 }
 
-export const OFFLINE = "Can't reach Spendship. Check your connection and try again.";
-export const FAILED = "Something went wrong. Try again.";
+export const OFFLINE = "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.";
+export const FAILED = "Đã có lỗi. Hãy thử lại.";
 
 /** Offline text only for network failures (no response); other errors get the generic text. */
 export function failureText(err: unknown): string {
