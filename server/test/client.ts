@@ -67,3 +67,20 @@ export async function signedIn(username = "linh.tran", db?: ReturnType<typeof fr
   if (res.status !== 201 && res.status !== 200) throw new Error(`signup failed: ${res.status}`);
   return client;
 }
+
+/** Writes an expense row straight into the database (bypassing the API), created by the sheet's owner. */
+export function insertExpense(
+  client: Client,
+  sheetId: string,
+  e: { status: string; amount: number | null; category?: string | null; spentOn?: string; currency?: string },
+): string {
+  const owner = client.sqlite.db.prepare("SELECT owner_id FROM sheets WHERE id = ?").get(sheetId) as { owner_id: string };
+  const id = crypto.randomUUID();
+  client.sqlite.db
+    .prepare(
+      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?, 1, 1)`,
+    )
+    .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.category ?? null, e.spentOn ?? "2026-11-10");
+  return id;
+}

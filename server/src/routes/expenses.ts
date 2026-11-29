@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../env";
-import { readJson } from "../lib/json";
+import { badMonth, notFound, readJson } from "../lib/json";
 import { requireUser } from "../middleware/require-user";
-import { isMonth, monthStart, nextMonth } from "../shared/dates";
+import { isMonth, monthRange } from "../shared/dates";
 import {
   READY_MESSAGES,
   TRANSITIONS,
@@ -39,7 +39,6 @@ expenses.use("/sheets/:id/expenses", requireUser);
 expenses.use("/expenses", requireUser);
 expenses.use("/expenses/*", requireUser);
 
-const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
 const invalidTransition = (c: AppContext) => c.json({ error: "invalid_transition" }, 409);
 
 const toExpense = (r: ExpenseRow): Expense => ({
@@ -94,8 +93,8 @@ expenses.get("/sheets/:id/expenses", async (c) => {
   const sheet = await loadOwnedSheet(c, c.req.param("id"));
   if (!sheet) return notFound(c);
   const month = c.req.query("month");
-  if (month !== undefined && !isMonth(month)) return c.json({ error: "bad_month" }, 400);
-  const range = month ? [monthStart(month), monthStart(nextMonth(month))] : [];
+  if (month !== undefined && !isMonth(month)) return badMonth(c);
+  const range = month ? monthRange(month) : [];
   const { results } = await c.env.DB.prepare(
     `SELECT * FROM expenses WHERE sheet_id = ?${month ? " AND spent_on >= ? AND spent_on < ?" : ""}
       ORDER BY spent_on DESC, created_at DESC`,

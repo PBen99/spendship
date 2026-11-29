@@ -9,3 +9,6 @@ export async function readJson(c: AppContext): Promise<Record<string, unknown>> 
     return {};
   }
 }
+
+export const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
+export const badMonth = (c: AppContext) => c.json({ error: "bad_month" }, 400);

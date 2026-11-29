@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../env";
-import { readJson } from "../lib/json";
+import { badMonth, notFound, readJson } from "../lib/json";
 import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
-import { isMonth, monthStart, nextMonth, prevMonth } from "../shared/dates";
+import { isMonth, monthRange, prevMonth } from "../shared/dates";
 import { CURRENCY_MESSAGE, checkSheetName } from "../shared/expense";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
@@ -22,9 +22,6 @@ export const sheets = new Hono<AppEnv>();
 sheets.use("/sheets", requireUser);
 sheets.use("/sheets/*", requireUser);
 sheets.use("/summary", requireUser);
-
-const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
-const badMonth = (c: AppContext) => c.json({ error: "bad_month" }, 400);
 
 /** The sheet when it belongs to the signed-in user, otherwise null (callers answer 404). */
 export async function loadOwnedSheet(c: AppContext, id: string): Promise<SheetRow | null> {
@@ -52,7 +49,7 @@ async function readyTotals(
         WHERE ${sheetWhere} AND e.status = 'ready' AND e.spent_on >= ? AND e.spent_on < ?
         GROUP BY e.sheet_id, e.currency`,
     )
-    .bind(...binds, monthStart(month), monthStart(nextMonth(month)))
+    .bind(...binds, ...monthRange(month))
     .all<{ sheet_id: string; currency: Currency; total: number }>();
   const map = new Map<string, Totals>();
   for (const r of results) map.set(r.sheet_id, { ...map.get(r.sheet_id), [r.currency]: r.total });
@@ -68,7 +65,7 @@ async function monthSummary(db: D1Database, owner: string, month: string): Promi
         WHERE s.owner_id = ? AND e.status = 'ready' AND e.spent_on >= ? AND e.spent_on < ?
         GROUP BY e.currency`,
     )
-    .bind(owner, monthStart(month), monthStart(nextMonth(month)))
+    .bind(owner, ...monthRange(month))
     .all<{ currency: Currency; total: number; n: number }>();
   const totals: Totals = {};
   const counts: Counts = {};

@@ -5,8 +5,8 @@ import { CATEGORY_KEYS, CATEGORY_LABELS } from "./expense";
 import { formatMoney } from "./money";
 import type { StatsCategory } from "./types";
 
-export const DONUT_GAP = 1.5;
-export const DONUT_MIN = 0.5;
+const DONUT_GAP = 1.5;
+const DONUT_MIN = 0.5;
 
 export function sortCategories(rows: StatsCategory[]): StatsCategory[] {
   return [...rows].sort(

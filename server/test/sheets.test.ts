@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeClient, signedIn, type Client } from "./client";
+import { insertExpense, makeClient, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 
 type SheetJson = { id: string; name: string; currency: string; activityAt: number; totals: Record<string, number> };
@@ -7,24 +7,6 @@ type SheetJson = { id: string; name: string; currency: string; activityAt: numbe
 async function create(client: Client, name = "Groceries", currency = "VND") {
   const res = await client.post("/api/sheets", { name, currency });
   return { res, sheet: ((await res.json()) as { sheet: SheetJson }).sheet };
-}
-
-function insertExpense(
-  client: Client,
-  sheetId: string,
-  n: number,
-  status: string,
-  amount: number | null,
-  spentOn: string,
-  currency = "VND",
-) {
-  const user = client.sqlite.db.prepare("SELECT id FROM users").get() as { id: string };
-  client.sqlite.db
-    .prepare(
-      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'x', 'food', ?, 1, 1)`,
-    )
-    .run(`e${n}`, sheetId, user.id, status, amount, currency, spentOn);
 }
 
 describe("sheets API", () => {
@@ -105,7 +87,7 @@ describe("sheets API", () => {
   it("reads one sheet without a month, with empty totals", async () => {
     const client = await signedIn();
     const { sheet } = await create(client);
-    insertExpense(client, sheet.id, 1, "ready", 100, "2026-11-15");
+    insertExpense(client, sheet.id, { status: "ready", amount: 100, spentOn: "2026-11-15" });
     const res = await client.get(`/api/sheets/${sheet.id}`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { sheet: SheetJson };
@@ -116,11 +98,11 @@ describe("sheets API", () => {
   it("month totals use spent_on boundaries", async () => {
     const client = await signedIn();
     const { sheet } = await create(client);
-    insertExpense(client, sheet.id, 1, "ready", 100, "2026-10-31");
-    insertExpense(client, sheet.id, 2, "ready", 200, "2026-11-01");
-    insertExpense(client, sheet.id, 3, "ready", 400, "2026-11-30");
-    insertExpense(client, sheet.id, 4, "ready", 800, "2026-12-01");
-    insertExpense(client, sheet.id, 5, "draft", 1600, "2026-11-15");
+    insertExpense(client, sheet.id, { status: "ready", amount: 100, spentOn: "2026-10-31" });
+    insertExpense(client, sheet.id, { status: "ready", amount: 200, spentOn: "2026-11-01" });
+    insertExpense(client, sheet.id, { status: "ready", amount: 400, spentOn: "2026-11-30" });
+    insertExpense(client, sheet.id, { status: "ready", amount: 800, spentOn: "2026-12-01" });
+    insertExpense(client, sheet.id, { status: "draft", amount: 1600, spentOn: "2026-11-15" });
     const list = (await (await client.get("/api/sheets?month=2026-11")).json()) as { sheets: SheetJson[] };
     expect(list.sheets[0].totals).toEqual({ VND: 600 });
     const one = (await (await client.get(`/api/sheets/${sheet.id}?month=2026-11`)).json()) as { sheet: SheetJson };
@@ -169,10 +151,10 @@ describe("sheets API", () => {
       const client = await signedIn();
       const vnd = (await create(client, "Groceries")).sheet;
       const trip = (await create(client, "Trip")).sheet;
-      insertExpense(client, vnd.id, 1, "ready", 100, "2026-11-02");
-      insertExpense(client, vnd.id, 2, "draft", 500, "2026-11-03");
-      insertExpense(client, vnd.id, 3, "void", 700, "2026-11-04");
-      insertExpense(client, trip.id, 4, "ready", 1250, "2026-11-05");
+      insertExpense(client, vnd.id, { status: "ready", amount: 100, spentOn: "2026-11-02" });
+      insertExpense(client, vnd.id, { status: "draft", amount: 500, spentOn: "2026-11-03" });
+      insertExpense(client, vnd.id, { status: "void", amount: 700, spentOn: "2026-11-04" });
+      insertExpense(client, trip.id, { status: "ready", amount: 1250, spentOn: "2026-11-05" });
       const body = await summary(client);
       expect(body.month.totals).toEqual({ VND: 1350 });
       expect(body.month.counts).toEqual({ VND: 2 });
@@ -181,8 +163,8 @@ describe("sheets API", () => {
     it("summary includes the previous month", async () => {
       const client = await signedIn();
       const { sheet } = await create(client);
-      insertExpense(client, sheet.id, 1, "ready", 300, "2026-10-15");
-      insertExpense(client, sheet.id, 2, "ready", 900, "2026-11-15");
+      insertExpense(client, sheet.id, { status: "ready", amount: 300, spentOn: "2026-10-15" });
+      insertExpense(client, sheet.id, { status: "ready", amount: 900, spentOn: "2026-11-15" });
       const body = await summary(client, "2026-11");
       expect(body.previous).toEqual({ totals: { VND: 300 }, counts: { VND: 1 } });
       expect(body.month.totals).toEqual({ VND: 900 });
@@ -195,7 +177,7 @@ describe("sheets API", () => {
       const owner = await signedIn("owner.one", db);
       const other = await signedIn("other.two", db);
       const { sheet } = await create(owner);
-      insertExpense(owner, sheet.id, 1, "ready", 400, "2026-11-10");
+      insertExpense(owner, sheet.id, { status: "ready", amount: 400, spentOn: "2026-11-10" });
       expect(await summary(other)).toEqual({
         month: { totals: {}, counts: {} },
         previous: { totals: {}, counts: {} },
