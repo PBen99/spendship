@@ -186,3 +186,20 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .badge { display: inline-flex; align-items: center; padding: 2px 8px; margin-left: 6px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
 .badge.draft { background: var(--warning-soft); color: var(--warning); }
 .badge.void { background: var(--surface-2); color: var(--muted); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.amount-block { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; text-align: center; }
+.currency-pill { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; min-height: 44px; border-radius: 999px; background: var(--surface-2); font-size: .8rem; font-weight: 600; }
+.currency-pill select { appearance: none; border: 0; background: transparent; font-weight: 600; font-size: .8rem; padding: 10px 0; cursor: pointer; }
+.currency-pill select option { color: initial; }
+.amount-input { width: 220px; max-width: 100%; text-align: center; font-size: 2.6rem; font-weight: 600; letter-spacing: -.01em; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 0 4px; }
+.amount-input:focus-visible { outline: none; border-bottom-color: var(--primary-text); }
+.amount-input.invalid { border-bottom-color: var(--negative); }
+.amount-sheet, .sheet-pick { font-size: .78rem; color: var(--muted); }
+.sheet-pick { appearance: none; border: 0; background: transparent; text-align: center; text-align-last: center; min-height: 44px; max-width: 100%; cursor: pointer; }
+.sheet-pick option { color: initial; }
+.control input[type="date"] { min-width: 0; }
+.chips-pad { padding: 4px 4px 4px 0; }
+.chips-scroll.invalid .chip[aria-pressed="false"] { border-color: var(--negative); }
+.form-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.form-actions.single { grid-template-columns: 1fr; }

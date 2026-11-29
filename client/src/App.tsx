@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { GoogleUsername } from "./pages/GoogleUsername";
+import { EditExpense, NewExpense } from "./pages/ExpenseForm";
 import { Home } from "./pages/Home";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
@@ -24,6 +25,8 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
   ["/sheets/new", SheetForm],
   ["/sheets/:id", SheetDetail],
   ["/sheets/:id/edit", SheetForm],
+  ["/sheets/:id/expenses/new", NewExpense],
+  ["/expenses/:id/edit", EditExpense],
 ];
 
 function Routes() {
