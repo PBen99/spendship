@@ -77,7 +77,9 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
   spec 003). Draft and Void never count.
 - *Complete* means: amount above 0, an item and a category. A Draft may miss any of these but
   needs at least an amount or an item. "Mark as ready" / "Restore as ready" on an incomplete
-  expense opens the edit form with the missing fields marked.
+  expense opens the edit form with the missing fields marked; "Save expense" there saves the
+  changes and makes it Ready in one step (for a Void expense this is the restore, so it is the one
+  way a Void expense reaches the form).
 - Banners: Draft "Draft: not counted in totals or statistics until you mark it ready."; Ready
   "Ready: counted in the ‹month› total and statistics."; Void "Void: kept for the record, never
   counted. Restore it to use it again."
