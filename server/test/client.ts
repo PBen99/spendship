@@ -48,6 +48,7 @@ export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN, db
     post: (path: string, body?: unknown, headers?: Record<string, string>) =>
       request(path, { method: "POST", body, headers }),
     patch: (path: string, body?: unknown) => request(path, { method: "PATCH", body }),
+    delete: (path: string) => request(path, { method: "DELETE" }),
   };
 }
 

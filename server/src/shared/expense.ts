@@ -29,7 +29,7 @@ export type Status = "draft" | "ready" | "void";
 export const TRANSITIONS: Record<Status, readonly Status[]> = {
   draft: ["ready", "void"],
   ready: ["draft", "void"],
-  void: ["draft", "ready"],
+  void: ["draft"],
 };
 
 export type ExpenseFields = {
@@ -145,6 +145,7 @@ export type EventKind =
   | "restored_draft"
   | "restored_ready";
 
+// "restored_ready" can no longer be produced; it stays so old history rows still render.
 export function transitionKind(from: Status, to: Status): EventKind {
   if (to === "void") return "voided";
   if (from === "void") return to === "ready" ? "restored_ready" : "restored_draft";

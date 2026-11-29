@@ -128,7 +128,7 @@ describe("expense rules", () => {
     });
   });
   it("knows the transitions and history text", () => {
-    expect(TRANSITIONS.void).toEqual(["draft", "ready"]);
+    expect(TRANSITIONS.void).toEqual(["draft"]);
     expect(TRANSITIONS.draft).toEqual(["ready", "void"]);
     expect(TRANSITIONS.ready).toEqual(["draft", "void"]);
     expect(transitionKind("void", "ready")).toBe("restored_ready");

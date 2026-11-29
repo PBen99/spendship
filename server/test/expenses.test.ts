@@ -52,7 +52,7 @@ describe("expenses API", () => {
 
   const moves: [string, string, number][] = [
     ["draft", "ready", 200], ["draft", "void", 200], ["ready", "draft", 200],
-    ["ready", "void", 200], ["void", "draft", 200], ["void", "ready", 200],
+    ["ready", "void", 200], ["void", "draft", 200], ["void", "ready", 409],
     ["draft", "draft", 409], ["ready", "ready", 409], ["void", "void", 409],
   ];
   it.each(moves)("walks the status table: %s -> %s", async (from, to, status) => {
@@ -101,11 +101,45 @@ describe("expenses API", () => {
     await client.post(`/api/expenses/${id}/status`, { to: "void" });
     const body = { ...full, currency: "VND" };
     expect((await client.patch(`/api/expenses/${id}`, body)).status).toBe(409);
-    const ok = await client.patch(`/api/expenses/${id}`, { ...body, status: "ready" });
-    expect(ok.status).toBe(200);
-    const d = await detail(client, id);
-    expect(d.status).toBe("ready");
-    expect(kinds(d)[0]).toBe("restored_ready");
+    const ready = await client.patch(`/api/expenses/${id}`, { ...body, status: "ready" });
+    expect(ready.status).toBe(409);
+    expect(((await ready.json()) as Json).error).toBe("invalid_transition");
+    expect((await detail(client, id)).status).toBe("void");
+  });
+
+  const events = (c: Client, id: string) =>
+    (c.sqlite.db.prepare("SELECT COUNT(*) AS n FROM expense_events WHERE expense_id = ?").get(id) as { n: number }).n;
+
+  it("deletes a void expense and its events; totals unchanged", async () => {
+    const client = await signedIn();
+    const s = await sheet(client);
+    const keep = (await add(client, s, { ...full, status: "ready" })).json.expense.id;
+    const id = (await add(client, s, { ...full, status: "ready" })).json.expense.id;
+    await client.post(`/api/expenses/${id}/status`, { to: "void" });
+    const totals = async () =>
+      JSON.stringify((((await (await client.get("/api/sheets?month=2026-11")).json()) as Json).sheets as Json[]).map((x) => x.totals));
+    const before = await totals();
+    expect(events(client, id)).toBeGreaterThan(0);
+    const res = await client.delete(`/api/expenses/${id}`);
+    expect(res.status).toBe(204);
+    expect((await client.request(`/api/expenses/${id}`, { method: "DELETE", headers: { origin: "https://evil.example" } })).status).toBe(403);
+    expect((await client.get(`/api/expenses/${id}`)).status).toBe(404);
+    expect(events(client, id)).toBe(0);
+    expect(events(client, keep)).toBe(1);
+    expect(count(client)).toBe(1);
+    expect(await totals()).toBe(before);
+    expect((await client.delete(`/api/expenses/${id}`)).status).toBe(404);
+  });
+
+  it.each(["draft", "ready"])("refuses to delete a %s expense", async (status) => {
+    const client = await signedIn();
+    const id = (await add(client, await sheet(client), { ...full, status: "ready" })).json.expense.id;
+    if (status === "draft") await client.post(`/api/expenses/${id}/status`, { to: "draft" });
+    const res = await client.delete(`/api/expenses/${id}`);
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as Json).error).toBe("invalid_transition");
+    expect((await detail(client, id)).status).toBe(status);
+    expect(events(client, id)).toBeGreaterThan(0);
   });
 
   it("ready edit must stay complete; no-op edit writes no event", async () => {
@@ -142,6 +176,8 @@ describe("expenses API", () => {
     expect((await other.get(`/api/expenses/${id}`)).status).toBe(404);
     expect((await other.patch(`/api/expenses/${id}`, { ...full, currency: "VND" })).status).toBe(404);
     expect((await other.post(`/api/expenses/${id}/status`, { to: "void" })).status).toBe(404);
+    await owner.post(`/api/expenses/${id}/status`, { to: "void" });
+    expect((await other.delete(`/api/expenses/${id}`)).status).toBe(404);
     expect((await owner.get(`/api/expenses/${id}`)).status).toBe(200);
   });
 
@@ -150,6 +186,7 @@ describe("expenses API", () => {
     expect((await client.get("/api/sheets/x/expenses")).status).toBe(401);
     expect((await client.get("/api/expenses/x")).status).toBe(401);
     expect((await client.post("/api/expenses/x/status", { to: "void" })).status).toBe(401);
+    expect((await client.delete("/api/expenses/x")).status).toBe(401);
   });
 
   it("month filter", async () => {

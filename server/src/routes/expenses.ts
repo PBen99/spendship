@@ -150,7 +150,8 @@ expenses.patch("/expenses/:id", async (c) => {
   const body = await readJson(c);
   if (body.status !== undefined && body.status !== "ready") return invalidTransition(c);
   const toReady = body.status === "ready";
-  if (row.status === "void" && !toReady) return invalidTransition(c);
+  // Void is not editable and can only go back to draft (through the status endpoint).
+  if (row.status === "void") return invalidTransition(c);
 
   const target: Status = row.status === "ready" || toReady ? "ready" : "draft";
   const checked = validateExpenseBody(body, target);
@@ -195,4 +196,17 @@ expenses.post("/expenses/:id/status", async (c) => {
   ]);
   const updated = await db.prepare("SELECT * FROM expenses WHERE id = ?").bind(row.id).first<ExpenseRow>();
   return c.json({ expense: toExpense(updated as ExpenseRow) });
+});
+
+expenses.delete("/expenses/:id", async (c) => {
+  const row = await loadOwnedExpense(c, c.req.param("id"));
+  if (!row) return notFound(c);
+  if (row.status !== "void") return invalidTransition(c);
+  const db = c.env.DB;
+  await db.batch([
+    db.prepare("DELETE FROM expense_events WHERE expense_id = ?").bind(row.id),
+    db.prepare("DELETE FROM expenses WHERE id = ?").bind(row.id),
+    touchSheet(db, row.sheet_id, Date.now()),
+  ]);
+  return c.body(null, 204);
 });
