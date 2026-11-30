@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertExpense, makeClient, signedIn, type Client } from "./client";
+import { equal, insertExpense, insertPayment, makeClient, sharedSheet, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 
 type SheetJson = { id: string; name: string; currency: string; activityAt: number; totals: Record<string, number> };
@@ -223,4 +223,87 @@ describe("sheets API", () => {
     expect(list.find((s) => s.id === shared)!.totals.VND).toBe(140000);
   });
 
+  describe("delete (spec 015)", () => {
+    const TABLES = ["expenses", "expense_events", "expense_shares", "participants", "payments"] as const;
+    const WHERE: Record<(typeof TABLES)[number], string> = {
+      expenses: "sheet_id = ?",
+      expense_events: "expense_id IN (SELECT id FROM expenses WHERE sheet_id = ?)",
+      expense_shares: "expense_id IN (SELECT id FROM expenses WHERE sheet_id = ?)",
+      participants: "sheet_id = ?",
+      payments: "sheet_id = ?",
+    };
+    function rows(client: Client, sheet: string): Record<string, number> {
+      const out: Record<string, number> = {
+        sheets: (client.sqlite.db.prepare("SELECT COUNT(*) AS n FROM sheets WHERE id = ?").get(sheet) as { n: number }).n,
+      };
+      for (const t of TABLES) {
+        out[t] = (client.sqlite.db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE ${WHERE[t]}`).get(sheet) as { n: number }).n;
+      }
+      return out;
+    }
+
+    /** A shared sheet with a ready, a draft and a void expense, and a payment. */
+    async function fullSheet(client: Client): Promise<string> {
+      const { sheet, owner, an, huy } = await sharedSheet(client);
+      const add = (b: Record<string, unknown>) =>
+        client.post(`/api/sheets/${sheet}/expenses`, {
+          item: "Vé",
+          category: "food",
+          spentOn: "2026-11-10",
+          amount: 90000,
+          paidBy: owner,
+          split: equal(owner, an, huy),
+          ...b,
+        });
+      expect((await add({ status: "ready" })).status).toBe(201);
+      expect((await add({ status: "draft" })).status).toBe(201);
+      const v = (await (await add({ status: "ready" })).json()) as { expense: { id: string } };
+      expect((await client.post(`/api/expenses/${v.expense.id}/status`, { to: "void" })).status).toBe(200);
+      insertPayment(client, sheet, { from: huy, to: owner, amount: 30000 });
+      return sheet;
+    }
+
+    it("deletes the sheet and everything in it, and nothing else", async () => {
+      const client = await signedIn();
+      const doomed = await fullSheet(client);
+      const kept = await fullSheet(client);
+      const keptBefore = rows(client, kept);
+      expect(rows(client, doomed)).toMatchObject({ sheets: 1, payments: 1, participants: 3 });
+      expect(rows(client, doomed).expense_shares).toBeGreaterThan(0);
+
+      const res = await client.delete(`/api/sheets/${doomed}`);
+      expect(res.status).toBe(204);
+      expect(rows(client, doomed)).toEqual({
+        sheets: 0,
+        expenses: 0,
+        expense_events: 0,
+        expense_shares: 0,
+        participants: 0,
+        payments: 0,
+      });
+      expect(rows(client, kept)).toEqual(keptBefore);
+
+      const list = ((await (await client.get("/api/sheets?month=2026-11")).json()) as { sheets: SheetJson[] }).sheets;
+      expect(list.map((s) => s.id)).toEqual([kept]);
+      const summary = (await (await client.get("/api/summary?month=2026-11")).json()) as {
+        month: { counts: Record<string, number> };
+      };
+      expect(summary.month.counts.VND).toBe(1);
+      expect((await client.get(`/api/sheets/${doomed}`)).status).toBe(404);
+      expect((await client.delete(`/api/sheets/${doomed}`)).status).toBe(404);
+    });
+
+    it("only the owner can delete", async () => {
+      const db = freshDb();
+      const owner = await signedIn("owner.one", db);
+      const other = await signedIn("other.two", db);
+      const { sheet } = await create(owner);
+      const res = await other.delete(`/api/sheets/${sheet.id}`);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "not_found" });
+      expect((await other.delete("/api/sheets/nope")).status).toBe(404);
+      expect((await makeClient({}, undefined, db).delete(`/api/sheets/${sheet.id}`)).status).toBe(401);
+      expect((await owner.get(`/api/sheets/${sheet.id}`)).status).toBe(200);
+    });
+  });
 });

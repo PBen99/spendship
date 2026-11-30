@@ -101,7 +101,7 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 - Access: in this spec a sheet and its expenses are visible to and changeable by their owner
   only. Any other user, or a sheet or expense that does not exist, gets `404` (the same answer, so
   ids reveal nothing). All write requests go through the `Origin` check from spec 001.
-- Sheets are never deleted in this spec. An expense is deleted only from Void, after confirmation.
+- Sheets are never deleted in this spec (deleting a sheet is spec 015). An expense is deleted only from Void, after confirmation.
 
 ## Acceptance criteria
 - [ ] A user with no sheets sees the empty Home; after creating a sheet with a name they land on

@@ -4,7 +4,7 @@ import { checkParticipantName } from "@shared/participants";
 import type { Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
-import { Alert, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, NameAdder } from "../participants";
 import { Link, navigate } from "../router";
 
@@ -28,6 +28,7 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
   const [failed, setFailed] = useState<string | null>(null);
   const guard = useSessionGuard();
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const back = sheet ? `/sheets/${sheet.id}` : "/sheets";
 
   async function submit(e: FormEvent) {
@@ -62,6 +63,21 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
       const fields = fieldErrors(err);
       if (fields) setErrors(fields);
       else if (!guard(err)) setFailed(failureText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!sheet) return;
+    setBusy(true);
+    setFailed(null);
+    try {
+      await api(`/api/sheets/${encodeURIComponent(sheet.id)}`, { method: "DELETE" });
+      navigate("/sheets", { replace: true });
+    } catch (err) {
+      setConfirming(false);
+      if (!guard(err)) setFailed(failureText(err));
     } finally {
       setBusy(false);
     }
@@ -104,11 +120,27 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
           }}
         />
       )}
-      <div className="push-bottom">
+      <div className={sheet ? "push-bottom form-actions" : "push-bottom"}>
+        {sheet ? (
+          <button className="btn secondary danger" type="button" disabled={busy} onClick={() => setConfirming(true)}>
+            Xóa sổ
+          </button>
+        ) : null}
         <button className="btn primary" type="submit" disabled={busy}>
           {sheet ? "Lưu thay đổi" : "Tạo sổ"}
         </button>
       </div>
+      {sheet && confirming ? (
+        <ConfirmDialog
+          title={`Xóa sổ ${sheet.name}?`}
+          text="Mọi khoản chi, thành viên và thanh toán trong sổ sẽ bị xóa và không thể khôi phục."
+          confirmLabel="Xóa"
+          cancelLabel="Giữ lại"
+          busy={busy}
+          onConfirm={() => void remove()}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : null}
     </form>
   );
 }
