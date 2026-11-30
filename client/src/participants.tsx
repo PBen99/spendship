@@ -39,10 +39,11 @@ export function AvatarStack({ names, href, label }: { names: readonly string[]; 
 }
 
 /**
- * Name field with a "Thêm" button. Enter or the button checks the name against `taken`
- * (active participants' names) and `count` (active participants incl. the owner); a valid
- * name goes to `onAdd` and the field clears, otherwise the message shows under the field.
- * `error` is an outside message (e.g. from the API), shown when there is no local one.
+ * Name field with a "Thêm" button, controlled by `value` / `onChange`. Enter or the button checks
+ * the name against `taken` (active participants' names) and `count` (active participants incl. the
+ * owner); a valid, trimmed name goes to `onAdd`, otherwise the message shows under the field. The
+ * parent clears `value` once the name is really added. `error` is an outside message (e.g. from
+ * the API or the form's submit), shown when there is no local one.
  */
 export function NameAdder({
   id,
@@ -50,7 +51,9 @@ export function NameAdder({
   placeholder,
   taken,
   count,
+  value,
   error,
+  onChange,
   onAdd,
 }: {
   id: string;
@@ -58,21 +61,21 @@ export function NameAdder({
   placeholder: string;
   taken: readonly string[];
   count: number;
+  value: string;
   error?: string | null;
+  onChange: (value: string) => void;
   onAdd: (name: string) => void;
 }) {
-  const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
   function add() {
-    const problem = checkParticipantName(draft, taken, count);
+    const problem = checkParticipantName(value, taken, count);
     if (problem) {
       setMessage(problem);
       return;
     }
     setMessage(null);
-    setDraft("");
-    onAdd(draft.trim());
+    onAdd(value.trim());
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -89,10 +92,10 @@ export function NameAdder({
       icon="user"
       placeholder={placeholder}
       autoComplete="off"
-      value={draft}
+      value={value}
       error={message ?? error}
       onChange={(e) => {
-        setDraft(e.target.value);
+        onChange(e.target.value);
         if (message) setMessage(null);
       }}
       onKeyDown={onKeyDown}

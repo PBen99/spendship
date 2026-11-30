@@ -19,6 +19,7 @@ export function People({ params }: { params: Params }) {
   const sheetRes = useApi<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(id)}`);
   const peopleRes = useParticipants(id);
   const guard = useSessionGuard();
+  const [draft, setDraft] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Participant | null>(null);
@@ -53,6 +54,8 @@ export function People({ params }: { params: Params }) {
     setFailed(null);
     try {
       await api(`/api/sheets/${encodeURIComponent(id)}/participants`, { method: "POST", body: { name } });
+      // Keep whatever was typed meanwhile; clear only the name that was added.
+      setDraft((d) => (d.trim() === name ? "" : d));
       peopleRes.reload();
     } catch (err) {
       const fields = fieldErrors(err);
@@ -94,7 +97,12 @@ export function People({ params }: { params: Params }) {
         placeholder="Tên"
         taken={active.map((p) => p.name)}
         count={active.length}
+        value={draft}
         error={addError}
+        onChange={(v) => {
+          setDraft(v);
+          if (addError) setAddError(null);
+        }}
         onAdd={add}
       />
       <div className="member owner">
