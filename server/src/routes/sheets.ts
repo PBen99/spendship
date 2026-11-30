@@ -35,14 +35,26 @@ export async function loadOwnedSheet(c: AppContext, id: string): Promise<SheetRo
     .first<SheetRow>();
 }
 
-/** The id of the owner's participant on a sheet. */
+/**
+ * The id of the owner's participant on a sheet. Sheets created by the previous Worker between the
+ * 0003 migration and the deploy have none; it is created here, as the migration's backfill would.
+ */
 export async function ownerParticipant(db: D1Database, sheetId: string): Promise<string> {
-  const row = await db
-    .prepare("SELECT id FROM participants WHERE sheet_id = ? AND user_id IS NOT NULL")
-    .bind(sheetId)
-    .first<{ id: string }>();
-  if (!row) throw new Error(`sheet ${sheetId} has no owner participant`);
-  return row.id;
+  const find = db.prepare("SELECT id FROM participants WHERE sheet_id = ? AND user_id IS NOT NULL").bind(sheetId);
+  const row = await find.first<{ id: string }>();
+  if (row) return row.id;
+  await db
+    .prepare(
+      `INSERT INTO participants (id, sheet_id, name, user_id, created_at)
+       SELECT ?, s.id, u.display_name, s.owner_id, s.created_at
+         FROM sheets s JOIN users u ON u.id = s.owner_id
+        WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM participants p WHERE p.sheet_id = s.id AND p.user_id IS NOT NULL)`,
+    )
+    .bind(crypto.randomUUID(), sheetId)
+    .run();
+  const created = await find.first<{ id: string }>();
+  if (!created) throw new Error(`sheet ${sheetId} has no owner`);
+  return created.id;
 }
 
 /** Marks the sheet as changed now; for use inside batches with the expense writes. */

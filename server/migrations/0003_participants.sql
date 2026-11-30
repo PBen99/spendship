@@ -12,6 +12,7 @@ CREATE TABLE participants (
 CREATE INDEX participants_sheet ON participants(sheet_id, removed_at);
 
 ALTER TABLE expenses ADD COLUMN paid_by TEXT REFERENCES participants(id);
+CREATE INDEX expenses_paid_by ON expenses(paid_by);
 
 -- Backfill: every existing sheet gets its owner as a participant, who paid all existing expenses.
 INSERT INTO participants (id, sheet_id, name, user_id, created_at, removed_at)

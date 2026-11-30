@@ -170,6 +170,34 @@ describe("participants API", () => {
       expect((await list(client, s)).find((p) => p.id === an)).toMatchObject({ paidCount: 3 });
     });
 
+    it("remove with move to the owner", async () => {
+      const client = await signedIn();
+      const { s, owner, an } = await setup(client);
+      const ids = [await pay(client, s, an), await pay(client, s, an)];
+      expect((await client.delete(`/api/participants/${an}?moveTo=${owner}`)).status).toBe(204);
+      expect(row(client, an)).toBeUndefined();
+      for (const id of ids) {
+        const e = ((await (await client.get(`/api/expenses/${id}`)).json()) as Json).expense;
+        expect(e.paidBy).toBe(owner);
+        expect(e.history.filter((h: Json) => h.kind === "edited" && h.detail === "payer")).toHaveLength(1);
+      }
+      expect((await list(client, s)).find((p) => p.id === owner)).toMatchObject({ paidCount: 2 });
+    });
+
+    it("an expense on a sheet without an owner participant recreates it", async () => {
+      const client = await signedIn();
+      const sheet = ((await (await create(client)).json()) as { sheet: SheetJson }).sheet;
+      client.sqlite.db.prepare("DELETE FROM participants WHERE sheet_id = ?").run(sheet.id);
+      const res = await client.post(`/api/sheets/${sheet.id}/expenses`, full);
+      expect(res.status).toBe(201);
+      const e = ((await res.json()) as Json).expense;
+      const people = await list(client, sheet.id);
+      expect(people).toMatchObject([{ name: "Linh Tran", isOwner: true, paidCount: 1 }]);
+      expect(e.paidBy).toBe(people[0].id);
+      const read = ((await (await client.get(`/api/sheets/${sheet.id}`)).json()) as { sheet: SheetJson }).sheet;
+      expect(read.members).toBeGreaterThanOrEqual(1);
+    });
+
     it("other users get 404", async () => {
       const db = freshDb();
       const client = await signedIn("linh.tran", db);
