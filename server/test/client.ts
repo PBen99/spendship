@@ -86,5 +86,11 @@ export function insertExpense(
        VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?, ?, 1, 1)`,
     )
     .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.category ?? null, e.spentOn ?? "2026-11-10", payer?.id ?? null);
+  // The owner's participant carries the whole amount, as for a private expense (spec 006).
+  if (payer && e.amount !== null) {
+    client.sqlite.db
+      .prepare("INSERT INTO expense_shares (expense_id, participant_id, amount) VALUES (?, ?, ?)")
+      .run(id, payer.id, e.amount);
+  }
   return id;
 }

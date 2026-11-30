@@ -172,6 +172,7 @@ const FIELD_LABELS: Record<string, string> = {
   category: "danh mục",
   note: "ghi chú",
   payer: "người trả",
+  split: "cách chia",
 };
 
 export function historyText(kind: EventKind, detail: string | null): string {

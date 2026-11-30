@@ -33,3 +33,37 @@ describe("0003_participants", () => {
     }
   });
 });
+
+describe("0004_splits", () => {
+  it("backfills shares", () => {
+    const { sqlite } = dbUpTo("0003_participants.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES
+      ('s1', 'u1', 'Private', 'VND', 1, 1), ('s2', 'u1', 'Shared', 'VND', 2, 2)`);
+    db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, created_at, removed_at) VALUES
+      ('p1', 's1', 'Linh Tran', 'u1', 1, NULL),
+      ('p2', 's2', 'Linh Tran', 'u1', 2, NULL),
+      ('p3', 's2', 'An', NULL, 3, NULL),
+      ('p4', 's2', 'Huy', NULL, 4, NULL),
+      ('p5', 's2', 'Mai', NULL, 5, 9)`);
+    db.exec(`INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, spent_on, paid_by, created_at, updated_at) VALUES
+      ('e1', 's1', 'u1', 'ready', 50000, 'VND', '2026-11-01', 'p1', 1, 1),
+      ('e2', 's2', 'u1', 'ready', 100000, 'VND', '2026-11-02', 'p2', 1, 1),
+      ('e3', 's2', 'u1', 'draft', NULL, 'VND', '2026-11-03', 'p2', 1, 1)`);
+
+    db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0004_splits.sql"), "utf8"));
+
+    const shares = (id: string) =>
+      db.prepare("SELECT participant_id, amount FROM expense_shares WHERE expense_id = ? ORDER BY participant_id").all(id) as any[];
+    expect(shares("e1").map((r) => ({ ...r }))).toEqual([{ participant_id: "p1", amount: 50000 }]);
+    expect(shares("e2").map((r) => ({ ...r }))).toEqual([
+      { participant_id: "p2", amount: 33334 },
+      { participant_id: "p3", amount: 33333 },
+      { participant_id: "p4", amount: 33333 },
+    ]);
+    expect(shares("e3")).toHaveLength(0);
+    const methods = db.prepare("SELECT DISTINCT split_method FROM expenses").all() as any[];
+    expect(methods.map((r) => r.split_method)).toEqual(["equal"]);
+  });
+});

@@ -11,6 +11,11 @@ import { Link, navigate, useLocation } from "../router";
 
 /** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
 function rowSub(e: Expense, payer: string): string {
+  if (payer && e.amount !== null) {
+    // Shared sheet with an amount: the split replaces the category text.
+    const tail = e.status === "draft" && !e.balanced ? "chưa chia đủ" : `${e.shareCount} người`;
+    return `${payer} trả · ${tail}`;
+  }
   const label = e.category ? CATEGORY_LABELS[e.category] : "";
   const parts = [payer ? `${payer} trả` : "", label, e.status === "draft" ? "chưa tính" : ""].filter(Boolean);
   const sub = parts.join(" · ");
@@ -64,6 +69,12 @@ function SheetOptions({ id }: { id: string }) {
 function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) {
   const sub = rowSub(e, payer);
   const muted = e.status === "void";
+  // Under the amount on a shared sheet: your part, or "chưa tính" while the split does not add up.
+  let under: string | null = null;
+  if (payer && e.amount !== null && !muted) {
+    if (e.status === "draft" && !e.balanced) under = "chưa tính";
+    else if (e.myShare !== null) under = `phần của bạn ${formatMoney(e.myShare)}`;
+  }
   return (
     <Link className="expense-row" href={`/expenses/${e.id}`}>
       <span className="sheet-icon">{e.category ? <CategoryIcon category={e.category} /> : <Icon name="note" />}</span>
@@ -77,6 +88,7 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
       </div>
       <div className={`expense-amount${muted ? " void" : ""}`}>
         {e.amount === null ? "—" : formatMoney(e.amount)}
+        {under ? <small className="expense-share">{under}</small> : null}
       </div>
     </Link>
   );

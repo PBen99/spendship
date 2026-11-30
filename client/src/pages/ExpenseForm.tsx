@@ -2,11 +2,23 @@ import { useRef, useState, type FormEvent } from "react";
 import { monthOf, localToday } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
 import { formatAmount, parseAmount } from "@shared/money";
+import type { SplitInput } from "@shared/splits";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
 import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
-import { Alert, Field, FieldError, Icon, LoadError, LoadFailed, Loading, NotFound, useSessionGuard } from "../components";
+import {
+  Alert,
+  Field,
+  FieldError,
+  Icon,
+  LoadError,
+  LoadFailed,
+  Loading,
+  NotFound,
+  useSessionGuard,
+} from "../components";
 import { Avatar, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
+import { SplitStep } from "./SplitStep";
 
 type Values = {
   amount: string;
@@ -62,7 +74,7 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
   if (!data) return <Loading full />;
   const sheet = data.sheets.find((s) => s.id === id);
   if (!sheet) return <NotFound />;
-  return <FormBody sheet={sheet} sheets={data.sheets} wantReady={false} />;
+  return <FormBody sheet={sheet} sheets={data.sheets} wantReady={false} wantSplit={false} />;
 }
 
 export function EditExpense({ params }: { params: Record<string, string> }) {
@@ -73,9 +85,10 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
   const wantReady = search.get("ready") === "1";
+  const wantSplit = search.get("split") === "1";
   // A Void expense is not editable; it only goes back to draft or is deleted.
   if (data.expense.status === "void") return <Redirect to={`/expenses/${id}`} />;
-  return <FormBody expense={data.expense} wantReady={wantReady} />;
+  return <FormBody expense={data.expense} wantReady={wantReady} wantSplit={wantSplit} />;
 }
 
 function FormBody({
@@ -83,25 +96,30 @@ function FormBody({
   sheet,
   sheets,
   wantReady,
+  wantSplit,
 }: {
   expense?: ExpenseDetail;
   sheet?: Sheet;
   sheets?: Sheet[];
   wantReady: boolean;
+  wantSplit: boolean;
 }) {
   const sheetId = expense?.sheetId ?? sheet?.id ?? "";
   const back = expense ? `/expenses/${expense.id}` : `/sheets/${sheetId}`;
   const canDraft = !expense || expense.status === "draft";
-  const primaryLabel = expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
   const shared = (expense ? expense.sheetMembers : (sheet?.members ?? 0)) > 1;
+  const primaryLabel = shared ? "Tiếp: chia tiền" : expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
   const peopleRes = useApi<{ participants: Participant[] }>(
     shared ? `/api/sheets/${encodeURIComponent(sheetId)}/participants` : null,
   );
   // Active participants, plus this expense's current payer even when removed (kept selected, not offered elsewhere).
-  const people = shared ? (peopleRes.data?.participants ?? []).filter((p) => !p.removed || p.id === expense?.paidBy) : [];
+  const people = shared
+    ? (peopleRes.data?.participants ?? []).filter((p) => !p.removed || p.id === expense?.paidBy)
+    : [];
   // The picked payer belongs to one sheet; switching the sheet picker falls back to that sheet's default.
   const [picked, setPicked] = useState<{ sheetId: string; id: string } | null>(null);
-  const payer = picked?.sheetId === sheetId ? picked.id : (expense?.paidBy ?? people.find((p) => p.isOwner)?.id ?? null);
+  const payer =
+    picked?.sheetId === sheetId ? picked.id : (expense?.paidBy ?? people.find((p) => p.isOwner)?.id ?? null);
 
   const [initial] = useState(() => toValues(expense));
   const [amount, setAmount] = useState(initial.amount);
@@ -110,6 +128,12 @@ function FormBody({
   const [spentOn, setSpentOn] = useState(initial.spentOn);
   const [note, setNote] = useState(initial.note);
   const [errors, setErrors] = useState<FieldErrors>(() => (wantReady && expense ? check(initial, "ready") : {}));
+  // Step 2 ("Chia tiền") opens directly only when the expense is already complete.
+  const [step, setStep] = useState<1 | 2>(() =>
+    shared && wantSplit && expense && Object.keys(check(initial, "ready")).length === 0 ? 2 : 1,
+  );
+  // The step-2 choices, kept for going back and forth; they belong to one sheet.
+  const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
   const inFlight = useRef(false);
@@ -123,7 +147,13 @@ function FormBody({
     }
   };
 
-  async function save(target: "ready" | "draft") {
+  /** "Lưu nháp" saves the split as chosen in step 2; an equal split with nobody chosen is left out. */
+  function draftSplit(): SplitInput | undefined {
+    const split = splitDraft?.sheetId === sheetId ? splitDraft.split : undefined;
+    return split?.method === "equal" && split.participants.length === 0 ? undefined : split;
+  }
+
+  async function save(target: "ready" | "draft", split?: SplitInput) {
     if (inFlight.current) return;
     const values: Values = { amount, item, category, spentOn, note };
     const found = check(values, target);
@@ -140,21 +170,29 @@ function FormBody({
     const paidBy = payer !== null && payer !== (expense?.paidBy ?? null) ? { paidBy: payer } : {};
     try {
       if (expense) {
-        const changes = { ...fields, ...paidBy };
+        const changes = { ...fields, ...paidBy, ...(split ? { split } : {}) };
         const body = target === "ready" && expense.status !== "ready" ? { ...changes, status: "ready" } : changes;
         await api<{ expense: Expense }>(`/api/expenses/${encodeURIComponent(expense.id)}`, { method: "PATCH", body });
         navigate(`/expenses/${expense.id}`, { replace: true });
       } else {
         const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(sheetId)}/expenses`, {
           method: "POST",
-          body: { ...fields, ...paidBy, status: target },
+          body: {
+            ...fields,
+            ...paidBy,
+            status: target,
+            ...(split ? { split } : {}),
+          },
         });
         navigate(`/sheets/${encodeURIComponent(sheetId)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
       }
     } catch (err) {
       const server = fieldErrors(err);
-      if (server) setErrors(server);
-      else if (guard(err)) return;
+      if (server) {
+        setErrors(server);
+        // Anything but a split problem belongs to a step-1 field.
+        if (Object.keys(server).some((k) => k !== "split")) setStep(1);
+      } else if (guard(err)) return;
       else if (!(err instanceof ApiError) || err.status === 0) setFailed("offline");
       else setFailed(err.status === 409 ? "conflict" : "other");
     } finally {
@@ -165,19 +203,99 @@ function FormBody({
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    void save("ready");
+    if (!shared) {
+      void save("ready");
+      return;
+    }
+    const found = check({ amount, item, category, spentOn, note }, "ready");
+    setErrors(found);
+    if (Object.keys(found).length === 0) setStep(2);
   }
 
-  const fieldKeys = Object.keys(errors).filter((k) => k !== "form" && errors[k]);
+  const fieldKeys = Object.keys(errors).filter((k) => k !== "form" && k !== "split" && errors[k]);
   const summary = [
-    fieldKeys.length > 0
-      ? `Có ${fieldKeys.length} mục cần sửa.${canDraft ? " Bạn vẫn có thể lưu nháp." : ""}`
-      : null,
+    fieldKeys.length > 0 ? `Có ${fieldKeys.length} mục cần sửa.${canDraft ? " Bạn vẫn có thể lưu nháp." : ""}` : null,
     errors.form ?? null,
   ]
     .filter(Boolean)
     .join(" ");
   const amountError = errors.amount;
+  const picker =
+    sheets && sheet ? (
+      <select
+        className="sheet-pick"
+        aria-label="Sổ"
+        value={sheet.id}
+        onChange={(e) => navigate(`/sheets/${encodeURIComponent(e.target.value)}/expenses/new`, { replace: true })}
+      >
+        {sheets.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+    ) : null;
+
+  if (step === 2) {
+    const { fields } = toFields({ amount, item, category, spentOn, note });
+    const sheetPeople = peopleRes.data?.participants;
+    if (peopleRes.error) return <LoadError error={peopleRes.error} reload={peopleRes.reload} />;
+    if (!sheetPeople || fields.amount === null) return <Loading full />;
+    const inExpense = new Set(expense?.split.shares.map((s) => s.participantId));
+    // Sheet order, as the server numbers it (the order of the leftover).
+    const listed = sheetPeople
+      .filter((p) => !p.removed || inExpense.has(p.id))
+      .sort((a, b) => a.position - b.position);
+    const existing = expense?.split;
+    const stored: SplitInput =
+      existing && existing.shares.length > 0
+        ? existing.method === "exact"
+          ? {
+              method: "exact",
+              shares: existing.shares.map((s) => ({
+                participantId: s.participantId,
+                amount: s.amount,
+              })),
+            }
+          : {
+              method: "equal",
+              participants: existing.shares.map((s) => s.participantId),
+            }
+        : {
+            method: "equal",
+            participants: listed.filter((p) => !p.removed).map((p) => p.id),
+          };
+    const initialSplit = splitDraft?.sheetId === sheetId ? splitDraft.split : stored;
+    return (
+      <SplitStep
+        amount={fields.amount}
+        item={fields.item ?? ""}
+        payerName={payerName(sheetPeople.find((p) => p.id === payer))}
+        people={listed}
+        initial={initialSplit}
+        busy={busy}
+        errors={errors}
+        notice={
+          <>
+            {failed === "offline" ? <Alert>{OFFLINE}</Alert> : null}
+            {failed === "other" ? <Alert>{FAILED}</Alert> : null}
+            {failed === "conflict" ? (
+              <Alert>
+                Khoản chi này đã thay đổi nên không sửa được lúc này. <Link href={back}>Quay lại khoản chi</Link>
+              </Alert>
+            ) : null}
+          </>
+        }
+        onChange={(split) => setSplitDraft({ sheetId, split })}
+        onBack={() => {
+          setErrors({});
+          setFailed(null);
+          setStep(1);
+        }}
+        onSave={(split) => void save("ready", split)}
+      />
+    );
+  }
 
   return (
     <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
@@ -221,20 +339,19 @@ function FormBody({
         </div>
         {amountError ? <FieldError id="ex-amount-help">{amountError}</FieldError> : null}
         {sheets && sheet ? (
-          <select
-            className="sheet-pick"
-            aria-label="Sổ"
-            value={sheet.id}
-            onChange={(e) => navigate(`/sheets/${encodeURIComponent(e.target.value)}/expenses/new`, { replace: true })}
-          >
-            {sheets.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          shared ? (
+            <div className="amount-sheet with-step">
+              {picker}
+              <span>· bước 1/2</span>
+            </div>
+          ) : (
+            picker
+          )
         ) : (
-          <div className="amount-sheet">{expense?.sheetName}</div>
+          <div className="amount-sheet">
+            {expense?.sheetName}
+            {shared ? " · bước 1/2" : ""}
+          </div>
         )}
       </div>
 
@@ -347,7 +464,7 @@ function FormBody({
 
       <div className={`push-bottom form-actions${canDraft ? "" : " single"}`}>
         {canDraft ? (
-          <button className="btn secondary" type="button" disabled={busy} onClick={() => void save("draft")}>
+          <button className="btn secondary" type="button" disabled={busy} onClick={() => void save("draft", draftSplit())}>
             Lưu nháp
           </button>
         ) : null}

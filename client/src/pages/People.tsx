@@ -121,7 +121,7 @@ export function People({ params }: { params: Params }) {
               <div>
                 <div className="member-name">{p.name}</div>
                 <div className="member-sub">
-                  {p.paidCount > 0 ? `Trong ${p.paidCount} khoản chi` : "Chưa có trong khoản chi nào"}
+                  {p.expenseCount > 0 ? `Trong ${p.expenseCount} khoản chi` : "Chưa có trong khoản chi nào"}
                 </div>
               </div>
               <span className="member-badge">Chỉ có tên</span>
@@ -129,7 +129,7 @@ export function People({ params }: { params: Params }) {
                 type="button"
                 className="member-remove"
                 aria-label={`Xóa ${p.name}`}
-                onClick={() => (p.paidCount === 0 ? setConfirm(p) : navigate(`${base}/people/${encodeURIComponent(p.id)}/remove`))}
+                onClick={() => (p.expenseCount === 0 ? setConfirm(p) : navigate(`${base}/people/${encodeURIComponent(p.id)}/remove`))}
               >
                 Xóa
               </button>
@@ -221,7 +221,7 @@ function RemoveBody({
         <Avatar name={name} index={index} size={44} />
         <div>
           <h1 id="rp-title">Xóa {name}?</h1>
-          <div className="member-sub">Đã trả {person.paidCount} khoản chi</div>
+          <div className="member-sub">Trong {person.expenseCount} khoản chi</div>
         </div>
       </div>
       {failed ? <Alert>{failed}</Alert> : null}
@@ -238,7 +238,7 @@ function RemoveBody({
           <span>
             <b>Chuyển cho người khác</b>
             <span>
-              Dùng khi thêm nhầm {name}. Các khoản {name} đã trả sẽ chuyển cho người được chọn.
+              Dùng khi thêm nhầm {name}. Các khoản {name} đã trả và phần của {name} sẽ chuyển cho người được chọn.
             </span>
           </span>
         </label>

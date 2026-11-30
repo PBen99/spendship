@@ -173,3 +173,26 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   Expense detail row "Người trả" ("Bạn" for the owner). History field name: "người trả"
   ("Đã sửa người trả").
 - Aria: participant avatars on a shared sheet "Thành viên", payer chips "Người trả".
+
+## Splitting (spec 006)
+- Shared expense form (step 1): sub-line "Chuyến Đà Nẵng · bước 1/2", button "Tiếp: chia tiền".
+- "Chia tiền" page: title "Chia tiền", header "Vé tour thuyền · An trả"; switch "Chia đều" /
+  "Chia theo mục"; equal list "Thành viên" with "Đã chọn 3/4", checkbox label "Gồm An", "—" for
+  someone not included; exact list "Số tiền mỗi người"; summary "Tổng", "Đã chia", "Còn lại" /
+  "Thừa"; button "Lưu cách chia".
+- Leftover note: "Phần dư 1 ₫ được chuyển cho thành viên đầu tiên theo thứ tự trong sổ."
+- Exact messages: "Đã cân. Toàn bộ số tiền đã được chia.", "20.000 ₫ chưa được chia. Các phần phải
+  bằng tổng thì mới lưu được.", "Các phần vượt tổng 10.000 ₫. Hãy giảm một hoặc nhiều khoản.";
+  button "Gán phần còn lại cho tôi".
+- API messages (field `split`): "Chọn ít nhất một người.", "Chọn người trong sổ.", "Các phần phải
+  bằng tổng."
+- Shared sheet rows: "Bạn trả · 4 người", under the amount "phần của bạn 800.000 ₫"; unbalanced
+  Draft "Huy trả · chưa chia đủ" with "chưa tính".
+- Expense detail: section "Cách chia", "Chia đều · 4 người" / "Chia theo mục · 3 người", owner
+  "Bạn", unbalanced "20.000 ₫ chưa được chia."; history field name "cách chia" ("Đã sửa cách
+  chia").
+- Statistics note: "Sổ chung chỉ tính phần của bạn."
+- Remove page, "Chuyển cho người khác": "Dùng khi thêm nhầm Huy. Các khoản Huy đã trả và phần của
+  Huy sẽ chuyển cho người được chọn."
+- Remove page sub-line: "Trong 3 khoản chi" (replaces "Đã trả 3 khoản chi" of spec 005, since the
+  count now includes expenses the person has a part in).

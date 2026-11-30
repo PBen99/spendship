@@ -39,6 +39,9 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   const e = data.expense;
   const muted = e.status === "void";
   const { secondary, primary } = ACTIONS[e.status];
+  const shown = e.split.shares.filter((s) => s.amount > 0);
+  const sharedSplit = e.sheetMembers > 1 || e.split.shares.some((s) => !s.isOwner);
+  const leftover = e.amount !== null && !e.balanced ? e.amount - e.split.shares.reduce((n, s) => n + s.amount, 0) : 0;
   const backHref = `/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`;
 
   function fail(err: unknown) {
@@ -83,6 +86,10 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
     }
     if (action.to === "ready" && missingForReady(e).length > 0) {
       navigate(`/expenses/${encodeURIComponent(id)}/edit?ready=1`);
+      return;
+    }
+    if (action.to === "ready" && !e.balanced) {
+      navigate(`/expenses/${encodeURIComponent(id)}/edit?ready=1&split=1`);
       return;
     }
     await act(async () => {
@@ -144,6 +151,23 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
           <span className={e.note ? undefined : "muted"}>{e.note || "—"}</span>
         </div>
       </div>
+      {sharedSplit ? (
+        <>
+          <h2 className="section-title">Cách chia</h2>
+          <div className="detail-card">
+            <p className="split-detail-head">
+              {e.split.method === "equal" ? "Chia đều" : "Chia theo mục"} · {shown.length} người
+            </p>
+            {shown.map((s) => (
+              <div className="detail-row" key={s.participantId}>
+                <span>{s.isOwner ? "Bạn" : s.name}</span>
+                <span>{formatMoney(s.amount)}</span>
+              </div>
+            ))}
+            {leftover > 0 ? <p className="split-detail-note">{formatMoney(leftover)} chưa được chia.</p> : null}
+          </div>
+        </>
+      ) : null}
       <h2 className="section-title">Lịch sử</h2>
       <ul className="history">
         {e.history.map((h, i) => (

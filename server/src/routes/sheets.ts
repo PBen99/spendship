@@ -83,13 +83,15 @@ async function readyTotals(
   return map;
 }
 
-/** Ready totals and counts per currency across all of the owner's sheets for one month. */
+/** The owner's own part of Ready totals and counts per currency across all sheets for one month. */
 async function monthSummary(db: D1Database, owner: string, month: string): Promise<MonthSummary> {
   const { results } = await db
     .prepare(
-      `SELECT e.currency AS currency, SUM(e.amount) AS total, COUNT(*) AS n
+      `SELECT e.currency AS currency, SUM(my.amount) AS total, COUNT(*) AS n
          FROM expenses e JOIN sheets s ON s.id = e.sheet_id
-        WHERE s.owner_id = ? AND e.status = 'ready' AND e.spent_on >= ? AND e.spent_on < ?
+         JOIN expense_shares my ON my.expense_id = e.id
+         JOIN participants mp ON mp.id = my.participant_id AND mp.user_id IS NOT NULL
+        WHERE s.owner_id = ? AND e.status = 'ready' AND my.amount > 0 AND e.spent_on >= ? AND e.spent_on < ?
         GROUP BY e.currency`,
     )
     .bind(owner, ...monthRange(month))
