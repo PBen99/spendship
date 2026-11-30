@@ -121,6 +121,12 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
           <span>Danh mục</span>
           <span>{e.category ? CATEGORY_LABELS[e.category] : "—"}</span>
         </div>
+        {e.sheetMembers > 1 || (e.payer && !e.payer.isOwner) ? (
+          <div className="detail-row">
+            <span>Người trả</span>
+            <span>{e.payer ? (e.payer.isOwner ? "Bạn" : e.payer.name) : "—"}</span>
+          </div>
+        ) : null}
         <div className="detail-row">
           <span>Ngày</span>
           <span>{longDate(e.spentOn)}</span>

@@ -2,9 +2,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { monthOf, localToday } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
 import { formatAmount, parseAmount } from "@shared/money";
-import type { Expense, ExpenseDetail, Sheet } from "@shared/types";
+import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
 import { ApiError, FAILED, OFFLINE, api, fieldErrors, useApi, type FieldErrors } from "../api";
 import { Alert, Field, FieldError, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { Avatar, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
 
 type Values = {
@@ -92,6 +93,15 @@ function FormBody({
   const back = expense ? `/expenses/${expense.id}` : `/sheets/${sheetId}`;
   const canDraft = !expense || expense.status === "draft";
   const primaryLabel = expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
+  const shared = (expense ? expense.sheetMembers : (sheet?.members ?? 0)) > 1;
+  const peopleRes = useApi<{ participants: Participant[] }>(
+    shared ? `/api/sheets/${encodeURIComponent(sheetId)}/participants` : null,
+  );
+  // Active participants, plus this expense's current payer even when removed (kept selected, not offered elsewhere).
+  const people = shared ? (peopleRes.data?.participants ?? []).filter((p) => !p.removed || p.id === expense?.paidBy) : [];
+  // The picked payer belongs to one sheet; switching the sheet picker falls back to that sheet's default.
+  const [picked, setPicked] = useState<{ sheetId: string; id: string } | null>(null);
+  const payer = picked?.sheetId === sheetId ? picked.id : (expense?.paidBy ?? people.find((p) => p.isOwner)?.id ?? null);
 
   const [initial] = useState(() => toValues(expense));
   const [amount, setAmount] = useState(initial.amount);
@@ -126,15 +136,18 @@ function FormBody({
     setFailed(null);
     setErrors({});
     const { fields } = toFields(values);
+    // Send a payer only when one was picked and it differs from the saved one, so a removed payer is kept.
+    const paidBy = payer !== null && payer !== (expense?.paidBy ?? null) ? { paidBy: payer } : {};
     try {
       if (expense) {
-        const body = target === "ready" && expense.status !== "ready" ? { ...fields, status: "ready" } : fields;
+        const changes = { ...fields, ...paidBy };
+        const body = target === "ready" && expense.status !== "ready" ? { ...changes, status: "ready" } : changes;
         await api<{ expense: Expense }>(`/api/expenses/${encodeURIComponent(expense.id)}`, { method: "PATCH", body });
         navigate(`/expenses/${expense.id}`, { replace: true });
       } else {
         const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(sheetId)}/expenses`, {
           method: "POST",
-          body: { ...fields, status: target },
+          body: { ...fields, ...paidBy, status: target },
         });
         navigate(`/sheets/${encodeURIComponent(sheetId)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
       }
@@ -172,7 +185,7 @@ function FormBody({
         <Link className="icon-btn" href={back} aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
-        <h1 className="page-title">{expense ? "Sửa khoản chi" : "Khoản chi mới"}</h1>
+        <h1 className="page-title">{expense ? "Sửa khoản chi" : shared ? "Khoản chi chung mới" : "Khoản chi mới"}</h1>
       </div>
       {failed === "offline" ? <Alert>{OFFLINE}</Alert> : null}
       {failed === "other" ? <Alert>{FAILED}</Alert> : null}
@@ -251,6 +264,37 @@ function FormBody({
           clear("spentOn");
         }}
       />
+
+      {people.length > 0 ? (
+        <div className="field">
+          <span className="label" aria-hidden="true">
+            Người trả
+          </span>
+          <div
+            className={`payer-chips${errors.paidBy ? " invalid" : ""}`}
+            role="group"
+            aria-label="Người trả"
+            aria-describedby={errors.paidBy ? "ex-payer-help" : undefined}
+          >
+            {people.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                className="chip payer-chip"
+                aria-pressed={payer === p.id}
+                onClick={() => {
+                  setPicked({ sheetId, id: p.id });
+                  clear("paidBy");
+                }}
+              >
+                <Avatar name={p.name} index={i} size={28} />
+                {payerName(p)}
+              </button>
+            ))}
+          </div>
+          {errors.paidBy ? <FieldError id="ex-payer-help">{errors.paidBy}</FieldError> : null}
+        </div>
+      ) : null}
 
       <div className="field">
         <span className="label" id="ex-cat">

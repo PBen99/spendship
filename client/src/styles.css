@@ -313,3 +313,7 @@ a.cat-row:hover { background: var(--surface-2); }
 .choice-target { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 0 46px; }
 .choice-target label { font-size: .8rem; color: var(--muted); }
 .choice-target select { min-height: 44px; max-width: 60%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; font-weight: 600; }
+.payer-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 4px 4px 0; }
+.payer-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; max-width: 100%; padding: 0 14px 0 6px; color: var(--text); text-align: left; overflow-wrap: anywhere; }
+.payer-chip[aria-pressed="true"] .p-avatar { box-shadow: 0 0 0 2px var(--on-primary); }
+.payer-chips.invalid .chip[aria-pressed="false"] { border-color: var(--negative); }
