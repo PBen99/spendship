@@ -131,7 +131,8 @@ Endpoints (session required, owner only, `404` otherwise):
   expenses or marks one with expenses as removed; with `moveTo` (an active participant of the same
   sheet), reassigns their expenses, writes "Đã sửa người trả" history on each, then deletes them.
   `409 {"error":"owner"}` for the owner participant. Bumps the sheet's `activity_at`.
-- Expenses: `paidBy` in create and PATCH bodies; `paidBy` in every expense response; `400`
+- Expenses: `paidBy` in create and PATCH bodies; `paidBy` in every expense response, and
+  `payer: { name, isOwner }` plus `sheetMembers` on `GET /api/expenses/:id`; `400`
   `{"errors":{"paidBy":"Chọn người trả."}}` for a participant that is not active in that sheet.
 
 ## Tasks
