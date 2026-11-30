@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "./env";
 import { originCheck } from "./middleware/origin";
 import { auth } from "./routes/auth";
+import { balances } from "./routes/balances";
 import { google } from "./routes/google";
 import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
@@ -25,5 +26,6 @@ app.route("/api", sheets);
 app.route("/api", stats);
 app.route("/api", expenses);
 app.route("/api", participants);
+app.route("/api", balances);
 
 export default app;
