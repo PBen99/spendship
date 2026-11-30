@@ -27,7 +27,14 @@ export type Expense = {
 
 export type ExpenseEvent = { kind: EventKind; detail: string | null; at: number };
 
-export type ExpenseDetail = Expense & { sheetName: string; history: ExpenseEvent[] };
+export type ExpenseDetail = Expense & {
+  sheetName: string;
+  /** The payer, named even when removed; null only for an expense without one. */
+  payer: { name: string; isOwner: boolean } | null;
+  /** Active participants of the expense's sheet, owner included. */
+  sheetMembers: number;
+  history: ExpenseEvent[];
+};
 
 export type Participant = { id: string; name: string; isOwner: boolean; removed: boolean; paidCount: number };
 

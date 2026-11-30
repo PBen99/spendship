@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../env";
+import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import { str } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
-import { checkParticipantName } from "../shared/participants";
+import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
 import type { Participant } from "../shared/types";
 import { loadOwnedSheet, touchSheet } from "./sheets";
 
@@ -55,4 +55,55 @@ participants.post("/sheets/:id/participants", async (c) => {
   ]);
   const participant: Participant = { id, name, isOwner: false, removed: false, paidCount: 0 };
   return c.json({ participant }, 201);
+});
+
+/** A participant of a sheet owned by the signed-in user, with the number of expenses they paid. */
+async function loadOwnedParticipant(c: AppContext, id: string) {
+  return c.env.DB.prepare(
+    `SELECT p.id, p.sheet_id, p.user_id, p.removed_at,
+            (SELECT COUNT(*) FROM expenses e WHERE e.paid_by = p.id) AS paid_count
+       FROM participants p JOIN sheets s ON s.id = p.sheet_id
+      WHERE p.id = ? AND s.owner_id = ?`,
+  )
+    .bind(id, c.var.user.id)
+    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; paid_count: number }>();
+}
+
+participants.delete("/participants/:id", async (c) => {
+  const p = await loadOwnedParticipant(c, c.req.param("id"));
+  if (!p) return notFound(c);
+  if (p.user_id !== null) return c.json({ error: "owner" }, 409);
+  const db = c.env.DB;
+  const now = Date.now();
+  const moveTo = c.req.query("moveTo");
+
+  if (moveTo === undefined) {
+    await db.batch([
+      p.paid_count === 0
+        ? db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id)
+        : db.prepare("UPDATE participants SET removed_at = ? WHERE id = ?").bind(now, p.id),
+      touchSheet(db, p.sheet_id, now),
+    ]);
+    return c.body(null, 204);
+  }
+
+  const target = await db
+    .prepare("SELECT id FROM participants WHERE id = ? AND sheet_id = ? AND removed_at IS NULL")
+    .bind(moveTo, p.sheet_id)
+    .first<{ id: string }>();
+  if (!target || target.id === p.id) return c.json({ errors: { moveTo: PAYER_MESSAGE } }, 400);
+
+  await db.batch([
+    // History first: once moved, these expenses can no longer be told apart from the target's own.
+    db
+      .prepare(
+        `INSERT INTO expense_events (expense_id, user_id, kind, detail, at)
+         SELECT id, ?, 'edited', 'payer', ? FROM expenses WHERE paid_by = ?`,
+      )
+      .bind(c.var.user.id, now, p.id),
+    db.prepare("UPDATE expenses SET paid_by = ?, updated_at = ? WHERE paid_by = ?").bind(target.id, now, p.id),
+    db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id),
+    touchSheet(db, p.sheet_id, now),
+  ]);
+  return c.body(null, 204);
 });

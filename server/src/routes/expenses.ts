@@ -16,8 +16,9 @@ import {
 } from "../shared/expense";
 import type { Category } from "../shared/expense";
 import type { Currency } from "../shared/money";
+import { PAYER_MESSAGE } from "../shared/participants";
 import type { Expense, ExpenseDetail, ExpenseEvent } from "../shared/types";
-import { loadOwnedSheet, touchSheet } from "./sheets";
+import { loadOwnedSheet, ownerParticipant, touchSheet } from "./sheets";
 
 type ExpenseRow = {
   id: string;
@@ -40,6 +41,7 @@ expenses.use("/expenses", requireUser);
 expenses.use("/expenses/*", requireUser);
 
 const invalidTransition = (c: AppContext) => c.json({ error: "invalid_transition" }, 409);
+const badPayer = (c: AppContext) => c.json({ errors: { paidBy: PAYER_MESSAGE } }, 400);
 
 const toExpense = (r: ExpenseRow): Expense => ({
   id: r.id,
@@ -73,6 +75,7 @@ const rowFields = (f: ExpenseFields) => ({
   category: f.category,
   spent_on: f.spentOn,
   note: f.note,
+  paid_by: f.paidBy,
 });
 
 /** The expense (with its sheet name) when its sheet belongs to the signed-in user. */
@@ -85,6 +88,19 @@ async function loadOwnedExpense(c: AppContext, id: string) {
     .first<ExpenseRow & { sheet_name: string }>();
 }
 
+/**
+ * The payer to store: `fallback` when none was requested, the requested id when it is an active
+ * participant of the sheet, otherwise null (the caller answers 400 paidBy).
+ */
+async function resolvePayer(db: D1Database, sheetId: string, requested: string | null, fallback: string | null): Promise<string | null> {
+  if (requested === null) return fallback;
+  const row = await db
+    .prepare("SELECT id FROM participants WHERE id = ? AND sheet_id = ? AND removed_at IS NULL")
+    .bind(requested, sheetId)
+    .first<{ id: string }>();
+  return row ? row.id : null;
+}
+
 function insertEvent(db: D1Database, expenseId: string, userId: string, kind: EventKind, detail: string | null, at: number) {
   return db
     .prepare("INSERT INTO expense_events (expense_id, user_id, kind, detail, at) VALUES (?, ?, ?, ?, ?)")
@@ -94,10 +110,10 @@ function insertEvent(db: D1Database, expenseId: string, userId: string, kind: Ev
 function updateExpense(db: D1Database, id: string, status: Status, f: ExpenseFields, now: number) {
   return db
     .prepare(
-      `UPDATE expenses SET status = ?, amount = ?, currency = ?, item = ?, category = ?, spent_on = ?, note = ?, updated_at = ?
-        WHERE id = ?`,
+      `UPDATE expenses SET status = ?, amount = ?, currency = ?, item = ?, category = ?, spent_on = ?, note = ?, paid_by = ?,
+          updated_at = ? WHERE id = ?`,
     )
-    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, now, id);
+    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, id);
 }
 
 expenses.get("/sheets/:id/expenses", async (c) => {
@@ -123,11 +139,13 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   if (status !== "draft" && status !== "ready") return c.json({ errors: { status: "Chọn nháp hoặc đã chốt." } }, 400);
   const checked = validateExpenseBody(body, status);
   if (!checked.ok) return c.json({ errors: checked.errors }, 400);
-  const f = checked.value;
+  const db = c.env.DB;
+  const paidBy = await resolvePayer(db, sheet.id, checked.value.paidBy, await ownerParticipant(db, sheet.id));
+  if (paidBy === null) return badPayer(c);
+  const f = { ...checked.value, paidBy };
 
   const now = Date.now();
   const id = crypto.randomUUID();
-  const db = c.env.DB;
   const row: ExpenseRow = {
     id,
     sheet_id: sheet.id,
@@ -145,10 +163,10 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, note, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, note, paid_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, sheet.id, c.var.user.id, status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, now, now),
+      .bind(id, sheet.id, c.var.user.id, status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, now),
     insertEvent(db, id, c.var.user.id, status === "ready" ? "created_ready" : "created_draft", null, now),
     touchSheet(db, sheet.id, now),
   ]);
@@ -158,12 +176,27 @@ expenses.post("/sheets/:id/expenses", async (c) => {
 expenses.get("/expenses/:id", async (c) => {
   const row = await loadOwnedExpense(c, c.req.param("id"));
   if (!row) return notFound(c);
-  const { results } = await c.env.DB.prepare(
-    "SELECT kind, detail, at FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC",
-  )
-    .bind(row.id)
-    .all<ExpenseEvent>();
-  const detail: ExpenseDetail = { ...toExpense(row), sheetName: row.sheet_name, history: results };
+  const db = c.env.DB;
+  const [{ results }, payer, members] = await Promise.all([
+    db
+      .prepare("SELECT kind, detail, at FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC")
+      .bind(row.id)
+      .all<ExpenseEvent>(),
+    row.paid_by === null
+      ? null
+      : db.prepare("SELECT name, user_id FROM participants WHERE id = ?").bind(row.paid_by).first<{ name: string; user_id: string | null }>(),
+    db
+      .prepare("SELECT COUNT(*) AS n FROM participants WHERE sheet_id = ? AND removed_at IS NULL")
+      .bind(row.sheet_id)
+      .first<number>("n"),
+  ]);
+  const detail: ExpenseDetail = {
+    ...toExpense(row),
+    sheetName: row.sheet_name,
+    payer: payer ? { name: payer.name, isOwner: payer.user_id !== null } : null,
+    sheetMembers: members ?? 0,
+    history: results,
+  };
   return c.json({ expense: detail });
 });
 
@@ -179,12 +212,15 @@ expenses.patch("/expenses/:id", async (c) => {
   const target: Status = row.status === "ready" || toReady ? "ready" : "draft";
   const checked = validateExpenseBody(body, target);
   if (!checked.ok) return c.json({ errors: checked.errors }, 400);
-  const f = checked.value;
+  const db = c.env.DB;
+  // No payer in the body keeps the stored one, even a removed participant.
+  const paidBy = await resolvePayer(db, row.sheet_id, checked.value.paidBy, row.paid_by);
+  if (checked.value.paidBy !== null && paidBy === null) return badPayer(c);
+  const f = { ...checked.value, paidBy };
 
   const changed = changedFields(fieldsOf(row), f);
   const statusChanged = target !== row.status;
   const now = Date.now();
-  const db = c.env.DB;
   if (changed.length > 0 || statusChanged) {
     const userId = c.var.user.id;
     const writes = [updateExpense(db, row.id, target, f, now)];
