@@ -242,7 +242,7 @@ Endpoints (session required, owner only, `404` otherwise):
 
 ## Tasks
 - [x] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
-- [ ] Migration `0005_payments.sql`; applies on the test shim and locally.
+- [x] Migration `0005_payments.sql`; applies on the test shim and locally.
 - [ ] Shared: `fewestTransfers`, `paymentLimit`, payment validation, types; unit tests.
 - [ ] Shared: `vietqrPayload`, the bank list, payment info validation; unit tests.
 - [ ] Server: balances endpoint, payments create / delete, `myBalance` on sheets and summary,
