@@ -79,7 +79,7 @@ balance parts those specs left out.
 - **Payment info ("Thông tin thanh toán").** One bank account per user, used on every sheet the
   user owns. Reached from the "Thanh toán" card and from the account menu on the Home avatar
   (until Settings, spec 012, takes it over). Fields: "Ngân hàng" (a searchable list of the banks
-  that support VietQR, e.g. "Vietcombank", "MB Bank"), "Số tài khoản" and "Tên chủ tài khoản"
+  that support VietQR, e.g. "Vietcombank", "MBBank"), "Số tài khoản" and "Tên chủ tài khoản"
   (shown in capitals without accents, as banks show it). A live preview of the QR code sits under
   the fields. Buttons "Lưu" and, when info exists, "Xóa thông tin thanh toán" (confirmation
   "Xóa thông tin thanh toán?" / "Mã QR sẽ không còn hiện trong Thanh toán và bản tóm tắt." /
@@ -243,11 +243,11 @@ Endpoints (session required, owner only, `404` otherwise):
 ## Tasks
 - [x] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
 - [x] Migration `0005_payments.sql`; applies on the test shim and locally.
-- [ ] Shared: `fewestTransfers`, `paymentLimit`, payment validation, types; unit tests.
-- [ ] Shared: `vietqrPayload`, the bank list, payment info validation; unit tests.
-- [ ] Server: balances endpoint, payments create / delete, `myBalance` on sheets and summary,
+- [x] Shared: `fewestTransfers`, `paymentLimit`, payment validation, types; unit tests.
+- [x] Shared: `vietqrPayload`, the bank list, payment info validation; unit tests.
+- [x] Server: balances endpoint, payments create / delete, `myBalance` on sheets and summary,
       participant `balance`, removal moving payments; tests incl. refusals and `404`.
-- [ ] Server: payment info endpoints; tests incl. another user's info.
+- [x] Server: payment info endpoints; tests incl. another user's info.
 - [ ] Client: balance card and actions on the shared sheet; balances on Home and the sheets
       list; Home "Thanh toán" and "Chọn sổ".
 - [ ] Client: "Thanh toán" page (transfers, "Chi tiết", "Mã QR", "Số dư từng người", history,

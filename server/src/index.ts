@@ -6,6 +6,7 @@ import { balances } from "./routes/balances";
 import { google } from "./routes/google";
 import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
+import { paymentInfo } from "./routes/payment-info";
 import { sheets } from "./routes/sheets";
 import { stats } from "./routes/stats";
 
@@ -27,5 +28,6 @@ app.route("/api", stats);
 app.route("/api", expenses);
 app.route("/api", participants);
 app.route("/api", balances);
+app.route("/api", paymentInfo);
 
 export default app;
