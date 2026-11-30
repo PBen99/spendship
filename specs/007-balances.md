@@ -120,8 +120,10 @@ balance parts those specs left out.
   chuyển (‹x› ₫).").
 - Payments are not spending: totals, the month card and Statistics ignore them (spec 006 rules
   unchanged).
-- A private sheet has no balances, no "Thanh toán" and no payments; the API refuses a payment on
-  it.
+- A sheet has balances to show while it is shared or while anyone's balance in it is not 0 (a
+  person removed with "Giữ" can still owe after the sheet becomes private again). Otherwise it is
+  a private sheet: no balance card, no "Thanh toán", and a payment is impossible since it has only
+  one participant.
 - Payment info: bank from the VietQR bank list, account number 6–19 digits, account name 1–50
   characters, stored in capitals without accents (A–Z, digits and spaces). The account number is
   shown masked ("•••• 4821") everywhere except the payment info form, the QR code and a summary
@@ -158,8 +160,9 @@ balance parts those specs left out.
 - [ ] Home shows "Thanh toán" only when a shared sheet is not settled, going straight to the sheet
       or to "Chọn sổ".
 - [ ] Totals and Statistics are unchanged by payments; private sheets behave exactly as before.
-- [ ] Another user's sheet, payment or payment info answers `404`; a payment on a private sheet,
-      to the same person, or with a participant of another sheet is refused.
+- [ ] Another user's sheet, payment or payment info answers `404`; a payment to the same person or
+      with a participant of another sheet is refused; balances of people removed with "Giữ" stay
+      on "Thanh toán" even after the sheet becomes private again.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations below.
 
@@ -200,16 +203,17 @@ Migration `server/migrations/0005_payments.sql`:
 - `payments(id, sheet_id → sheets ON DELETE CASCADE, from_participant → participants,
   to_participant → participants, amount INTEGER NOT NULL CHECK (amount > 0), method TEXT NOT NULL
   CHECK (method IN ('bank','cash')), paid_on TEXT NOT NULL, note TEXT, created_by → users,
-  created_at INTEGER NOT NULL, CHECK (from_participant <> to_participant))`, index on
-  `(sheet_id, paid_on)`.
+  created_at INTEGER NOT NULL, CHECK (from_participant <> to_participant))`, indexes on
+  `(sheet_id, paid_on)`, `from_participant` and `to_participant`.
 - `payment_info(user_id PRIMARY KEY → users ON DELETE CASCADE, bank_bin TEXT NOT NULL,
   account_number TEXT NOT NULL, account_name TEXT NOT NULL, updated_at INTEGER NOT NULL)`.
 - No stored balances; nothing to backfill.
 
 Shared code in `server/src/shared/`:
-- `sheetBalances(expenses, payments)` → balance per participant; `fewestTransfers(balances,
-  order)` → `[{ from, to, amount }]`; unit tests for netting, payments, removed participants,
-  determinism and the fewest-transfers cases.
+- `fewestTransfers(balances)` (balances in sheet order) → `[{ from, to, amount }]` and
+  `paymentLimit(fromBalance, toBalance)`; unit tests for determinism, the fewest-transfers cases
+  and the limit. The client runs `fewestTransfers` (the search over groups grows as 2^n and should
+  not spend a Worker's CPU time); the server computes balances in SQL and only needs the limit.
 - `vietqrPayload({ bin, accountNumber, amount?, note? })` with CRC16-CCITT, and the VietQR bank
   list (`bin`, short name), copied from the NAPAS list with its source and date noted in the file;
   unit tests against known payloads.
@@ -218,16 +222,16 @@ Shared code in `server/src/shared/`:
 
 Endpoints (session required, owner only, `404` otherwise):
 - `GET /api/sheets/:id/balances` → `{ total, balances: [{ participant: { id, name, isOwner,
-  removed }, paid, share, sent, received, balance }], transfers: [{ from, to, amount }],
-  payments: [{ id, from, to, amount, method, paidOn, note }] }`. `400` on a private sheet.
+  removed, position }, paid, share, sent, received, balance }], payments: [{ id, from, to, amount,
+  method, paidOn, note, createdAt }] }` (balances in sheet order, payments newest first).
 - `POST /api/sheets/:id/payments` `{ from, to, amount, method, paidOn, note? }` → `201 { payment }`;
   `400 {"errors":{…}}` per field (`amount`: the input messages of spec 002 or "Nhiều hơn số cần
   chuyển (‹x› ₫)."; `from` / `to`: "Chọn người trong sổ."; `method`: "Chọn cách trả.";
   `paidOn`: "Nhập ngày hợp lệ."; `note`: "Tối đa 500 ký tự."). Bumps the sheet's `activity_at`.
 - `DELETE /api/payments/:id` → `204`. Bumps the sheet's `activity_at`.
-- `GET /api/sheets`, `GET /api/sheets/:id` and `GET /api/summary` add `myBalance` (number, `null`
-  for a private sheet) per sheet; `GET /api/summary` adds `unsettledSheets: [sheetId…]` for the
-  Home action.
+- `GET /api/sheets` and `GET /api/sheets/:id` add `myBalance` (number) and `settled` (every
+  balance in the sheet is 0) per sheet; `GET /api/summary` adds `unsettledSheets: [sheetId…]` for
+  the Home action.
 - `GET /api/sheets/:id/participants` adds `balance` per participant and counts payments in
   `expenseCount`.
 - `DELETE /api/participants/:id?moveTo=<id>` also moves payments as described above.
@@ -239,7 +243,7 @@ Endpoints (session required, owner only, `404` otherwise):
 ## Tasks
 - [x] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
 - [ ] Migration `0005_payments.sql`; applies on the test shim and locally.
-- [ ] Shared: `sheetBalances`, `fewestTransfers`, payment validation, types; unit tests.
+- [ ] Shared: `fewestTransfers`, `paymentLimit`, payment validation, types; unit tests.
 - [ ] Shared: `vietqrPayload`, the bank list, payment info validation; unit tests.
 - [ ] Server: balances endpoint, payments create / delete, `myBalance` on sheets and summary,
       participant `balance`, removal moving payments; tests incl. refusals and `404`.
