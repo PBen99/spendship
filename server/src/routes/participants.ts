@@ -7,14 +7,14 @@ import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
 import type { Participant } from "../shared/types";
 import { loadOwnedSheet, touchSheet } from "./sheets";
 
-type ParticipantRow = { id: string; name: string; user_id: string | null; removed_at: number | null; created_at: number; expense_count: number };
+type ParticipantRow = { id: string; name: string; user_id: string | null; removed_at: number | null; created_at: number; expense_count: number; position: number };
 
 export const participants = new Hono<AppEnv>();
 
 participants.use("/participants/*", requireUser);
 
 function toParticipant(r: ParticipantRow): Participant {
-  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, expenseCount: r.expense_count, createdAt: r.created_at };
+  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, expenseCount: r.expense_count, position: r.position };
 }
 
 participants.get("/sheets/:id/participants", async (c) => {
@@ -22,9 +22,12 @@ participants.get("/sheets/:id/participants", async (c) => {
   if (!sheet) return notFound(c);
   const { results } = await c.env.DB.prepare(
     `SELECT p.id, p.name, p.user_id, p.removed_at, p.created_at,
+            (SELECT COUNT(*) FROM participants q WHERE q.sheet_id = p.sheet_id
+               AND (q.user_id IS NULL, q.created_at, q.rowid) < (p.user_id IS NULL, p.created_at, p.rowid)) AS position,
             (SELECT COUNT(*) FROM expenses e
-              WHERE e.paid_by = p.id
-                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id)) AS expense_count
+              WHERE e.sheet_id = p.sheet_id
+                AND (e.paid_by = p.id
+                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id))) AS expense_count
        FROM participants p WHERE p.sheet_id = ?
       ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
   )
@@ -46,6 +49,7 @@ participants.post("/sheets/:id/participants", async (c) => {
 
   const now = Date.now();
   const id = crypto.randomUUID();
+  const position = (await c.env.DB.prepare("SELECT COUNT(*) AS n FROM participants WHERE sheet_id = ?").bind(sheet.id).first<number>("n")) ?? 0;
   await c.env.DB.batch([
     c.env.DB.prepare("INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES (?, ?, ?, NULL, ?)").bind(
       id,
@@ -55,7 +59,7 @@ participants.post("/sheets/:id/participants", async (c) => {
     ),
     touchSheet(c.env.DB, sheet.id, now),
   ]);
-  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, createdAt: now };
+  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, position };
   return c.json({ participant }, 201);
 });
 
@@ -64,8 +68,9 @@ async function loadOwnedParticipant(c: AppContext, id: string) {
   return c.env.DB.prepare(
     `SELECT p.id, p.sheet_id, p.user_id, p.removed_at,
             (SELECT COUNT(*) FROM expenses e
-              WHERE e.paid_by = p.id
-                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id)) AS expense_count
+              WHERE e.sheet_id = p.sheet_id
+                AND (e.paid_by = p.id
+                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id))) AS expense_count
        FROM participants p JOIN sheets s ON s.id = p.sheet_id
       WHERE p.id = ? AND s.owner_id = ?`,
   )

@@ -155,7 +155,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
         <>
           <h2 className="section-title">Cách chia</h2>
           <div className="detail-card">
-            <p className="split-head">
+            <p className="split-detail-head">
               {e.split.method === "equal" ? "Chia đều" : "Chia theo mục"} · {shown.length} người
             </p>
             {shown.map((s) => (
@@ -164,7 +164,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
                 <span>{formatMoney(s.amount)}</span>
               </div>
             ))}
-            {leftover > 0 ? <p className="split-note">{formatMoney(leftover)} chưa được chia.</p> : null}
+            {leftover > 0 ? <p className="split-detail-note">{formatMoney(leftover)} chưa được chia.</p> : null}
           </div>
         </>
       ) : null}

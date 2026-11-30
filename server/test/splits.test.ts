@@ -187,4 +187,48 @@ describe("expense splits API", () => {
     const r = await other.patch(`/api/expenses/${id}`, { ...body, split: exact([owner, 100000]) });
     expect(r.status).toBe(404);
   });
+
+  it("a note-only edit keeps an equal split after a part moved to a later person", async () => {
+    const client = await signedIn();
+    const { sheet, an, huy } = await setup(client);
+    await new Promise((r) => setTimeout(r, 5));
+    const tam = (((await (await client.post(`/api/sheets/${sheet}/participants`, { name: "Tam" })).json()) as Json).participant.id) as string;
+    const id = (await post(client, sheet, { ...body, amount: 100001, status: "ready", split: equal(an, huy) })).json.expense.id as string;
+    expect((await client.delete(`/api/participants/${an}?moveTo=${tam}`)).status).toBe(204);
+    const before = (await detail(client, id)).split.shares.map((s: Json) => [s.name, s.amount]);
+    const r = await client.patch(`/api/expenses/${id}`, { ...body, amount: 100001, note: "x" });
+    expect(r.status).toBe(200);
+    const e = await detail(client, id);
+    expect(e.split.shares.map((s: Json) => [s.name, s.amount])).toEqual(before);
+    expect(e.history[0].detail).toBe("note");
+  });
+
+  it("a split-only edit of a draft whose parts were empty is stored", async () => {
+    const client = await signedIn();
+    const { sheet, owner, an } = await setup(client);
+    const id = (await post(client, sheet, { ...body, status: "draft", split: exact([owner, 0]) })).json.expense.id as string;
+    expect((await detail(client, id)).split.shares).toEqual([]);
+    const r = await client.patch(`/api/expenses/${id}`, { ...body, split: exact([owner, 40000], [an, 60000]) });
+    expect(r.status).toBe(200);
+    expect((await detail(client, id)).split.shares.map((s: Json) => s.amount)).toEqual([40000, 60000]);
+  });
+
+  it("rows count only people with a part above zero", async () => {
+    const client = await signedIn();
+    const { sheet, owner, an, huy } = await setup(client);
+    const { json } = await post(client, sheet, { ...body, amount: 2, status: "ready", split: equal(owner, an, huy) });
+    expect(json.expense.shareCount).toBe(2);
+    expect((await detail(client, json.expense.id)).shareCount).toBe(2);
+  });
+
+  it("participants carry their position in sheet order", async () => {
+    const client = await signedIn();
+    const { sheet, owner, an, huy } = await setup(client);
+    await post(client, sheet, { ...body, status: "draft" });
+    await client.delete(`/api/participants/${an}`);
+    const list = (((await (await client.get(`/api/sheets/${sheet}/participants`)).json()) as Json).participants as Json[]);
+    expect(Object.fromEntries(list.map((p) => [p.id, p.position]))).toEqual({ [owner]: 0, [an]: 1, [huy]: 2 });
+    const added = (await (await client.post(`/api/sheets/${sheet}/participants`, { name: "Tam" })).json()) as Json;
+    expect(added.participant.position).toBe(3);
+  });
 });

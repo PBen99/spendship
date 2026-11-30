@@ -147,6 +147,12 @@ function FormBody({
     }
   };
 
+  /** "Lưu nháp" saves the split as chosen in step 2; an equal split with nobody chosen is left out. */
+  function draftSplit(): SplitInput | undefined {
+    const split = splitDraft?.sheetId === sheetId ? splitDraft.split : undefined;
+    return split?.method === "equal" && split.participants.length === 0 ? undefined : split;
+  }
+
   async function save(target: "ready" | "draft", split?: SplitInput) {
     if (inFlight.current) return;
     const values: Values = { amount, item, category, spentOn, note };
@@ -236,12 +242,10 @@ function FormBody({
     if (peopleRes.error) return <LoadError error={peopleRes.error} reload={peopleRes.reload} />;
     if (!sheetPeople || fields.amount === null) return <Loading full />;
     const inExpense = new Set(expense?.split.shares.map((s) => s.participantId));
-    // Sheet order: the owner first, then by the time they were added (the server's order for the leftover).
+    // Sheet order, as the server numbers it (the order of the leftover).
     const listed = sheetPeople
       .filter((p) => !p.removed || inExpense.has(p.id))
-      .map((p, i) => ({ p, i }))
-      .sort((a, b) => Number(b.p.isOwner) - Number(a.p.isOwner) || a.p.createdAt - b.p.createdAt || a.i - b.i)
-      .map((x) => x.p);
+      .sort((a, b) => a.position - b.position);
     const existing = expense?.split;
     const stored: SplitInput =
       existing && existing.shares.length > 0
@@ -338,7 +342,7 @@ function FormBody({
           shared ? (
             <div className="amount-sheet with-step">
               {picker}
-              <span>{" · bước 1/2"}</span>
+              <span>· bước 1/2</span>
             </div>
           ) : (
             picker
@@ -460,7 +464,7 @@ function FormBody({
 
       <div className={`push-bottom form-actions${canDraft ? "" : " single"}`}>
         {canDraft ? (
-          <button className="btn secondary" type="button" disabled={busy} onClick={() => void save("draft")}>
+          <button className="btn secondary" type="button" disabled={busy} onClick={() => void save("draft", draftSplit())}>
             Lưu nháp
           </button>
         ) : null}

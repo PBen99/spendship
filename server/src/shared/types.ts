@@ -44,7 +44,7 @@ export type ExpenseDetail = Expense & {
   };
 };
 
-export type Participant = { id: string; name: string; isOwner: boolean; removed: boolean; expenseCount: number; createdAt: number };
+export type Participant = { id: string; name: string; isOwner: boolean; removed: boolean; expenseCount: number; position: number };
 
 export type MonthSummary = { totals: Totals; counts: Counts };
 

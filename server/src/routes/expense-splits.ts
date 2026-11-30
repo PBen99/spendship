@@ -5,7 +5,7 @@ import { ownerParticipant } from "./sheets";
 export const SHARE_COLUMNS = `
   (SELECT x.amount FROM expense_shares x JOIN participants p ON p.id = x.participant_id
     WHERE x.expense_id = e.id AND p.user_id IS NOT NULL) AS my_share,
-  (SELECT COUNT(*) FROM expense_shares x WHERE x.expense_id = e.id) AS share_count,
+  (SELECT COUNT(*) FROM expense_shares x WHERE x.expense_id = e.id AND x.amount > 0) AS share_count,
   (SELECT COALESCE(SUM(x.amount), 0) FROM expense_shares x WHERE x.expense_id = e.id) AS share_sum`;
 
 export type ShareColumns = { my_share: number | null; share_count: number; share_sum: number };
@@ -59,7 +59,7 @@ export type Plan = { ok: true; method: SplitMethod; shares: Share[] } | { ok: fa
  * or (none requested) equal between the stored people (all active people for a new expense or one
  * without parts), with an exact split kept as it is.
  */
-export function planSplit(ctx: SplitContext, input: SplitInput | null, amount: number | null): Plan {
+export function planSplit(ctx: SplitContext, input: SplitInput | null, amount: number | null, storedAmount: number | null = null): Plan {
   if (!ctx.shared) {
     return { ok: true, method: "equal", shares: amount === null ? [] : [{ participantId: ctx.ownerId, amount }] };
   }
@@ -70,6 +70,8 @@ export function planSplit(ctx: SplitContext, input: SplitInput | null, amount: n
     return r.ok ? { ok: true, method: input.method, shares: r.shares } : r;
   }
   if (amount === null) return { ok: true, method: ctx.current?.method ?? "equal", shares: [] };
+  // An unchanged amount keeps the stored parts, so an unrelated edit never moves the leftover đồng.
+  if (ctx.current && stored.length > 0 && amount === storedAmount) return { ok: true, method: ctx.current.method, shares: stored };
   if (ctx.current?.method === "exact" && stored.length > 0) return { ok: true, method: "exact", shares: stored };
   const ids = stored.length > 0 ? stored.map((s) => s.participantId) : ctx.order.filter((id) => ctx.active.has(id));
   return { ok: true, method: "equal", shares: splitEqually(amount, ids) };
@@ -90,7 +92,7 @@ export function splitWrites(db: D1Database, expenseId: string, method: SplitMeth
 export function shareColumns(ownerId: string, shares: readonly Share[]): ShareColumns {
   return {
     my_share: shares.find((s) => s.participantId === ownerId)?.amount ?? null,
-    share_count: shares.length,
+    share_count: shares.filter((s) => s.amount > 0).length,
     share_sum: shares.reduce((sum, s) => sum + s.amount, 0),
   };
 }

@@ -262,17 +262,19 @@ expenses.patch("/expenses/:id", async (c) => {
   const parsed = parseSplit(body.split);
   if (!parsed.ok) return badSplit(c, parsed.error);
   const ctx = await loadSplitContext(db, row.sheet_id, row.id);
-  const plan = planSplit(ctx, parsed.value, f.amount);
+  const plan = planSplit(ctx, parsed.value, f.amount, row.amount);
   if (!plan.ok) return badSplit(c, plan.error);
   if (target === "ready" && !isBalanced(f.amount, plan.shares)) return badSplit(c, SPLIT_MESSAGES.unbalanced);
 
   const changed = changedFields(fieldsOf(row), f);
   // The first parts of a Draft that had no amount are not a change of the split, so they are not logged.
   const before = { method: row.split_method, shares: ctx.current?.shares ?? [] };
-  if (before.shares.length > 0 && !sameSplit(before, plan)) changed.push("split");
+  const splitChanged = !sameSplit(before, plan);
+  if (before.shares.length > 0 && splitChanged) changed.push("split");
   const statusChanged = target !== row.status;
   const now = Date.now();
-  if (changed.length > 0 || statusChanged) {
+  const wrote = changed.length > 0 || statusChanged || splitChanged;
+  if (wrote) {
     const userId = c.var.user.id;
     const writes = [updateExpense(db, row.id, target, f, now), ...splitWrites(db, row.id, plan.method, plan.shares)];
     if (changed.length > 0) writes.push(insertEvent(db, row.id, userId, "edited", changed.join(","), now));
@@ -280,7 +282,6 @@ expenses.patch("/expenses/:id", async (c) => {
     writes.push(touchSheet(db, row.sheet_id, now));
     await db.batch(writes);
   }
-  const wrote = changed.length > 0 || statusChanged;
   const updated: ExpenseRow = wrote
     ? { ...row, status: target, ...rowFields(f), split_method: plan.method, ...shareColumns(ctx.ownerId, plan.shares), updated_at: now }
     : row;

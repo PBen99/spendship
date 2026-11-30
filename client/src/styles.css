@@ -198,8 +198,8 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .expense-item { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
 .expense-amount { font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap; }
 .expense-share { display: block; font-weight: 400; color: var(--muted); font-size: .72rem; }
-.split-head { margin: 0; padding: 12px 0 8px; font-size: .82rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
-.split-note { margin: 0; padding: 10px 0 12px; font-size: .84rem; color: var(--warning); }
+.split-detail-head { margin: 0; padding: 12px 0 8px; font-size: .82rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+.split-detail-note { margin: 0; padding: 10px 0 12px; font-size: .84rem; color: var(--warning); }
 .expense-item.void span:first-child, .expense-amount.void { text-decoration: line-through; color: var(--muted); }
 .badge { display: inline-flex; align-items: center; padding: 2px 8px; margin-left: 6px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
 .badge.draft { background: var(--warning-soft); color: var(--warning); }
@@ -358,4 +358,4 @@ a.cat-row:hover { background: var(--surface-2); }
 .split-msg span { flex: 1; }
 .split-msg button { border: 0; background: transparent; padding: 0; font-weight: 700; font-size: .8rem; color: inherit; text-decoration: underline; cursor: pointer; }
 .split-note { margin: 0; font-size: .78rem; color: var(--muted); }
-.amount-sheet.with-step { display: flex; align-items: center; justify-content: center; max-width: 100%; }
+.amount-sheet.with-step { display: flex; align-items: center; justify-content: center; gap: .25em; max-width: 100%; }
