@@ -418,3 +418,9 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .switch-row input[role="switch"]:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
 .summary-preview { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .summary-preview pre { align-self: stretch; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .88rem; line-height: 1.5; }
+
+/* iOS Safari zooms into any focused field whose text is under 16px and does not zoom back out.
+   On touch screens, keep every typed field at 16px or more. */
+@media (pointer: coarse) {
+  .control input, .search input, .split-amt input, .choice-target select { font-size: 16px; }
+}
