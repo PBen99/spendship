@@ -6,6 +6,7 @@ import { chartLabel, donutSegments, draftHint, share, wholePercent } from "@shar
 import type { Sheet, Stats as StatsData, StatsCategory } from "@shared/types";
 import { useApi } from "../api";
 import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
+import { AnimatedMoney } from "../motion";
 import { Link, navigate, useLocation } from "../router";
 
 const ALL_SHEETS = "Tất cả sổ";
@@ -113,7 +114,9 @@ function StatsSum({ scopeName, month, total }: { scopeName: string; month: strin
       <div className="stats-sum-label">
         {scopeName} · {monthTitle(month)}
       </div>
-      <div className="stats-sum-amount">{formatMoney(total)}</div>
+      <div className="stats-sum-amount">
+        <AnimatedMoney id="stats-total" value={total} />
+      </div>
     </div>
   );
 }

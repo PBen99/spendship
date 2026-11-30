@@ -1,10 +1,23 @@
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import { formatMoney } from "@shared/money";
 import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
 import { balanceTone, signedMoney } from "./balances";
 import { useAuth } from "./auth";
+import { reducedMotion } from "./motion";
 import { Link, navigate } from "./router";
 
 type IconName =
@@ -422,6 +435,15 @@ export function useDismiss(open: boolean, close: () => void): RefObject<HTMLDivE
   return ref;
 }
 
+// Closes the surrounding Dialog with its exit animation (spec 015).
+const DialogDismiss = createContext<() => void>(() => {});
+
+/** A button that closes the surrounding Dialog, playing its exit animation. */
+export function DialogClose(props: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "type"> & { ref?: Ref<HTMLButtonElement> }) {
+  const dismiss = useContext(DialogDismiss);
+  return <button type="button" {...props} onClick={dismiss} />;
+}
+
 /** Modal dialog. Focus moves in, Tab stays inside, Escape or a click outside closes it, focus goes back. */
 export function Dialog({
   title,
@@ -435,13 +457,15 @@ export function Dialog({
   onClose: () => void;
   /** Focused when the dialog opens; the first button otherwise. */
   initialFocus?: RefObject<HTMLButtonElement | null>;
+  /** Close buttons inside use DialogClose, so they play the exit animation. */
   children: ReactNode;
 }) {
   const titleId = useId();
   const textId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const [closing, setClosing] = useState(false);
+  // Closing from inside the dialog plays the exit animation first; onAnimationEnd then closes it.
+  const dismiss = () => (reducedMotion() ? onClose() : setClosing(true));
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -453,7 +477,7 @@ export function Dialog({
   function onKeyDown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.stopPropagation();
-      close.current();
+      dismiss();
     } else if (e.key === "Tab") {
       const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]") ?? [])];
       if (items.length === 0) return;
@@ -470,7 +494,11 @@ export function Dialog({
   }
 
   return (
-    <div className="dialog-backdrop" onClick={() => close.current()}>
+    <div
+      className={closing ? "dialog-backdrop closing" : "dialog-backdrop"}
+      onClick={dismiss}
+      onAnimationEnd={(e) => closing && e.target === e.currentTarget && onClose()}
+    >
       <div
         ref={boxRef}
         className="dialog"
@@ -483,7 +511,7 @@ export function Dialog({
       >
         <h2 id={titleId}>{title}</h2>
         {text ? <p id={textId}>{text}</p> : null}
-        {children}
+        <DialogDismiss value={dismiss}>{children}</DialogDismiss>
       </div>
     </div>
   );
@@ -514,9 +542,9 @@ export function ConfirmDialog({
         <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </button>
-        <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={onCancel}>
+        <DialogClose ref={cancelRef} className="btn primary" disabled={busy}>
           {cancelLabel}
-        </button>
+        </DialogClose>
       </div>
     </Dialog>
   );

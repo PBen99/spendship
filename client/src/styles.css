@@ -64,7 +64,8 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.4; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--text); font-family: var(--font); line-height: 1.4; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
 a { color: var(--primary-text); }
@@ -124,8 +125,6 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .empty { background: var(--surface); border: 1.5px dashed var(--line-strong); border-radius: 22px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .empty h2 { margin: 4px 0 0; font-size: 1.1rem; font-weight: 600; }
 .empty p { margin: 0; font-size: .85rem; color: var(--muted); max-width: 30ch; }
-
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 .page-title { margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600; }
 .field .label { font-size: .78rem; color: var(--muted); }
@@ -423,4 +422,58 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
    On touch screens, keep every typed field at 16px or more. */
 @media (pointer: coarse) {
   .control input, .search input, .split-amt input, .choice-target select { font-size: 16px; }
+}
+
+/* Motion (spec 015). */
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); }
+
+/* Page changes: deeper slides forward, shallower slides back, same depth cross-fades (router.tsx). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; animation-timing-function: var(--ease-out); }
+:root[data-nav="forward"]::view-transition-old(root) { animation-name: page-out-left; }
+:root[data-nav="forward"]::view-transition-new(root) { animation-name: page-in-right; }
+:root[data-nav="back"]::view-transition-old(root) { animation-name: page-out-right; }
+:root[data-nav="back"]::view-transition-new(root) { animation-name: page-in-left; }
+.bottom-nav { view-transition-name: bottom-nav; }
+.fab { view-transition-name: fab; }
+@keyframes page-in-right { from { transform: translateX(28%); opacity: 0; } }
+@keyframes page-out-left { to { transform: translateX(-12%); opacity: 0; } }
+@keyframes page-in-left { from { transform: translateX(-12%); opacity: 0; } }
+@keyframes page-out-right { to { transform: translateX(28%); opacity: 0; } }
+
+/* Dialogs. */
+.dialog-backdrop { animation: fade-in .2s ease-out; }
+.dialog { animation: dialog-in .24s var(--ease-out); }
+.dialog-backdrop.closing { animation: fade-out .16s ease-in forwards; pointer-events: none; }
+.dialog-backdrop.closing .dialog { animation: dialog-out .16s ease-in forwards; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+@keyframes dialog-out { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+/* Press feedback: controls shrink a little, wide rows less. */
+.btn, .icon-btn, .chip, .fab, .step-btn, .quick-actions a, .bottom-nav a, .sheet-row, .expense-row, .history-row, a.cat-row {
+  transition: transform .12s var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  &:active:not(:disabled) { transform: scale(var(--press, .95)); }
+}
+.sheet-row, .expense-row, .history-row, a.cat-row { --press: .98; }
+
+/* List rows rise into place when they first appear; the first eight are staggered. */
+:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li {
+  animation: row-in .32s var(--ease-out) backwards;
+  &:nth-child(2) { animation-delay: 30ms; }
+  &:nth-child(3) { animation-delay: 60ms; }
+  &:nth-child(4) { animation-delay: 90ms; }
+  &:nth-child(5) { animation-delay: 120ms; }
+  &:nth-child(6) { animation-delay: 150ms; }
+  &:nth-child(7) { animation-delay: 180ms; }
+  &:nth-child(n+8) { animation-delay: 210ms; }
+}
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Counting amounts keep their width steady. */
+.counting { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation: none !important; }
 }

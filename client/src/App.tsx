@@ -16,7 +16,7 @@ import { SheetForm } from "./pages/SheetForm";
 import { SheetDetail } from "./pages/SheetDetail";
 import { SheetList } from "./pages/SheetList";
 import { Stats } from "./pages/Stats";
-import { Redirect, matchRoute, useLocation } from "./router";
+import { Redirect, matchRoute, setPageLevels, useLocation } from "./router";
 
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin": SignIn,
@@ -26,25 +26,28 @@ const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
 
 type Params = Record<string, string>;
 
-// Matched in order, so "/sheets/new" wins over "/sheets/:id" once that route exists.
-const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
-  ["/", Home],
-  ["/sheets", SheetList],
-  ["/sheets/new", SheetForm],
-  ["/sheets/:id", SheetDetail],
-  ["/sheets/:id/edit", SheetForm],
-  ["/sheets/:id/people", People],
-  ["/sheets/:id/people/:pid/remove", RemovePerson],
-  ["/sheets/:id/settle", SettleUp],
-  ["/sheets/:id/settle/pay", RecordPayment],
-  ["/sheets/:id/settle/share", ShareSummary],
-  ["/settle", SettleChooser],
-  ["/payment-info", PaymentInfo],
-  ["/sheets/:id/expenses/new", NewExpense],
-  ["/expenses/:id", ExpenseDetail],
-  ["/expenses/:id/edit", EditExpense],
-  ["/stats", Stats],
+// Matched in order, so "/sheets/new" wins over "/sheets/:id" once that route exists. The number is the
+// page's level for transitions (spec 015): tabs are 0, and each page one deeper than where it is opened.
+const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
+  ["/", Home, 0],
+  ["/sheets", SheetList, 0],
+  ["/sheets/new", SheetForm, 1],
+  ["/sheets/:id", SheetDetail, 1],
+  ["/sheets/:id/edit", SheetForm, 2],
+  ["/sheets/:id/people", People, 2],
+  ["/sheets/:id/people/:pid/remove", RemovePerson, 3],
+  ["/sheets/:id/settle", SettleUp, 2],
+  ["/sheets/:id/settle/pay", RecordPayment, 3],
+  ["/sheets/:id/settle/share", ShareSummary, 3],
+  ["/settle", SettleChooser, 1],
+  ["/payment-info", PaymentInfo, 1],
+  ["/sheets/:id/expenses/new", NewExpense, 2],
+  ["/expenses/:id", ExpenseDetail, 2],
+  ["/expenses/:id/edit", EditExpense, 3],
+  ["/stats", Stats, 0],
 ];
+
+setPageLevels((path) => SIGNED_IN_PAGES.find(([pattern]) => matchRoute(path, pattern))?.[2] ?? 0);
 
 function Routes() {
   const { user, loading } = useAuth();

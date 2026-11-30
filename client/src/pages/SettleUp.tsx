@@ -6,7 +6,7 @@ import type { Balance, Balances, Payment, PaymentInfo, Sheet } from "@shared/typ
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, useApi } from "../api";
 import { balanceTone, pairTitle, signedMoney, transferTone, useSettleView, type People } from "../balances";
-import { Alert, ConfirmDialog, Dialog, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, payerName } from "../participants";
 import { QrCode } from "../qr";
 import { Link, useLocation } from "../router";
@@ -250,9 +250,7 @@ function SettleBody({
             </span>
           </div>
           <div className="dialog-actions">
-            <button type="button" className="btn primary" onClick={() => setQr(null)}>
-              Đóng
-            </button>
+            <DialogClose className="btn primary">Đóng</DialogClose>
           </div>
         </Dialog>
       ) : null}
@@ -345,9 +343,7 @@ function PaymentDialog({
         <button type="button" className="btn secondary danger" onClick={onUndo}>
           Hoàn tác thanh toán
         </button>
-        <button type="button" className="btn primary" onClick={onClose}>
-          Đóng
-        </button>
+        <DialogClose className="btn primary">Đóng</DialogClose>
       </div>
     </Dialog>
   );
