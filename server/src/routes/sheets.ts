@@ -8,7 +8,7 @@ import { checkCurrency, checkSheetName } from "../shared/expense";
 import { checkParticipantName } from "../shared/participants";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
-import { participantBalances, sheetBalanceSummary } from "./balance-queries";
+import { EVEN, participantBalances, sheetBalanceSummary, type SheetBalance } from "./balance-queries";
 
 export type SheetRow = {
   id: string;
@@ -106,9 +106,6 @@ async function monthSummary(db: D1Database, owner: string, month: string): Promi
   return { totals, counts };
 }
 
-type SheetBalance = { myBalance: number; settled: boolean };
-const EVEN: SheetBalance = { myBalance: 0, settled: true };
-
 function toSheet(row: SheetRow, totals: Totals = {}, balance: SheetBalance = EVEN): Sheet {
   return {
     id: row.id,
@@ -148,17 +145,11 @@ sheets.get("/summary", async (c) => {
   const month = c.req.query("month");
   if (!isMonth(month)) return badMonth(c);
   const owner = c.var.user.id;
-  const [current, previous, rows, order] = await Promise.all([
+  const [current, previous] = await Promise.all([
     monthSummary(c.env.DB, owner, month),
     monthSummary(c.env.DB, owner, prevMonth(month)),
-    participantBalances(c.env.DB, "s.owner_id = ?", [owner]),
-    c.env.DB.prepare("SELECT id FROM sheets WHERE owner_id = ? ORDER BY activity_at DESC, created_at DESC")
-      .bind(owner)
-      .all<{ id: string }>(),
   ]);
-  const balances = sheetBalanceSummary(rows);
-  const unsettledSheets = order.results.map((r) => r.id).filter((id) => balances.get(id)?.settled === false);
-  const body: Summary = { month: current, previous, unsettledSheets };
+  const body: Summary = { month: current, previous };
   return c.json(body);
 });
 

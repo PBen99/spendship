@@ -111,3 +111,16 @@ export function insertPayment(
     .run(id, sheetId, p.from, p.to, p.amount, p.method ?? "bank", p.paidOn ?? "2026-11-20", owner.owner_id, Date.now());
   return id;
 }
+
+/** A shared sheet "Trip" created through the API with "An" and "Huy"; returns the sheet and participant ids. */
+export async function sharedSheet(client: Client): Promise<{ sheet: string; owner: string; an: string; huy: string }> {
+  const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
+  const sheet = ((await res.json()) as { sheet: { id: string } }).sheet.id;
+  const people = ((await (await client.get(`/api/sheets/${sheet}/participants`)).json()) as { participants: { id: string }[] })
+    .participants;
+  const [owner, an, huy] = people.map((p) => p.id) as [string, string, string];
+  return { sheet, owner, an, huy };
+}
+
+/** An equal split between the given participant ids. */
+export const equal = (...participants: string[]) => ({ method: "equal", participants });

@@ -181,7 +181,6 @@ describe("sheets API", () => {
       expect(await summary(other)).toEqual({
         month: { totals: {}, counts: {} },
         previous: { totals: {}, counts: {} },
-        unsettledSheets: [],
       });
       expect((await summary(owner)).month.totals).toEqual({ VND: 400 });
     });
@@ -223,4 +222,5 @@ describe("sheets API", () => {
     const list = ((await (await client.get("/api/sheets?month=2026-11")).json()) as { sheets: SheetJson[] }).sheets;
     expect(list.find((s) => s.id === shared)!.totals.VND).toBe(140000);
   });
+
 });

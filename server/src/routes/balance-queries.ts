@@ -13,6 +13,9 @@ export type BalanceRow = {
   received: number;
 };
 
+/** Sheet order of participant `p` (owner first, then by creation), 0-based; one pass per sheet. */
+export const POSITION = "ROW_NUMBER() OVER (PARTITION BY p.sheet_id ORDER BY p.user_id IS NULL, p.created_at, p.rowid) - 1";
+
 /** paid − share + sent − received: positive when the others owe this person. */
 export const balanceOf = (r: BalanceRow) => r.paid - r.share + r.sent - r.received;
 
@@ -24,8 +27,7 @@ export async function participantBalances(db: D1Database, sheetWhere: string, bi
   const { results } = await db
     .prepare(
       `SELECT p.sheet_id, p.id, p.name, p.user_id, p.removed_at,
-              (SELECT COUNT(*) FROM participants q WHERE q.sheet_id = p.sheet_id
-                 AND (q.user_id IS NULL, q.created_at, q.rowid) < (p.user_id IS NULL, p.created_at, p.rowid)) AS position,
+              ${POSITION} AS position,
               COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.paid_by = p.id AND e.status = 'ready'), 0) AS paid,
               COALESCE((SELECT SUM(x.amount) FROM expense_shares x JOIN expenses e ON e.id = x.expense_id
                          WHERE x.participant_id = p.id AND e.status = 'ready'), 0) AS share,
@@ -40,11 +42,14 @@ export async function participantBalances(db: D1Database, sheetWhere: string, bi
   return results;
 }
 
+export type SheetBalance = { myBalance: number; settled: boolean };
+export const EVEN: SheetBalance = { myBalance: 0, settled: true };
+
 /** Per sheet: the owner's balance and whether every balance is 0. */
-export function sheetBalanceSummary(rows: readonly BalanceRow[]): Map<string, { myBalance: number; settled: boolean }> {
-  const map = new Map<string, { myBalance: number; settled: boolean }>();
+export function sheetBalanceSummary(rows: readonly BalanceRow[]): Map<string, SheetBalance> {
+  const map = new Map<string, SheetBalance>();
   for (const r of rows) {
-    const entry = map.get(r.sheet_id) ?? { myBalance: 0, settled: true };
+    const entry = map.get(r.sheet_id) ?? { ...EVEN };
     const b = balanceOf(r);
     if (r.user_id !== null) entry.myBalance = b;
     if (b !== 0) entry.settled = false;

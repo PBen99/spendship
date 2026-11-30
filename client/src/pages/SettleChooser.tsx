@@ -1,5 +1,5 @@
 import { localToday, monthOf } from "@shared/dates";
-import type { Sheet, Summary } from "@shared/types";
+import type { Sheet } from "@shared/types";
 import { useApi } from "../api";
 import { Icon, LoadError, Loading, SheetRow } from "../components";
 import { Link, Redirect } from "../router";
@@ -7,24 +7,12 @@ import { Link, Redirect } from "../router";
 /** "Chọn sổ": the sheets that are not settled, when Home's "Thanh toán" has more than one to open. */
 export function SettleChooser() {
   const month = monthOf(localToday());
-  const summary = useApi<Summary>(`/api/summary?month=${month}`);
   const sheetsRes = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${month}`);
-  const error = summary.error || sheetsRes.error;
-  if (error) {
-    return (
-      <LoadError
-        error={error}
-        reload={() => {
-          summary.reload();
-          sheetsRes.reload();
-        }}
-      />
-    );
-  }
-  if (!summary.data || !sheetsRes.data) return <Loading full />;
+  if (sheetsRes.error) return <LoadError error={sheetsRes.error} reload={sheetsRes.reload} />;
+  if (!sheetsRes.data) return <Loading full />;
 
-  const wanted = summary.data.unsettledSheets;
-  const sheets = wanted.map((id) => sheetsRes.data!.sheets.find((s) => s.id === id)).filter((s): s is Sheet => !!s);
+  // Already in activity order from the server.
+  const sheets = sheetsRes.data.sheets.filter((s) => !s.settled);
   if (sheets.length === 0) return <Redirect to="/" />;
   if (sheets.length === 1) return <Redirect to={`/sheets/${encodeURIComponent(sheets[0]!.id)}/settle`} />;
 

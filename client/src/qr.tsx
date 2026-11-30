@@ -41,11 +41,14 @@ export function QrCode({ payload, label, size = 200 }: { payload: string; label:
   );
 }
 
+const PNG_SCALE = 8;
+
 /** The same code as a PNG file, for the device share sheet. */
-export async function qrPng(payload: string, name = "ma-qr.png", scale = 8): Promise<File> {
+export async function qrPng(payload: string): Promise<File> {
   const data = modules(payload);
   const n = data.length;
   const canvas = document.createElement("canvas");
+  const scale = PNG_SCALE;
   canvas.width = canvas.height = n * scale;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no canvas");
@@ -55,5 +58,5 @@ export async function qrPng(payload: string, name = "ma-qr.png", scale = 8): Pro
   data.forEach((row, y) => row.forEach((on, x) => on && ctx.fillRect(x * scale, y * scale, scale, scale)));
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("no png");
-  return new File([blob], name, { type: "image/png" });
+  return new File([blob], "ma-qr.png", { type: "image/png" });
 }

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { Transfer } from "@shared/balances";
 import { formatMoney } from "@shared/money";
-import type { PaymentInfo } from "@shared/types";
+import type { Balances, PaymentInfo, Sheet } from "@shared/types";
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
+import { FAILED } from "../api";
 import { useAuth } from "../auth";
-import { orderTransfers, peopleOf, transfersOf, type People } from "../balances";
+import { useSettleView, type People } from "../balances";
 import { Alert, Icon, LoadError, Loading, NotFound } from "../components";
 import { QrCode, qrPng } from "../qr";
 import { Link } from "../router";
@@ -22,7 +23,7 @@ export function summaryText(
   info: PaymentInfo | null,
 ): string {
   const name = (pid: string) => {
-    const p = people.get(pid);
+    const p = people.get(pid)?.participant;
     return p?.isOwner ? ownerName : (p?.name ?? "");
   };
   const lines = [`${sheetName} · tổng ${formatMoney(total)}`];
@@ -37,19 +38,32 @@ export function ShareSummary({ params }: { params: Params }) {
   const id = params.id!;
   const { user } = useAuth();
   const { data, error, notFound, reload } = useSettleData(id);
+  if (notFound) return <NotFound />;
+  if (error) return <LoadError error={error} reload={reload} />;
+  if (!data || !user) return <Loading full />;
+  return <ShareBody id={id} sheet={data.sheet} balances={data.balances} info={data.info} ownerName={user.displayName} />;
+}
+
+function ShareBody({
+  id,
+  sheet,
+  balances,
+  info,
+  ownerName,
+}: {
+  id: string;
+  sheet: Sheet;
+  balances: Balances;
+  info: PaymentInfo | null;
+  ownerName: string;
+}) {
+  const { people, transfers } = useSettleView(balances);
   const [withQr, setWithQr] = useState(true);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
-  if (notFound) return <NotFound />;
-  if (error) return <LoadError error={error} reload={reload} />;
-  if (!data || !user) return <Loading full />;
-
-  const { sheet, balances, info } = data;
-  const people = peopleOf(balances);
-  const transfers = orderTransfers(people, transfersOf(balances));
   const qrOn = withQr && info !== null;
-  const text = summaryText(sheet.name, balances.total, transfers, people, user.displayName, qrOn ? info : null);
+  const text = summaryText(sheet.name, balances.total, transfers, people, ownerName, qrOn ? info : null);
   const payload = info ? vietqrPayload({ bin: info.bankBin, accountNumber: info.accountNumber }) : null;
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
@@ -59,7 +73,7 @@ export function ShareSummary({ params }: { params: Params }) {
       await navigator.clipboard.writeText(text);
       setCopied(true);
     } catch {
-      setFailed("Đã có lỗi. Hãy thử lại.");
+      setFailed(FAILED);
     }
   }
 
@@ -71,7 +85,7 @@ export function ShareSummary({ params }: { params: Params }) {
       await navigator.share(withFiles ? { text, files } : { text });
     } catch (err) {
       // Closing the share sheet is not a failure.
-      if (!(err instanceof DOMException && err.name === "AbortError")) setFailed("Đã có lỗi. Hãy thử lại.");
+      if (!(err instanceof DOMException && err.name === "AbortError")) setFailed(FAILED);
     }
   }
 

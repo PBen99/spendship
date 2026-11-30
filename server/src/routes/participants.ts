@@ -5,7 +5,7 @@ import { str } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
 import type { Participant } from "../shared/types";
-import { balanceOf, participantBalances } from "./balance-queries";
+import { POSITION, balanceOf, participantBalances } from "./balance-queries";
 import { loadOwnedSheet, touchSheet } from "./sheets";
 
 type ParticipantRow = {
@@ -48,17 +48,18 @@ const PAYMENTS = "(SELECT COUNT(*) FROM payments m WHERE m.from_participant = p.
 participants.get("/sheets/:id/participants", async (c) => {
   const sheet = await loadOwnedSheet(c, c.req.param("id"));
   if (!sheet) return notFound(c);
-  const { results } = await c.env.DB.prepare(
-    `SELECT p.id, p.name, p.user_id, p.removed_at, p.created_at,
-            (SELECT COUNT(*) FROM participants q WHERE q.sheet_id = p.sheet_id
-               AND (q.user_id IS NULL, q.created_at, q.rowid) < (p.user_id IS NULL, p.created_at, p.rowid)) AS position,
-            ${EXPENSES} AS expense_count, ${PAYMENTS} AS payment_count
-       FROM participants p WHERE p.sheet_id = ?
-      ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
-  )
-    .bind(sheet.id)
-    .all<ParticipantRow>();
-  const balances = new Map((await participantBalances(c.env.DB, "s.id = ?", [sheet.id])).map((r) => [r.id, balanceOf(r)]));
+  const [{ results }, rows] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT p.id, p.name, p.user_id, p.removed_at, p.created_at, ${POSITION} AS position,
+              ${EXPENSES} AS expense_count, ${PAYMENTS} AS payment_count
+         FROM participants p WHERE p.sheet_id = ?
+        ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
+    )
+      .bind(sheet.id)
+      .all<ParticipantRow>(),
+    participantBalances(c.env.DB, "s.id = ?", [sheet.id]),
+  ]);
+  const balances = new Map(rows.map((r) => [r.id, balanceOf(r)]));
   return c.json({ participants: results.map((r) => toParticipant(r, balances.get(r.id) ?? 0)) });
 });
 
@@ -89,15 +90,15 @@ participants.post("/sheets/:id/participants", async (c) => {
   return c.json({ participant }, 201);
 });
 
-/** A participant of a sheet owned by the signed-in user, with the number of expenses and payments they are in. */
+/** A participant of a sheet owned by the signed-in user; `use_count` counts the expenses and payments they are in. */
 async function loadOwnedParticipant(c: AppContext, id: string) {
   return c.env.DB.prepare(
-    `SELECT p.id, p.sheet_id, p.user_id, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS expense_count
+    `SELECT p.id, p.sheet_id, p.user_id, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS use_count
        FROM participants p JOIN sheets s ON s.id = p.sheet_id
       WHERE p.id = ? AND s.owner_id = ?`,
   )
     .bind(id, c.var.user.id)
-    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; expense_count: number }>();
+    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; use_count: number }>();
 }
 
 participants.delete("/participants/:id", async (c) => {
@@ -110,7 +111,7 @@ participants.delete("/participants/:id", async (c) => {
 
   if (moveTo === undefined) {
     await db.batch([
-      p.expense_count === 0
+      p.use_count === 0
         ? db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id)
         : db.prepare("UPDATE participants SET removed_at = ? WHERE id = ?").bind(now, p.id),
       touchSheet(db, p.sheet_id, now),

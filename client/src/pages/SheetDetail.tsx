@@ -4,7 +4,7 @@ import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shar
 import { formatMoney, sumReady } from "@shared/money";
 import type { Balances, Expense, Participant, Sheet } from "@shared/types";
 import { useApi } from "../api";
-import { hasBalances, myBalanceLabel, signedMoney } from "../balances";
+import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
 import { CategoryIcon } from "../categoryIcons";
 import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
 import { AvatarStack, payerName } from "../participants";
@@ -113,7 +113,7 @@ function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: st
           <span>Số dư của bạn · Chủ sổ</span>
           {names.length > 0 ? <AvatarStack names={names} href={`${base}/people`} label="Thành viên" /> : null}
         </div>
-        <div className={`balance-amount${n > 0 ? " positive" : n < 0 ? " negative" : ""}`}>{signedMoney(n)}</div>
+        <div className={`balance-amount ${balanceTone(n)}`}>{signedMoney(n)}</div>
         <div className="balance-label">{myBalanceLabel(n)}</div>
         <div className="balance-total">
           <span>Tổng chuyến đi</span>

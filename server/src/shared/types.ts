@@ -64,7 +64,7 @@ export type Participant = {
 
 export type MonthSummary = { totals: Totals; counts: Counts };
 
-export type Summary = { month: MonthSummary; previous: MonthSummary; unsettledSheets: string[] };
+export type Summary = { month: MonthSummary; previous: MonthSummary };
 
 export type StatsCategory = { category: Category; amount: number; count: number };
 

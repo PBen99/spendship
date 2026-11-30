@@ -71,8 +71,8 @@ export function Home() {
   const total = hasSheets ? (ready?.month.totals.VND ?? 0) : 0;
 
   const addHref = hasSheets ? `/sheets/${sheets[0]!.id}/expenses/new` : "/sheets/new";
-  const unsettled = ready?.unsettledSheets ?? [];
-  const settleHref = unsettled.length === 1 ? `/sheets/${encodeURIComponent(unsettled[0]!)}/settle` : "/settle";
+  const unsettled = sheets.filter((s) => !s.settled);
+  const settleHref = unsettled.length === 1 ? `/sheets/${encodeURIComponent(unsettled[0]!.id)}/settle` : "/settle";
 
   return (
     <main className="screen with-nav">

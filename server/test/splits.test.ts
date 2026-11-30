@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { makeClient, signedIn, type Client } from "./client";
+import { equal, makeClient, sharedSheet as setup, signedIn, type Client } from "./client";
 
 type Json = Record<string, any>;
 const body = { amount: 100000, item: "Vé", category: "food", spentOn: "2026-11-10" };
 
-async function setup(client: Client) {
-  const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
-  const sheet = ((await res.json()) as Json).sheet.id as string;
-  const people = (((await (await client.get(`/api/sheets/${sheet}/participants`)).json()) as Json).participants as Json[]);
-  const [owner, an, huy] = people.map((p) => p.id as string);
-  return { sheet, owner, an, huy };
-}
 const post = async (client: Client, sheet: string, b: Json) => {
   const res = await client.post(`/api/sheets/${sheet}/expenses`, b);
   return { res, json: (await res.json()) as Json };
@@ -18,7 +11,6 @@ const post = async (client: Client, sheet: string, b: Json) => {
 const detail = async (client: Client, id: string) =>
   ((await (await client.get(`/api/expenses/${id}`)).json()) as Json).expense as Json;
 const exact = (...shares: [string, number][]) => ({ method: "exact", shares: shares.map(([participantId, amount]) => ({ participantId, amount })) });
-const equal = (...participants: string[]) => ({ method: "equal", participants });
 const count = (c: Client, table = "expenses") => (c.sqlite.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 const splitError = (json: Json, message = "Các phần phải bằng tổng.") => expect(json).toEqual({ errors: { split: message } });
 
