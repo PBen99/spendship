@@ -1,6 +1,6 @@
 # 007 – Balances and settling up
 
-Status: draft
+Status: in progress
 
 ## Goal
 Once a shared sheet records who paid (005) and who shares each expense (006), the people on it
@@ -248,12 +248,12 @@ Endpoints (session required, owner only, `404` otherwise):
 - [x] Server: balances endpoint, payments create / delete, `myBalance` on sheets and summary,
       participant `balance`, removal moving payments; tests incl. refusals and `404`.
 - [x] Server: payment info endpoints; tests incl. another user's info.
-- [ ] Client: balance card and actions on the shared sheet; balances on Home and the sheets
+- [x] Client: balance card and actions on the shared sheet; balances on Home and the sheets
       list; Home "Thanh toán" and "Chọn sổ".
-- [ ] Client: "Thanh toán" page (transfers, "Chi tiết", "Mã QR", "Số dư từng người", history,
+- [x] Client: "Thanh toán" page (transfers, "Chi tiết", "Mã QR", "Số dư từng người", history,
       "Xem tất cả", undo dialog) and "Ghi nhận thanh toán".
-- [ ] Client: "Thông tin thanh toán" page and its entries; the QR card on "Thanh toán".
-- [ ] Client: "Chia sẻ tóm tắt"; balance text on "Thành viên" and the remove page.
+- [x] Client: "Thông tin thanh toán" page and its entries; the QR card on "Thanh toán".
+- [x] Client: "Chia sẻ tóm tắt"; balance text on "Thành viên" and the remove page.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark, including
       scanning a QR code with a banking app; set `Status: done`.
 
