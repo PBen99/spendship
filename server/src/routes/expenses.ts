@@ -29,6 +29,7 @@ type ExpenseRow = {
   category: Category | null;
   spent_on: string;
   note: string | null;
+  paid_by: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -50,6 +51,7 @@ const toExpense = (r: ExpenseRow): Expense => ({
   category: r.category,
   spentOn: r.spent_on,
   note: r.note,
+  paidBy: r.paid_by,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -61,6 +63,7 @@ const fieldsOf = (r: ExpenseRow): ExpenseFields => ({
   category: r.category,
   spentOn: r.spent_on,
   note: r.note,
+  paidBy: r.paid_by,
 });
 
 const rowFields = (f: ExpenseFields) => ({
@@ -135,6 +138,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
     category: f.category,
     spent_on: f.spentOn,
     note: f.note,
+    paid_by: f.paidBy,
     created_at: now,
     updated_at: now,
   };

@@ -19,6 +19,7 @@ export type Expense = {
   category: Category | null;
   spentOn: string;
   note: string | null;
+  paidBy: string | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -26,6 +27,8 @@ export type Expense = {
 export type ExpenseEvent = { kind: EventKind; detail: string | null; at: number };
 
 export type ExpenseDetail = Expense & { sheetName: string; history: ExpenseEvent[] };
+
+export type Participant = { id: string; name: string; isOwner: boolean; removed: boolean; paidCount: number };
 
 export type MonthSummary = { totals: Totals; counts: Counts };
 

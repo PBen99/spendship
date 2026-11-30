@@ -28,6 +28,10 @@ import {
 
 const base = { currency: "VND", spentOn: "2026-11-29" };
 
+const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
+  amount: null, currency: "VND", item: null, category: null, spentOn: "2026-11-29", note: null, paidBy: null, ...over,
+});
+
 describe("dates", () => {
   it("month arithmetic crosses years", () => {
     expect(prevMonth("2026-01")).toBe("2025-12");
@@ -83,7 +87,7 @@ describe("expense rules", () => {
     );
     expect(r).toEqual({
       ok: true,
-      value: { amount: 3650, currency: "VND", item: "Lunch", category: "food", spentOn: "2026-11-29", note: null },
+      value: { amount: 3650, currency: "VND", item: "Lunch", category: "food", spentOn: "2026-11-29", note: null, paidBy: null },
     });
   });
   it("lets a draft miss fields but not everything", () => {
@@ -145,7 +149,7 @@ describe("expense rules", () => {
     expect(historyText("restored_ready", null)).toBe("Khôi phục và chốt");
   });
   it("lists missing fields, categories and changes", () => {
-    const f: ExpenseFields = { amount: null, currency: "VND", item: null, category: null, spentOn: "2026-11-29", note: null };
+    const f: ExpenseFields = fields();
     expect(missingForReady(f)).toEqual(["amount", "item", "category"]);
     expect(missingForReady({ ...f, amount: 1, item: "a", category: "food" })).toEqual([]);
     expect(CATEGORY_KEYS).toHaveLength(9);
@@ -161,5 +165,13 @@ describe("expense rules", () => {
     expect(checkSheetName("Trip")).toBeNull();
     expect(checkSheetName("😀".repeat(50))).toBeNull();
     expect(checkSheetName("😀".repeat(51))).toBe("Tối đa 50 ký tự.");
+  });
+  it("payer in validation and history", () => {
+    const ok = validateExpenseBody({ amount: 1, item: "x", category: "food", spentOn: "2026-11-10", paidBy: "p1" }, "ready");
+    expect(ok.ok && ok.value.paidBy).toBe("p1");
+    expect(validateExpenseBody({ amount: 1, item: "x", category: "food", spentOn: "2026-11-10", paidBy: 5 }, "ready"))
+      .toMatchObject({ ok: false, errors: { paidBy: "Chọn người trả." } });
+    expect(changedFields(fields({ paidBy: "a" }), fields({ paidBy: "b" }))).toEqual(["payer"]);
+    expect(historyText("edited", "payer")).toBe("Đã sửa người trả");
   });
 });
