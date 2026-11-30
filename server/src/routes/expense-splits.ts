@@ -1,4 +1,4 @@
-import { SPLIT_MESSAGES, isBalanced, resolveSplit, splitEqually, type Share, type SplitInput, type SplitMethod } from "../shared/splits";
+import { resolveSplit, splitEqually, type Share, type SplitInput, type SplitMethod } from "../shared/splits";
 import { ownerParticipant } from "./sheets";
 
 /** Selected next to `e.*`: the owner's part, how many people have a part, and the sum of the parts. */
@@ -17,7 +17,7 @@ export type SplitContext = {
   /** The stored split of the expense, null for a new expense. */
   current: { method: SplitMethod; shares: Share[] } | null;
   ownerId: string;
-  /** More than one active participant. */
+  /** More than one active participant, or the expense still holds a part of someone but the owner. */
   shared: boolean;
 };
 
@@ -41,13 +41,14 @@ export async function loadSplitContext(db: D1Database, sheetId: string, expenseI
     expenseId === null ? null : db.prepare("SELECT split_method FROM expenses WHERE id = ?").bind(expenseId).first<SplitMethod>("split_method"),
   ]);
   const order = people.results.map((p) => p.id);
+  const keepsOthers = (stored?.results ?? []).some((s) => s.participantId !== ownerId);
   const active = new Set(people.results.filter((p) => p.removed_at === null).map((p) => p.id));
   return {
     order,
     active,
     current: stored && method ? { method, shares: stored.results } : null,
     ownerId,
-    shared: active.size > 1,
+    shared: active.size > 1 || keepsOthers,
   };
 }
 
@@ -73,9 +74,6 @@ export function planSplit(ctx: SplitContext, input: SplitInput | null, amount: n
   const ids = stored.length > 0 ? stored.map((s) => s.participantId) : ctx.order.filter((id) => ctx.active.has(id));
   return { ok: true, method: "equal", shares: splitEqually(amount, ids) };
 }
-
-export const unbalanced = (amount: number | null, shares: readonly Share[]) => !isBalanced(amount, shares);
-export const UNBALANCED_MESSAGE = SPLIT_MESSAGES.unbalanced;
 
 /** Replaces the split of an expense; run in the same batch as the expense write. */
 export function splitWrites(db: D1Database, expenseId: string, method: SplitMethod, shares: readonly Share[]): D1PreparedStatement[] {

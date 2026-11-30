@@ -79,11 +79,16 @@ describe("expense splits API", () => {
 
     const ex = (await post(client, sheet, { ...body, amount: 100000, status: "ready", split: exact([owner, 60000], [an, 40000]) })).json.expense
       .id as string;
-    const before = client.sqlite.db.prepare("SELECT * FROM expenses WHERE id = ?").get(ex);
+    const snap = () => [
+      client.sqlite.db.prepare("SELECT * FROM expenses WHERE id = ?").get(ex),
+      client.sqlite.db.prepare("SELECT * FROM expense_shares WHERE expense_id = ? ORDER BY participant_id").all(ex),
+      client.sqlite.db.prepare("SELECT * FROM expense_events WHERE expense_id = ?").all(ex),
+    ];
+    const before = snap();
     const refused = await client.patch(`/api/expenses/${ex}`, { ...body, amount: 120000 });
     expect(refused.status).toBe(400);
     splitError((await refused.json()) as Json);
-    expect(client.sqlite.db.prepare("SELECT * FROM expenses WHERE id = ?").get(ex)).toEqual(before);
+    expect(snap()).toEqual(before);
 
     const draft = (await post(client, sheet, { ...body, amount: 100000, status: "draft", split: exact([owner, 60000], [an, 40000]) })).json.expense
       .id as string;
@@ -145,6 +150,19 @@ describe("expense splits API", () => {
     const created = await post(client, sheet, { ...body, status: "draft", split: exact([owner, 50000], [huy, 50000]) });
     expect(created.res.status).toBe(400);
     splitError(created.json, "Chọn người trong sổ.");
+  });
+
+  it("kept parts survive edits when everyone but the owner is removed", async () => {
+    const client = await signedIn();
+    const { sheet, an, huy } = await setup(client);
+    const id = (await post(client, sheet, { ...body, amount: 90000, status: "ready" })).json.expense.id as string;
+    client.sqlite.db.prepare("UPDATE participants SET removed_at = 1 WHERE id IN (?, ?)").run(an, huy);
+    const r = await client.patch(`/api/expenses/${id}`, { ...body, amount: 90000, note: "x" });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as Json).expense).toMatchObject({ myShare: 30000, shareCount: 3, balanced: true });
+    const e = await detail(client, id);
+    expect(e.split.shares.map((x: Json) => x.amount)).toEqual([30000, 30000, 30000]);
+    expect(e.history[0].detail).toBe("note");
   });
 
   it("private sheet ignores split", async () => {

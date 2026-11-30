@@ -17,16 +17,14 @@ import {
 import type { Category } from "../shared/expense";
 import type { Currency } from "../shared/money";
 import { PAYER_MESSAGE } from "../shared/participants";
-import { parseSplit, sameSplit, type SplitMethod } from "../shared/splits";
+import { SPLIT_MESSAGES, isBalanced, parseSplit, sameSplit, type SplitMethod } from "../shared/splits";
 import type { Expense, ExpenseDetail, ExpenseEvent } from "../shared/types";
 import {
   SHARE_COLUMNS,
-  UNBALANCED_MESSAGE,
   loadSplitContext,
   planSplit,
   shareColumns,
   splitWrites,
-  unbalanced,
   type ShareColumns,
 } from "./expense-splits";
 import { loadOwnedSheet, ownerParticipant, touchSheet } from "./sheets";
@@ -165,7 +163,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   const ctx = await loadSplitContext(db, sheet.id, null);
   const plan = planSplit(ctx, parsed.value, f.amount);
   if (!plan.ok) return badSplit(c, plan.error);
-  if (status === "ready" && unbalanced(f.amount, plan.shares)) return badSplit(c, UNBALANCED_MESSAGE);
+  if (status === "ready" && !isBalanced(f.amount, plan.shares)) return badSplit(c, SPLIT_MESSAGES.unbalanced);
 
   const now = Date.now();
   const id = crypto.randomUUID();
@@ -266,10 +264,10 @@ expenses.patch("/expenses/:id", async (c) => {
   const ctx = await loadSplitContext(db, row.sheet_id, row.id);
   const plan = planSplit(ctx, parsed.value, f.amount);
   if (!plan.ok) return badSplit(c, plan.error);
-  if (target === "ready" && unbalanced(f.amount, plan.shares)) return badSplit(c, UNBALANCED_MESSAGE);
+  if (target === "ready" && !isBalanced(f.amount, plan.shares)) return badSplit(c, SPLIT_MESSAGES.unbalanced);
 
   const changed = changedFields(fieldsOf(row), f);
-  // Nothing to compare when the expense had no parts yet (no amount): that is not an edit of the split.
+  // The first parts of a Draft that had no amount are not a change of the split, so they are not logged.
   const before = { method: row.split_method, shares: ctx.current?.shares ?? [] };
   if (before.shares.length > 0 && !sameSplit(before, plan)) changed.push("split");
   const statusChanged = target !== row.status;
@@ -282,14 +280,10 @@ expenses.patch("/expenses/:id", async (c) => {
     writes.push(touchSheet(db, row.sheet_id, now));
     await db.batch(writes);
   }
-  const updated: ExpenseRow = {
-    ...row,
-    status: target,
-    ...rowFields(f),
-    split_method: plan.method,
-    ...shareColumns(ctx.ownerId, plan.shares),
-    updated_at: changed.length > 0 || statusChanged ? now : row.updated_at,
-  };
+  const wrote = changed.length > 0 || statusChanged;
+  const updated: ExpenseRow = wrote
+    ? { ...row, status: target, ...rowFields(f), split_method: plan.method, ...shareColumns(ctx.ownerId, plan.shares), updated_at: now }
+    : row;
   return c.json({ expense: toExpense(updated) });
 });
 
@@ -305,7 +299,7 @@ expenses.post("/expenses/:id/status", async (c) => {
     if (missing.length > 0) {
       return c.json({ errors: Object.fromEntries(missing.map((k) => [k, READY_MESSAGES[k]])) }, 400);
     }
-    if (row.share_sum !== row.amount) return badSplit(c, UNBALANCED_MESSAGE);
+    if (!isBalanced(row.amount, [{ participantId: "", amount: row.share_sum }])) return badSplit(c, SPLIT_MESSAGES.unbalanced);
   }
   const now = Date.now();
   const db = c.env.DB;
