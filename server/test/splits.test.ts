@@ -139,8 +139,7 @@ describe("expense splits API", () => {
     const client = await signedIn();
     const { sheet, owner, huy } = await setup(client);
     const id = (await post(client, sheet, { ...body, status: "ready" })).json.expense.id as string;
-    // Removal with parts is task 4's; mark Huy removed the way "keep" does.
-    client.sqlite.db.prepare("UPDATE participants SET removed_at = 1 WHERE id = ?").run(huy);
+    expect((await client.delete(`/api/participants/${huy}`)).status).toBe(204);
     const r = await client.patch(`/api/expenses/${id}`, { ...body, split: exact([owner, 50000], [huy, 50000]) });
     expect(r.status).toBe(200);
     expect((await detail(client, id)).split.shares.map((s: Json) => [s.removed, s.amount])).toEqual([
@@ -156,7 +155,7 @@ describe("expense splits API", () => {
     const client = await signedIn();
     const { sheet, an, huy } = await setup(client);
     const id = (await post(client, sheet, { ...body, amount: 90000, status: "ready" })).json.expense.id as string;
-    client.sqlite.db.prepare("UPDATE participants SET removed_at = 1 WHERE id IN (?, ?)").run(an, huy);
+    for (const gone of [an, huy]) expect((await client.delete(`/api/participants/${gone}`)).status).toBe(204);
     const r = await client.patch(`/api/expenses/${id}`, { ...body, amount: 90000, note: "x" });
     expect(r.status).toBe(200);
     expect(((await r.json()) as Json).expense).toMatchObject({ myShare: 30000, shareCount: 3, balanced: true });

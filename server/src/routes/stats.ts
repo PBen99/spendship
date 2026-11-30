@@ -20,20 +20,27 @@ stats.get("/stats", async (c) => {
   const sheetId = c.req.query("sheet");
   const [scope, scopeBinds] = sheetId === undefined ? ["", []] : [" AND s.id = ?", [sheetId]];
   const binds = [c.var.user.id, ...scopeBinds, ...monthRange(month)];
-  const base = `FROM expenses e JOIN sheets s ON s.id = e.sheet_id
+  // Only the owner's own part counts (spec 006); the owner's participant is the one with a user.
+  const mine = `JOIN expense_shares my ON my.expense_id = e.id
+        JOIN participants mp ON mp.id = my.participant_id AND mp.user_id IS NOT NULL`;
+  // Drafts may have no amount and so no part: the owner's part is left-joined as one unit.
+  const minePart = `LEFT JOIN (SELECT x.expense_id, x.amount FROM expense_shares x
+        JOIN participants xp ON xp.id = x.participant_id AND xp.user_id IS NOT NULL) my ON my.expense_id = e.id`;
+  const base = (join: string) => `FROM expenses e JOIN sheets s ON s.id = e.sheet_id ${join}
         WHERE s.owner_id = ?${scope} AND e.spent_on >= ? AND e.spent_on < ? AND e.currency = 'VND'`;
 
   const [owned, ready, draft] = await Promise.all([
     sheetId === undefined ? true : loadOwnedSheet(c, sheetId),
     c.env.DB.prepare(
-      `SELECT e.category AS category, SUM(e.amount) AS amount, COUNT(*) AS n ${base}
-          AND e.status = 'ready' GROUP BY e.category`,
+      `SELECT e.category AS category, SUM(my.amount) AS amount, COUNT(*) AS n ${base(mine)}
+          AND my.amount > 0 AND e.status = 'ready' GROUP BY e.category`,
     )
       .bind(...binds)
       .all<{ category: Category; amount: number; n: number }>(),
     // An aggregate without GROUP BY always returns exactly one row.
     c.env.DB.prepare(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(e.amount), 0) AS amount, MIN(e.id) AS id ${base} AND e.status = 'draft'`,
+      `SELECT COUNT(*) AS n, COALESCE(SUM(my.amount), 0) AS amount, MIN(e.id) AS id ${base(minePart)}
+          AND e.status = 'draft' AND (e.amount IS NULL OR my.amount > 0)`,
     )
       .bind(...binds)
       .first<{ n: number; amount: number; id: string }>()

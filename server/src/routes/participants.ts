@@ -7,14 +7,14 @@ import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
 import type { Participant } from "../shared/types";
 import { loadOwnedSheet, touchSheet } from "./sheets";
 
-type ParticipantRow = { id: string; name: string; user_id: string | null; removed_at: number | null; paid_count: number };
+type ParticipantRow = { id: string; name: string; user_id: string | null; removed_at: number | null; expense_count: number };
 
 export const participants = new Hono<AppEnv>();
 
 participants.use("/participants/*", requireUser);
 
 function toParticipant(r: ParticipantRow): Participant {
-  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, paidCount: r.paid_count };
+  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, expenseCount: r.expense_count };
 }
 
 participants.get("/sheets/:id/participants", async (c) => {
@@ -22,7 +22,9 @@ participants.get("/sheets/:id/participants", async (c) => {
   if (!sheet) return notFound(c);
   const { results } = await c.env.DB.prepare(
     `SELECT p.id, p.name, p.user_id, p.removed_at,
-            (SELECT COUNT(*) FROM expenses e WHERE e.paid_by = p.id) AS paid_count
+            (SELECT COUNT(*) FROM expenses e
+              WHERE e.paid_by = p.id
+                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id)) AS expense_count
        FROM participants p WHERE p.sheet_id = ?
       ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
   )
@@ -53,20 +55,22 @@ participants.post("/sheets/:id/participants", async (c) => {
     ),
     touchSheet(c.env.DB, sheet.id, now),
   ]);
-  const participant: Participant = { id, name, isOwner: false, removed: false, paidCount: 0 };
+  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0 };
   return c.json({ participant }, 201);
 });
 
-/** A participant of a sheet owned by the signed-in user, with the number of expenses they paid. */
+/** A participant of a sheet owned by the signed-in user, with the number of expenses they paid or have a part in. */
 async function loadOwnedParticipant(c: AppContext, id: string) {
   return c.env.DB.prepare(
     `SELECT p.id, p.sheet_id, p.user_id, p.removed_at,
-            (SELECT COUNT(*) FROM expenses e WHERE e.paid_by = p.id) AS paid_count
+            (SELECT COUNT(*) FROM expenses e
+              WHERE e.paid_by = p.id
+                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id)) AS expense_count
        FROM participants p JOIN sheets s ON s.id = p.sheet_id
       WHERE p.id = ? AND s.owner_id = ?`,
   )
     .bind(id, c.var.user.id)
-    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; paid_count: number }>();
+    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; expense_count: number }>();
 }
 
 participants.delete("/participants/:id", async (c) => {
@@ -79,7 +83,7 @@ participants.delete("/participants/:id", async (c) => {
 
   if (moveTo === undefined) {
     await db.batch([
-      p.paid_count === 0
+      p.expense_count === 0
         ? db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id)
         : db.prepare("UPDATE participants SET removed_at = ? WHERE id = ?").bind(now, p.id),
       touchSheet(db, p.sheet_id, now),
@@ -93,15 +97,42 @@ participants.delete("/participants/:id", async (c) => {
     .first<{ id: string }>();
   if (!target || target.id === p.id) return c.json({ errors: { moveTo: PAYER_MESSAGE } }, 400);
 
+  const hasShare = (who: string) =>
+    `EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = ${who})`;
+  const involved = `(e.paid_by = ?1 OR ${hasShare("?1")})`;
   await db.batch([
     // History first: once moved, these expenses can no longer be told apart from the target's own.
     db
       .prepare(
         `INSERT INTO expense_events (expense_id, user_id, kind, detail, at)
-         SELECT id, ?, 'edited', 'payer', ? FROM expenses WHERE paid_by = ?`,
+         SELECT e.id, ?2, 'edited',
+                CASE WHEN e.paid_by = ?1 THEN CASE WHEN ${hasShare("?1")} THEN 'payer,split' ELSE 'payer' END ELSE 'split' END,
+                ?3
+           FROM expenses e WHERE ${involved}`,
       )
-      .bind(c.var.user.id, now, p.id),
-    db.prepare("UPDATE expenses SET paid_by = ?, updated_at = ? WHERE paid_by = ?").bind(target.id, now, p.id),
+      .bind(p.id, c.var.user.id, now),
+    db.prepare(`UPDATE expenses AS e SET updated_at = ?2 WHERE ${involved}`).bind(p.id, now),
+    // Merging adds amounts and never re-divides, so the parts still add up; the split is no longer equal.
+    db
+      .prepare(`UPDATE expenses AS e SET split_method = 'exact' WHERE ${hasShare("?1")} AND ${hasShare("?2")}`)
+      .bind(p.id, target.id),
+    db
+      .prepare(
+        `UPDATE expense_shares SET amount = amount + (
+           SELECT r.amount FROM expense_shares r
+            WHERE r.expense_id = expense_shares.expense_id AND r.participant_id = ?1)
+          WHERE participant_id = ?2
+            AND EXISTS (SELECT 1 FROM expense_shares r WHERE r.expense_id = expense_shares.expense_id AND r.participant_id = ?1)`,
+      )
+      .bind(p.id, target.id),
+    db
+      .prepare(
+        `DELETE FROM expense_shares WHERE participant_id = ?1
+            AND EXISTS (SELECT 1 FROM expense_shares t WHERE t.expense_id = expense_shares.expense_id AND t.participant_id = ?2)`,
+      )
+      .bind(p.id, target.id),
+    db.prepare("UPDATE expense_shares SET participant_id = ? WHERE participant_id = ?").bind(target.id, p.id),
+    db.prepare("UPDATE expenses SET paid_by = ? WHERE paid_by = ?").bind(target.id, p.id),
     db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id),
     touchSheet(db, p.sheet_id, now),
   ]);

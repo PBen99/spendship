@@ -3,7 +3,7 @@ import { makeClient, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 
 type SheetJson = { id: string; members: number };
-type ParticipantJson = { id: string; name: string; isOwner: boolean; removed: boolean; paidCount: number };
+type ParticipantJson = { id: string; name: string; isOwner: boolean; removed: boolean; expenseCount: number };
 type Errors = { errors: Record<string, string> };
 
 async function create(client: Client, participants?: string[]) {
@@ -54,7 +54,7 @@ describe("participants API", () => {
     const client = await signedIn();
     const sheet = ((await (await create(client)).json()) as { sheet: SheetJson }).sheet;
     expect(sheet.members).toBe(1);
-    expect(await list(client, sheet.id)).toMatchObject([{ name: "Linh Tran", isOwner: true, paidCount: 0 }]);
+    expect(await list(client, sheet.id)).toMatchObject([{ name: "Linh Tran", isOwner: true, expenseCount: 0 }]);
   });
 
   it("add refuses duplicates and the 21st person", async () => {
@@ -64,7 +64,7 @@ describe("participants API", () => {
     const added = await client.post(path, { name: "Huy" });
     expect(added.status).toBe(201);
     const huy = ((await added.json()) as { participant: ParticipantJson }).participant;
-    expect(huy).toMatchObject({ name: "Huy", isOwner: false, removed: false, paidCount: 0 });
+    expect(huy).toMatchObject({ name: "Huy", isOwner: false, removed: false, expenseCount: 0 });
     const dup = await client.post(path, { name: " huy " });
     expect(dup.status).toBe(400);
     expect(((await dup.json()) as Errors).errors.name).toContain("đã có trong danh sách");
@@ -128,7 +128,7 @@ describe("participants API", () => {
       reset(client, s);
       expect((await client.delete(`/api/participants/${huy}`)).status).toBe(204);
       expect(activity(client, s)).toBeGreaterThan(0);
-      expect((await list(client, s)).find((p) => p.id === huy)).toMatchObject({ removed: true, paidCount: 1 });
+      expect((await list(client, s)).find((p) => p.id === huy)).toMatchObject({ removed: true, expenseCount: 1 });
       const e = ((await (await client.get(`/api/expenses/${id}`)).json()) as Json).expense;
       expect(e.paidBy).toBe(huy);
       const sheet = ((await (await client.get(`/api/sheets/${s}`)).json()) as { sheet: SheetJson }).sheet;
@@ -163,11 +163,12 @@ describe("participants API", () => {
       for (const id of ids) {
         const e = ((await (await client.get(`/api/expenses/${id}`)).json()) as Json).expense;
         expect(e.paidBy).toBe(an);
-        expect(e.history[0]).toMatchObject({ kind: "edited", detail: "payer" });
+        expect(e.history[0]).toMatchObject({ kind: "edited", detail: "payer,split" });
       }
       const k = ((await (await client.get(`/api/expenses/${kept}`)).json()) as Json).expense;
-      expect(k.history.map((h: Json) => h.kind)).toEqual(["created_ready"]);
-      expect((await list(client, s)).find((p) => p.id === an)).toMatchObject({ paidCount: 3 });
+      // Paid by An but split with Huy: only the split changes.
+      expect(k.history.map((h: Json) => [h.kind, h.detail])).toEqual([["edited", "split"], ["created_ready", null]]);
+      expect((await list(client, s)).find((p) => p.id === an)).toMatchObject({ expenseCount: 3 });
     });
 
     it("remove with move to the owner", async () => {
@@ -179,9 +180,44 @@ describe("participants API", () => {
       for (const id of ids) {
         const e = ((await (await client.get(`/api/expenses/${id}`)).json()) as Json).expense;
         expect(e.paidBy).toBe(owner);
-        expect(e.history.filter((h: Json) => h.kind === "edited" && h.detail === "payer")).toHaveLength(1);
+        expect(e.history.filter((h: Json) => h.kind === "edited" && h.detail === "payer,split")).toHaveLength(1);
       }
-      expect((await list(client, s)).find((p) => p.id === owner)).toMatchObject({ paidCount: 2 });
+      expect((await list(client, s)).find((p) => p.id === owner)).toMatchObject({ expenseCount: 2 });
+    });
+
+    it("move merges parts", async () => {
+      const client = await signedIn();
+      const { s, owner, an, huy } = await setup(client);
+      const res = await client.post(`/api/sheets/${s}/expenses`, {
+        ...full,
+        amount: 90000,
+        status: "ready",
+        split: { method: "equal", participants: [owner, an, huy] },
+      });
+      const id = ((await res.json()) as Json).expense.id as string;
+      expect((await client.delete(`/api/participants/${huy}?moveTo=${an}`)).status).toBe(204);
+      const e = ((await (await client.get(`/api/expenses/${id}`)).json()) as Json).expense;
+      expect(e.split.method).toBe("exact");
+      expect(e.balanced).toBe(true);
+      expect(e.split.shares.map((x: Json) => [x.name, x.amount])).toEqual([
+        ["Linh Tran", 30000],
+        ["An", 60000],
+      ]);
+      expect(e.history.filter((h: Json) => h.kind === "edited").map((h: Json) => h.detail)).toEqual(["split"]);
+      expect(row(client, huy)).toBeUndefined();
+    });
+
+    it("expenseCount counts shares", async () => {
+      const client = await signedIn();
+      const { s, owner, an } = await setup(client);
+      await client.post(`/api/sheets/${s}/expenses`, {
+        ...full,
+        status: "ready",
+        split: { method: "equal", participants: [owner, an] },
+      });
+      expect((await list(client, s)).find((p) => p.id === an)).toMatchObject({ expenseCount: 1 });
+      expect((await client.delete(`/api/participants/${an}`)).status).toBe(204);
+      expect(row(client, an)).toMatchObject({ removed_at: expect.any(Number) });
     });
 
     it("an expense on a sheet without an owner participant recreates it", async () => {
@@ -192,7 +228,7 @@ describe("participants API", () => {
       expect(res.status).toBe(201);
       const e = ((await res.json()) as Json).expense;
       const people = await list(client, sheet.id);
-      expect(people).toMatchObject([{ name: "Linh Tran", isOwner: true, paidCount: 1 }]);
+      expect(people).toMatchObject([{ name: "Linh Tran", isOwner: true, expenseCount: 1 }]);
       expect(e.paidBy).toBe(people[0].id);
       const read = ((await (await client.get(`/api/sheets/${sheet.id}`)).json()) as { sheet: SheetJson }).sheet;
       expect(read.members).toBeGreaterThanOrEqual(1);

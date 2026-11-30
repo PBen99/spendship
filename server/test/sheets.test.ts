@@ -200,4 +200,26 @@ describe("sheets API", () => {
       }
     });
   });
+
+  it("summary counts your part, sheet totals stay whole", async () => {
+    const client = await signedIn();
+    const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
+    const shared = ((await res.json()) as { sheet: SheetJson }).sheet.id;
+    const [owner, an, huy] = (
+      (await (await client.get(`/api/sheets/${shared}/participants`)).json()) as { participants: { id: string }[] }
+    ).participants.map((p) => p.id);
+    const body = { item: "x", category: "food", spentOn: "2026-11-10", status: "ready" };
+    await client.post(`/api/sheets/${shared}/expenses`, { ...body, amount: 90000, split: { method: "equal", participants: [owner, an, huy] } });
+    await client.post(`/api/sheets/${shared}/expenses`, { ...body, amount: 50000, split: { method: "equal", participants: [an, huy] } });
+    const { sheet: mine } = await create(client, "Mine");
+    insertExpense(client, mine.id, { status: "ready", amount: 20000 });
+
+    const summary = (await (await client.get("/api/summary?month=2026-11")).json()) as {
+      month: { totals: Record<string, number>; counts: Record<string, number> };
+    };
+    expect(summary.month.totals.VND).toBe(50000);
+    expect(summary.month.counts.VND).toBe(2);
+    const list = ((await (await client.get("/api/sheets?month=2026-11")).json()) as { sheets: SheetJson[] }).sheets;
+    expect(list.find((s) => s.id === shared)!.totals.VND).toBe(140000);
+  });
 });

@@ -152,4 +152,28 @@ describe("stats API", () => {
     expect((await stats(one)).total).toBe(100);
     expect((await stats(two)).total).toBe(2000);
   });
+
+  it("shared expenses count your part", async () => {
+    const client = await signedIn();
+    const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
+    const shared = ((await res.json()) as { sheet: { id: string } }).sheet.id;
+    const people = (
+      (await (await client.get(`/api/sheets/${shared}/participants`)).json()) as { participants: { id: string }[] }
+    ).participants.map((p) => p.id);
+    const [owner, an, huy] = people;
+    const body = { item: "x", spentOn: "2026-11-10" };
+    const post = (b: object) => client.post(`/api/sheets/${shared}/expenses`, { ...body, ...b });
+    await post({ amount: 90000, category: "food", status: "ready", split: { method: "equal", participants: [owner, an, huy] } });
+    await post({ amount: 50000, category: "fun", status: "ready", split: { method: "equal", participants: [an, huy] } });
+    const privateSheet = await create(client, "Mine");
+    insertExpense(client, privateSheet, { status: "ready", amount: 20000, category: "food" });
+    await post({ amount: 40000, category: "food", status: "draft", split: { method: "equal", participants: [an, huy] } });
+    const noAmount = await post({ status: "draft" });
+    const noAmountId = ((await noAmount.json()) as { expense: { id: string } }).expense.id;
+
+    const body1 = await stats(client);
+    expect(body1.total).toBe(50000);
+    expect(body1.categories).toEqual([{ category: "food", amount: 50000, count: 2 }]);
+    expect(body1.drafts).toEqual({ count: 1, amount: 0, onlyId: noAmountId });
+  });
 });
