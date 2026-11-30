@@ -3,8 +3,8 @@ import { monthOf, localToday } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
 import { formatAmount, parseAmount } from "@shared/money";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
-import { ApiError, FAILED, OFFLINE, api, fieldErrors, useApi, type FieldErrors } from "../api";
-import { Alert, Field, FieldError, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
+import { Alert, Field, FieldError, Icon, LoadError, LoadFailed, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
 
@@ -265,7 +265,14 @@ function FormBody({
         }}
       />
 
-      {people.length > 0 ? (
+      {peopleRes.error ? (
+        <div className="field">
+          <span className="label" aria-hidden="true">
+            Người trả
+          </span>
+          <LoadFailed error={peopleRes.error} text={failureText(peopleRes.error)} onRetry={peopleRes.reload} />
+        </div>
+      ) : people.length > 0 ? (
         <div className="field">
           <span className="label" aria-hidden="true">
             Người trả

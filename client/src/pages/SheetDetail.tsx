@@ -91,7 +91,15 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
 
   const sheetRes = useApi<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(id)}?month=${month}`);
   const expRes = useApi<{ expenses: Expense[] }>(`/api/sheets/${encodeURIComponent(id)}/expenses?month=${month}`);
-  const shared = (sheetRes.data?.sheet.members ?? 0) > 1;
+  // The sheet is refetched per month; keep its last known member count meanwhile so the avatars do not
+  // flicker and the participants request (whose path depends on `shared`) is not dropped and redone.
+  const loaded = sheetRes.data?.sheet;
+  const [known, setKnown] = useState<{ id: string; members: number } | null>(null);
+  if (loaded && (known?.id !== loaded.id || known.members !== loaded.members)) {
+    setKnown({ id: loaded.id, members: loaded.members });
+  }
+  const members = loaded?.members ?? (known?.id === id ? known.members : 0);
+  const shared = members > 1;
   const peopleRes = useApi<{ participants: Participant[] }>(shared ? `/api/sheets/${encodeURIComponent(id)}/participants` : null);
   const [query, setQuery] = useState("");
   const askedCategory = search.get("category");
