@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import { checkSheetName } from "@shared/expense";
 import type { Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
+import { useAuth } from "../auth";
 import { Alert, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { Avatar, NameAdder } from "../participants";
 import { Link, navigate } from "../router";
 
 export function SheetForm({ params }: { params: Record<string, string> }) {
@@ -17,6 +19,7 @@ export function SheetForm({ params }: { params: Record<string, string> }) {
 
 function FormBody({ sheet }: { sheet?: Sheet }) {
   const [name, setName] = useState(sheet?.name ?? "");
+  const [people, setPeople] = useState<string[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failed, setFailed] = useState<string | null>(null);
   const guard = useSessionGuard();
@@ -33,11 +36,12 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
     setBusy(true);
     setFailed(null);
     try {
-      const body = { name: name.trim() };
       if (sheet) {
+        const body = { name: name.trim() };
         await api<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(sheet.id)}`, { method: "PATCH", body });
         navigate(back, { replace: true });
       } else {
+        const body = { name: name.trim(), participants: people };
         const res = await api<{ sheet: Sheet }>("/api/sheets", { method: "POST", body });
         navigate(`/sheets/${res.sheet.id}`, { replace: true });
       }
@@ -71,11 +75,73 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
           if (errors.name) setErrors({ ...errors, name: undefined });
         }}
       />
+      {sheet ? null : (
+        <People
+          people={people}
+          error={errors.participants}
+          onChange={(next) => {
+            setPeople(next);
+            if (errors.participants) setErrors({ ...errors, participants: undefined });
+          }}
+        />
+      )}
       <div className="push-bottom">
         <button className="btn primary" type="submit" disabled={busy}>
           {sheet ? "Lưu thay đổi" : "Tạo sổ"}
         </button>
       </div>
     </form>
+  );
+}
+
+/** "Ai tham gia?" on "Sổ mới": the owner as "Bạn", the added names, and the field to add one. */
+function People({
+  people,
+  error,
+  onChange,
+}: {
+  people: string[];
+  error?: string;
+  onChange: (people: string[]) => void;
+}) {
+  const { user } = useAuth();
+  const owner = user?.displayName ?? "";
+  return (
+    <>
+      <div className="section-head">
+        <h2>Ai tham gia?</h2>
+        <span>{people.length + 1} thành viên</span>
+      </div>
+      <p className="lead">Chỉ cần tên. Không ai cần có tài khoản.</p>
+      <ul className="people">
+        <li className="person owner">
+          <Avatar name={owner} index={0} />
+          Bạn
+        </li>
+        {people.map((p, i) => (
+          <li key={p} className="person">
+            <Avatar name={p} index={i + 1} />
+            {p}
+            <button
+              type="button"
+              className="person-remove"
+              aria-label={`Xóa ${p}`}
+              onClick={() => onChange(people.filter((_, j) => j !== i))}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <NameAdder
+        id="sf-add"
+        label="Thêm thành viên"
+        placeholder="Tên, ví dụ Tuấn"
+        taken={owner ? [owner, ...people] : people}
+        count={people.length + 1}
+        error={error}
+        onAdd={(n) => onChange([...people, n])}
+      />
+    </>
   );
 }

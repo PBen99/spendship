@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from "react";
 import { formatMoney } from "@shared/money";
+import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
 import { useAuth } from "./auth";
@@ -25,7 +26,8 @@ type IconName =
   | "calendar"
   | "note"
   | "stats"
-  | "list";
+  | "list"
+  | "close";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -125,6 +127,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   list: <path d="M4 7h16M4 12h16M4 17h10" />,
+  close: <path d="M18 6 6 18M6 6l12 12" />,
 };
 
 export function Icon({ name, size }: { name: IconName; size?: number }) {
@@ -296,7 +299,7 @@ export function MonthCard({
   );
 }
 
-/** One row of a sheet list: name, "Riêng tư" and this month's total. */
+/** One row of a sheet list: name, its kind ("Riêng tư" / "Chung · N thành viên") and this month's total. */
 export function SheetRow({ sheet }: { sheet: Sheet }) {
   return (
     <Link className="sheet-row" href={`/sheets/${sheet.id}`}>
@@ -305,7 +308,7 @@ export function SheetRow({ sheet }: { sheet: Sheet }) {
       </span>
       <div>
         <div className="sheet-name">{sheet.name}</div>
-        <div className="sheet-sub">Riêng tư</div>
+        <div className="sheet-sub">{sheetKindLabel(sheet.members)}</div>
       </div>
       <div className="sheet-amount">
         {formatMoney(sheet.totals.VND ?? 0)}

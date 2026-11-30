@@ -276,3 +276,14 @@ a.cat-row:hover { background: var(--surface-2); }
 .stats-empty-text p { margin: 0; font-size: .85rem; color: var(--muted); max-width: 32ch; }
 .draft-hint { display: flex; align-items: center; gap: 10px; background: var(--warning-soft); color: var(--warning); border-radius: 14px; padding: 12px 14px; font-size: .82rem; font-weight: 500; text-decoration: none; }
 .draft-hint span { flex: 1; }
+
+/* Participants (spec 005) */
+.p-avatar { border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; color: #fff; }
+.avatar-stack { display: inline-flex; align-self: flex-start; text-decoration: none; border-radius: 999px; }
+.avatar-stack .p-avatar { border: 2px solid var(--bg); box-sizing: border-box; }
+.avatar-stack .p-avatar + .p-avatar { margin-left: -8px; }
+.people { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.person { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px 0 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; }
+.person.owner { gap: 8px; padding: 0 14px 0 4px; border-color: transparent; background: var(--primary-soft); color: var(--primary-text); }
+.person-remove { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--muted); }
+.add-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: var(--primary); color: var(--on-primary); }
