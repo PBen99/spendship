@@ -15,11 +15,12 @@ Sign up, Google · pick a username). The Forgot password and Reset password scre
 belong to spec 013 and are not built here.
 
 ## Behaviour
-- **Sign up with a password.** A visitor enters display name, username, password and, if they
-  want, an email, and gets an account. They are signed in straight away and see the empty home page.
+- **Sign up with a password.** A visitor enters display name, username, password (twice, to
+  catch typos) and, if they want, an email, and gets an account. They are signed in straight away and see the empty home page.
 - **Sign in.** A user enters username and password. A wrong combination shows one generic error
-  ("Tên người dùng hoặc mật khẩu không đúng.") and how many tries are left. After 5 failed tries in a
-  row the username is paused for 5 minutes.
+  ("Tên người dùng hoặc mật khẩu không đúng.") and how many tries are left, above the form only:
+  neither field is marked as wrong, so the page never hints which of the two was wrong. After 5
+  failed tries in a row the username is paused for 5 minutes.
 - **Google.** "Tiếp tục với Google" works on both Sign in and Sign up.
   - A returning Google user lands on the home page.
   - A first-time Google user picks a username (shown with their Google name and email) and then
@@ -50,9 +51,13 @@ belong to spec 013 and are not built here.
       with or without an email; several accounts may have no email.
 - [ ] Sign up rejects a taken username, a taken email, a malformed email, an invalid username and
       a password under 8 characters, each with a message next to the field.
+- [ ] Sign up does not send anything while "Nhập lại mật khẩu" differs from "Mật khẩu"; it shows
+      "Mật khẩu nhập lại không khớp." next to the second field. The check is on the page only; the
+      API takes the password once.
 - [ ] Signing in with the right username and password reaches the home page; the username may be
       typed in any case.
-- [ ] A wrong password shows the generic error with the tries left; the 5th failure pauses the
+- [ ] A wrong password shows the generic error with the tries left, and no message or error
+      state on the username or password field; the 5th failure pauses the
       username for 5 minutes, and a correct password during the pause is still refused.
 - [ ] A first-time Google sign-in asks for a username; a later one goes straight to home.
 - [ ] Google sign-in with an email that belongs to a password account is refused with an
@@ -61,7 +66,8 @@ belong to spec 013 and are not built here.
 - [ ] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
       tokens are stored only as hashes; a state-changing request from another origin is refused.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
-      dark theme, except that: the forgot-password link is not shown until spec 013; fixed
+      dark theme, except that: the forgot-password link is not shown until spec 013; Sign in ·
+      wrong password does not mark the password field or show a hint under it; fixed
       help lines under fields are left out (only error and availability messages appear there);
       the phone status bar is not drawn; Sign out sits on the placeholder home until Settings exists.
 - [ ] Database changes are applied by D1 migrations, locally and in the deploy pipeline before
