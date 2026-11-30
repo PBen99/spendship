@@ -229,7 +229,9 @@ export function Stats() {
             </li>
           ))}
         </ul>
-        <p className="stats-note">Chỉ tính khoản đã chốt.</p>
+        <p className="stats-note">
+          Chỉ tính khoản đã chốt.{sheets.some((s) => s.members > 1) ? " Sổ chung chỉ tính phần của bạn." : ""}
+        </p>
       </>
     );
   }

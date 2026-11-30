@@ -221,7 +221,7 @@ function RemoveBody({
         <Avatar name={name} index={index} size={44} />
         <div>
           <h1 id="rp-title">Xóa {name}?</h1>
-          <div className="member-sub">Đã trả {person.expenseCount} khoản chi</div>
+          <div className="member-sub">Trong {person.expenseCount} khoản chi</div>
         </div>
       </div>
       {failed ? <Alert>{failed}</Alert> : null}
@@ -238,7 +238,7 @@ function RemoveBody({
           <span>
             <b>Chuyển cho người khác</b>
             <span>
-              Dùng khi thêm nhầm {name}. Các khoản {name} đã trả sẽ chuyển cho người được chọn.
+              Dùng khi thêm nhầm {name}. Các khoản {name} đã trả và phần của {name} sẽ chuyển cho người được chọn.
             </span>
           </span>
         </label>

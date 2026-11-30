@@ -161,16 +161,16 @@ Endpoints (session required, owner only, `404` otherwise):
 
 ## Tasks
 - [x] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
-- [ ] Migration `0004_splits.sql` with the backfill; applies on the test shim and locally.
-- [ ] Shared: `splitEqually`, balance check, split validation, `split` in `changedFields`, types;
+- [x] Migration `0004_splits.sql` with the backfill; applies on the test shim and locally.
+- [x] Shared: `splitEqually`, balance check, split validation, `split` in `changedFields`, types;
       unit tests incl. the leftover rule.
-- [ ] Server: `split` on expense create / PATCH / status, `myShare` / `balanced` / `shareCount`
+- [x] Server: `split` on expense create / PATCH / status, `myShare` / `balanced` / `shareCount`
       in responses, `split` on the detail; tests incl. refusals and `404`.
-- [ ] Server: summary and stats on the owner's part; participant `expenseCount`, removal moving
+- [x] Server: summary and stats on the owner's part; participant `expenseCount`, removal moving
       parts; tests showing private sheets are unchanged.
-- [ ] Client: step 1 / step 2 flow on shared sheets and the "Chia tiền" page (equal, exact,
+- [x] Client: step 1 / step 2 flow on shared sheets and the "Chia tiền" page (equal, exact,
       messages, "Gán phần còn lại cho tôi").
-- [ ] Client: shared rows ("‹n› người", "phần của bạn", "chưa chia đủ"), "Cách chia" on the
+- [x] Client: shared rows ("‹n› người", "phần của bạn", "chưa chia đủ"), "Cách chia" on the
       detail, History text, the Statistics note, the remove page text.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
