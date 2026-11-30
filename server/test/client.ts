@@ -94,3 +94,20 @@ export function insertExpense(
   }
   return id;
 }
+
+/** Writes a payment row straight into the database (bypassing the API), recorded by the sheet's owner. */
+export function insertPayment(
+  client: Client,
+  sheetId: string,
+  p: { from: string; to: string; amount: number; method?: "bank" | "cash"; paidOn?: string },
+): string {
+  const owner = client.sqlite.db.prepare("SELECT owner_id FROM sheets WHERE id = ?").get(sheetId) as { owner_id: string };
+  const id = crypto.randomUUID();
+  client.sqlite.db
+    .prepare(
+      `INSERT INTO payments (id, sheet_id, from_participant, to_participant, amount, method, paid_on, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(id, sheetId, p.from, p.to, p.amount, p.method ?? "bank", p.paidOn ?? "2026-11-20", owner.owner_id, Date.now());
+  return id;
+}

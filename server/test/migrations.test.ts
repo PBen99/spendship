@@ -67,3 +67,34 @@ describe("0004_splits", () => {
     expect(methods.map((r) => r.split_method)).toEqual(["equal"]);
   });
 });
+
+describe("0005_payments", () => {
+  it("payments table refuses self-payments and cascades with the sheet", () => {
+    const { sqlite } = dbUpTo("0004_splits.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Trip', 'VND', 1, 1)`);
+    db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES
+      ('a', 's1', 'Linh Tran', 'u1', 1), ('b', 's1', 'An', NULL, 2)`);
+
+    db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0005_payments.sql"), "utf8"));
+
+    const pay = db.prepare(
+      `INSERT INTO payments (id, sheet_id, from_participant, to_participant, amount, method, paid_on, created_by, created_at)
+       VALUES (?, 's1', ?, ?, ?, ?, '2026-12-01', 'u1', 1)`,
+    );
+    expect(() => pay.run("x1", "a", "a", 1000, "bank")).toThrow();
+    expect(() => pay.run("x2", "b", "a", 0, "bank")).toThrow();
+    expect(() => pay.run("x3", "b", "a", 1000, "card")).toThrow();
+    pay.run("x4", "b", "a", 1000, "cash");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM payments").get()).toMatchObject({ n: 1 });
+
+    db.exec(`INSERT INTO payment_info (user_id, bank_bin, account_number, account_name, updated_at)
+             VALUES ('u1', '970436', '0123456789', 'LINH TRAN', 1)`);
+
+    db.exec("DELETE FROM sheets WHERE id = 's1'");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM payments").get()).toMatchObject({ n: 0 });
+    db.exec("DELETE FROM users WHERE id = 'u1'");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM payment_info").get()).toMatchObject({ n: 0 });
+  });
+});
