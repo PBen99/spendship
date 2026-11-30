@@ -3,7 +3,7 @@ import { formatMoney } from "@shared/money";
 import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
-import { hasBalances, signedMoney } from "./balances";
+import { balanceTone, signedMoney } from "./balances";
 import { useAuth } from "./auth";
 import { Link, navigate } from "./router";
 
@@ -318,8 +318,8 @@ export function SheetRow({ sheet, href }: { sheet: Sheet; href?: string }) {
         <div className="sheet-name">{sheet.name}</div>
         <div className="sheet-sub">{sheetKindLabel(sheet.members)}</div>
       </div>
-      {hasBalances(sheet) && sheet.myBalance !== 0 ? (
-        <div className={`sheet-amount ${sheet.myBalance > 0 ? "positive" : "negative"}`}>
+      {sheet.myBalance !== 0 ? (
+        <div className={`sheet-amount ${balanceTone(sheet.myBalance)}`}>
           {signedMoney(sheet.myBalance)}
           <small>{sheet.myBalance > 0 ? "bạn sẽ nhận" : "bạn nợ"}</small>
         </div>

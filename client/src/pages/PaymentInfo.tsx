@@ -6,14 +6,14 @@ import { Alert, ConfirmDialog, Field, FieldError, Icon, LoadError, Loading, useS
 import { QrCode } from "../qr";
 import { Link, navigate, useLocation } from "../router";
 
-/** Only same-site paths, so `?back=` cannot send the user elsewhere. */
-export function safeBack(back: string | null): string {
-  return back && back.startsWith("/") && !back.startsWith("//") ? back : "/";
+/** The `?back=` path when it stays on this site, otherwise null. */
+export function safeBack(back: string | null): string | null {
+  return back && back.startsWith("/") && !back.startsWith("//") ? back : null;
 }
 
 /** "Thông tin thanh toán": the user's bank account for VietQR (spec 007). */
 export function PaymentInfo() {
-  const res = useApi<{ paymentInfo: Info | null }>("/api/me/payment-info", { refreshOnReturn: false });
+  const res = useApi<{ paymentInfo: Info | null }>("/api/me/payment-info");
   if (res.error) return <LoadError error={res.error} reload={res.reload} />;
   if (!res.data) return <Loading full />;
   return <PaymentInfoForm initial={res.data.paymentInfo} />;
@@ -53,7 +53,7 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
       setAccountNumber(r.paymentInfo.accountNumber);
       setAccountName(r.paymentInfo.accountName);
       setSaved(true);
-      if (back !== "/") navigate(back);
+      if (back) navigate(back);
     } catch (err) {
       const fields = fieldErrors(err);
       if (fields) setErrors(fields);
@@ -68,7 +68,7 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
     setFailed(null);
     try {
       await api("/api/me/payment-info", { method: "DELETE" });
-      navigate(back, { replace: true });
+      navigate(back ?? "/", { replace: true });
     } catch (err) {
       setConfirm(false);
       if (!guard(err)) setFailed(failureText(err));
@@ -79,7 +79,7 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
   return (
     <main className="screen">
       <div className="topbar">
-        <Link className="icon-btn" href={back} aria-label="Quay lại">
+        <Link className="icon-btn" href={back ?? "/"} aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">Thông tin thanh toán</h1>

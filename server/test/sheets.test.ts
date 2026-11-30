@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertExpense, insertPayment, makeClient, signedIn, type Client } from "./client";
+import { equal, insertExpense, insertPayment, makeClient, sharedSheet, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 
 type SheetJson = { id: string; name: string; currency: string; activityAt: number; totals: Record<string, number> };
@@ -181,7 +181,6 @@ describe("sheets API", () => {
       expect(await summary(other)).toEqual({
         month: { totals: {}, counts: {} },
         previous: { totals: {}, counts: {} },
-        unsettledSheets: [],
       });
       expect((await summary(owner)).month.totals).toEqual({ VND: 400 });
     });
@@ -225,14 +224,6 @@ describe("sheets API", () => {
   });
 
   describe("delete (spec 015)", () => {
-    const equal = (...participants: string[]) => ({ method: "equal", participants });
-    async function sharedSheet(client: Client) {
-      const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
-      const sheet = ((await res.json()) as { sheet: { id: string } }).sheet.id;
-      const list = (await (await client.get(`/api/sheets/${sheet}/participants`)).json()) as { participants: { id: string }[] };
-      const [owner, an, huy] = list.participants.map((p) => p.id) as [string, string, string];
-      return { sheet, owner, an, huy };
-    }
     const TABLES = ["expenses", "expense_events", "expense_shares", "participants", "payments"] as const;
     const WHERE: Record<(typeof TABLES)[number], string> = {
       expenses: "sheet_id = ?",

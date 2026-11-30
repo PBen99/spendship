@@ -109,8 +109,8 @@ balance parts those specs left out.
   has when a page loads. When the user comes back to the app's tab or window (it becomes visible
   or gets focus again), every page that shows loaded data fetches it again in the background, at
   most once every 5 seconds, and replaces what is shown only when the new data arrives; a failed
-  refresh keeps the page as it was, with no error. The expense edit form and the payment info form
-  do not refresh, so they never change what the user is typing. There is no refresh button.
+  refresh keeps the page as it was, with no error. Forms take their starting values once, so a
+  refresh never changes what the user is typing. There is no refresh button.
 
 ### Rules
 - Balances are per sheet and count only Ready expenses. Drafts (balanced or not) and Void
@@ -240,8 +240,8 @@ Endpoints (session required, owner only, `404` otherwise):
   `paidOn`: "Nhập ngày hợp lệ."; `note`: "Tối đa 500 ký tự."). Bumps the sheet's `activity_at`.
 - `DELETE /api/payments/:id` → `204`. Bumps the sheet's `activity_at`.
 - `GET /api/sheets` and `GET /api/sheets/:id` add `myBalance` (number) and `settled` (every
-  balance in the sheet is 0) per sheet; `GET /api/summary` adds `unsettledSheets: [sheetId…]` for
-  the Home action.
+  balance in the sheet is 0) per sheet; Home's "Thanh toán" and "Chọn sổ" use the sheets that are
+  not `settled`.
 - `GET /api/sheets/:id/participants` adds `balance` and `paymentCount` per participant;
   `expenseCount` still counts expenses only ("Trong ‹n› khoản chi").
 - `DELETE /api/participants/:id?moveTo=<id>` also moves payments as described above.
@@ -265,7 +265,7 @@ Endpoints (session required, owner only, `404` otherwise):
 - [x] Client: "Thông tin thanh toán" page and its entries; the QR card on "Thanh toán".
 - [x] Client: "Chia sẻ tóm tắt"; balance text on "Thành viên" and the remove page.
 - [x] Client: `useApi` fetches again in the background when the tab comes back (at most every
-      5 s, keeping the old data on failure); the two forms opt out.
+      5 s, keeping the old data on failure).
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark, including
       scanning a QR code with a banking app; set `Status: done`.
 

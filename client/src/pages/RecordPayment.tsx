@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { paymentLimit, type PaymentMethod } from "@shared/balances";
+import { PAYMENT_MESSAGES, paymentLimit, type PaymentMethod } from "@shared/balances";
 import { localToday } from "@shared/dates";
 import { formatAmount, formatMoney, parseAmount } from "@shared/money";
-import type { Balances, Person, Sheet } from "@shared/types";
+import type { Balance, Balances, Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, type FieldErrors } from "../api";
-import { peopleOf, transferTitle, transfersOf } from "../balances";
+import { pairTitle, useSettleView, type People } from "../balances";
 import { Alert, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar } from "../participants";
 import { Link, navigate, useLocation } from "../router";
@@ -16,31 +16,41 @@ type Params = Record<string, string>;
 export function RecordPayment({ params }: { params: Params }) {
   const id = params.id!;
   const { search } = useLocation();
-  const { data, error, notFound, reload } = useSettleData(id);
+  const { data, error, notFound, reload } = useSettleData(id, false);
   if (notFound) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
-
-  const people = peopleOf(data.balances);
-  const from = people.get(search.get("from") ?? "");
-  const to = people.get(search.get("to") ?? "");
-  if (!from || !to || from.id === to.id) return <NotFound />;
-  return <RecordForm id={id} sheet={data.sheet} balances={data.balances} from={from} to={to} />;
+  return <RecordBody id={id} sheet={data.sheet} balances={data.balances} fromId={search.get("from") ?? ""} toId={search.get("to") ?? ""} />;
 }
 
-/** The suggested transfer for this pair, or what may still be paid when the pair is no longer suggested. */
-function suggested(balances: Balances, from: string, to: string): number {
-  const t = transfersOf(balances).find((x) => x.from === from && x.to === to);
-  if (t) return t.amount;
-  const bal = (pid: string) => balances.balances.find((b) => b.participant.id === pid)?.balance ?? 0;
-  return paymentLimit(bal(from), bal(to));
+function RecordBody({ id, sheet, balances, fromId, toId }: { id: string; sheet: Sheet; balances: Balances; fromId: string; toId: string }) {
+  const { people, transfers } = useSettleView(balances);
+  const from = people.get(fromId);
+  const to = people.get(toId);
+  if (!from || !to || fromId === toId) return <NotFound />;
+  const limit = paymentLimit(from.balance, to.balance);
+  // The suggested transfer for this pair, or what may still be paid when the pair is no longer suggested.
+  const owed = transfers.find((t) => t.from === fromId && t.to === toId)?.amount ?? limit;
+  return <RecordForm id={id} sheet={sheet} people={people} from={from} to={to} limit={limit} owed={owed} />;
 }
 
-function RecordForm({ id, sheet, balances, from, to }: { id: string; sheet: Sheet; balances: Balances; from: Person; to: Person }) {
-  const people = peopleOf(balances);
-  const bal = (pid: string) => balances.balances.find((b) => b.participant.id === pid)?.balance ?? 0;
-  const limit = paymentLimit(bal(from.id), bal(to.id));
-  const owed = suggested(balances, from.id, to.id);
+function RecordForm({
+  id,
+  sheet,
+  people,
+  from,
+  to,
+  limit,
+  owed,
+}: {
+  id: string;
+  sheet: Sheet;
+  people: People;
+  from: Balance;
+  to: Balance;
+  limit: number;
+  owed: number;
+}) {
   const back = `/sheets/${encodeURIComponent(id)}/settle`;
   const guard = useSessionGuard();
 
@@ -52,13 +62,13 @@ function RecordForm({ id, sheet, balances, from, to }: { id: string; sheet: Shee
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const ownerReceives = to.isOwner;
+  const ownerReceives = to.participant.isOwner;
   const emptyMessage = ownerReceives ? "Nhập số tiền bạn đã nhận." : "Nhập số tiền đã trả.";
   const parsed = parseAmount(amountText);
 
   function amountProblem(): string | null {
-    if (!parsed.ok) return parsed.error === "Nhập số tiền lớn hơn 0." ? emptyMessage : parsed.error;
-    if (parsed.minor > limit) return `Nhiều hơn số cần chuyển (${formatMoney(limit)}).`;
+    if (!parsed.ok) return parsed.error === PAYMENT_MESSAGES.amount ? emptyMessage : parsed.error;
+    if (parsed.minor > limit) return PAYMENT_MESSAGES.over(limit);
     return null;
   }
 
@@ -81,7 +91,7 @@ function RecordForm({ id, sheet, balances, from, to }: { id: string; sheet: Shee
     try {
       await api(`/api/sheets/${encodeURIComponent(id)}/payments`, {
         method: "POST",
-        body: { from: from.id, to: to.id, amount: parsed.minor, method, paidOn, note },
+        body: { from: from.participant.id, to: to.participant.id, amount: parsed.minor, method, paidOn, note },
       });
       navigate(back, { replace: true });
     } catch (err) {
@@ -101,8 +111,8 @@ function RecordForm({ id, sheet, balances, from, to }: { id: string; sheet: Shee
         <h1 className="page-title">Ghi nhận thanh toán</h1>
       </div>
       <div className="record-head">
-        <Avatar name={from.name} index={from.position} size={48} />
-        <div className="member-name">{transferTitle(people, { from: from.id, to: to.id })}</div>
+        <Avatar name={from.participant.name} index={from.participant.position} size={48} />
+        <div className="member-name">{pairTitle(people, { from: from.participant.id, to: to.participant.id }, "trả")}</div>
         <div className="member-sub">{sheet.name} · khoản cần chuyển</div>
         <div className="detail-amount">{formatMoney(owed)}</div>
       </div>

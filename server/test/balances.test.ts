@@ -1,17 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { insertPayment, signedIn, type Client } from "./client";
+import { equal, insertPayment, sharedSheet as setup, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 
 type Json = Record<string, any>;
 const base = { item: "Vé", category: "food", spentOn: "2026-11-10" };
 
-async function setup(client: Client) {
-  const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
-  const sheet = ((await res.json()) as Json).sheet.id as string;
-  const people = ((await (await client.get(`/api/sheets/${sheet}/participants`)).json()) as Json).participants as Json[];
-  const [owner, an, huy] = people.map((p) => p.id as string) as [string, string, string];
-  return { sheet, owner, an, huy };
-}
 
 async function expense(client: Client, sheet: string, b: Json): Promise<string> {
   const res = await client.post(`/api/sheets/${sheet}/expenses`, { ...base, status: "ready", ...b });
@@ -19,7 +12,6 @@ async function expense(client: Client, sheet: string, b: Json): Promise<string> 
   return ((await res.json()) as Json).expense.id as string;
 }
 
-const equal = (...participants: string[]) => ({ method: "equal", participants });
 
 /** Owner pays 90.000 for three, An pays 60.000 for An and Huy: owner +60.000, An 0, Huy −60.000. */
 async function trip(client: Client) {
@@ -167,7 +159,6 @@ describe("payments API", () => {
 describe("balances on sheets, summary and participants", () => {
   const month = "2026-11";
   const sheetsOf = async (c: Client) => ((await (await c.get(`/api/sheets?month=${month}`)).json()) as Json).sheets as Json[];
-  const summaryOf = async (c: Client) => (await (await c.get(`/api/summary?month=${month}`)).json()) as Json;
   const peopleOf = async (c: Client, sheet: string) =>
     ((await (await c.get(`/api/sheets/${sheet}/participants`)).json()) as Json).participants as Json[];
 
@@ -180,7 +171,7 @@ describe("balances on sheets, summary and participants", () => {
     const sheets = await sheetsOf(client);
     expect(sheets.find((s) => s.id === sheet)).toMatchObject({ myBalance: 60000, settled: false, totals: { VND: 150000 } });
     expect(sheets.find((s) => s.id === priv)).toMatchObject({ myBalance: 0, settled: true, totals: { VND: 20000 }, members: 1 });
-    expect((await summaryOf(client)).unsettledSheets).toEqual([sheet]);
+    expect(sheets.filter((s) => !s.settled).map((s) => s.id)).toEqual([sheet]);
     const one = ((await (await client.get(`/api/sheets/${sheet}?month=${month}`)).json()) as Json).sheet;
     expect(one).toMatchObject({ myBalance: 60000, settled: false });
   });
@@ -192,7 +183,6 @@ describe("balances on sheets, summary and participants", () => {
     expect((await client.delete(`/api/participants/${huy}`)).status).toBe(204);
     const s = (await sheetsOf(client)).find((x) => x.id === sheet)!;
     expect(s).toMatchObject({ members: 1, settled: false, myBalance: 60000 });
-    expect((await summaryOf(client)).unsettledSheets).toEqual([sheet]);
   });
 
   it("balance per participant", async () => {

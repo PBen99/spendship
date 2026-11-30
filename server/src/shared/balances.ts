@@ -1,6 +1,7 @@
 // Shared by server and client: balances of a sheet, the fewest transfers that settle them, payments.
 import { isDate } from "./dates";
-import { MAX_AMOUNT, formatMoney } from "./money";
+import { NOTE_MESSAGE, isAmount, parseNote } from "./expense";
+import { formatMoney } from "./money";
 
 export type PaymentMethod = "bank" | "cash";
 
@@ -94,7 +95,7 @@ export const PAYMENT_MESSAGES = {
   person: "Chọn người trong sổ.",
   method: "Chọn cách trả.",
   date: "Nhập ngày hợp lệ.",
-  note: "Tối đa 500 ký tự.",
+  note: NOTE_MESSAGE,
   over: (limit: number) => `Nhiều hơn số cần chuyển (${formatMoney(limit)}).`,
 } as const;
 
@@ -115,26 +116,24 @@ export function validatePaymentBody(
   const errors: Record<string, string> = {};
   const { from, to, amount, method, paidOn } = body;
 
-  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0 || amount > MAX_AMOUNT) {
-    errors.amount = PAYMENT_MESSAGES.amount;
-  }
+  if (!isAmount(amount)) errors.amount = PAYMENT_MESSAGES.amount;
   if (!isId(from) || !isId(to) || from === to) errors.to = PAYMENT_MESSAGES.person;
   if (method !== "bank" && method !== "cash") errors.method = PAYMENT_MESSAGES.method;
   if (!isDate(paidOn)) errors.paidOn = PAYMENT_MESSAGES.date;
 
-  let note: string | null = null;
-  if (body.note !== undefined && body.note !== null) {
-    if (typeof body.note !== "string") errors.note = PAYMENT_MESSAGES.note;
-    else {
-      const t = body.note.trim();
-      if ([...t].length > 500) errors.note = PAYMENT_MESSAGES.note;
-      else note = t === "" ? null : t;
-    }
-  }
+  const parsedNote = parseNote(body.note);
+  if (!parsedNote.ok) errors.note = PAYMENT_MESSAGES.note;
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
-    value: { from: from as string, to: to as string, amount: amount as number, method: method as PaymentMethod, paidOn: paidOn as string, note },
+    value: {
+      from: from as string,
+      to: to as string,
+      amount: amount as number,
+      method: method as PaymentMethod,
+      paidOn: paidOn as string,
+      note: parsedNote.ok ? parsedNote.value : null,
+    },
   };
 }
