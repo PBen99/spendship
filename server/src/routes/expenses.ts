@@ -17,7 +17,18 @@ import {
 import type { Category } from "../shared/expense";
 import type { Currency } from "../shared/money";
 import { PAYER_MESSAGE } from "../shared/participants";
+import { parseSplit, sameSplit, type SplitMethod } from "../shared/splits";
 import type { Expense, ExpenseDetail, ExpenseEvent } from "../shared/types";
+import {
+  SHARE_COLUMNS,
+  UNBALANCED_MESSAGE,
+  loadSplitContext,
+  planSplit,
+  shareColumns,
+  splitWrites,
+  unbalanced,
+  type ShareColumns,
+} from "./expense-splits";
 import { loadOwnedSheet, ownerParticipant, touchSheet } from "./sheets";
 
 type ExpenseRow = {
@@ -31,9 +42,10 @@ type ExpenseRow = {
   spent_on: string;
   note: string | null;
   paid_by: string | null;
+  split_method: SplitMethod;
   created_at: number;
   updated_at: number;
-};
+} & ShareColumns;
 
 export const expenses = new Hono<AppEnv>();
 
@@ -54,10 +66,9 @@ const toExpense = (r: ExpenseRow): Expense => ({
   spentOn: r.spent_on,
   note: r.note,
   paidBy: r.paid_by,
-  // Task 3 fills these
-  myShare: null,
-  shareCount: 0,
-  balanced: false,
+  myShare: r.amount === null ? null : (r.my_share ?? 0),
+  shareCount: r.share_count,
+  balanced: r.amount !== null && r.share_sum === r.amount,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -72,6 +83,8 @@ const fieldsOf = (r: ExpenseRow): ExpenseFields => ({
   paidBy: r.paid_by,
 });
 
+const badSplit = (c: AppContext, message: string) => c.json({ errors: { split: message } }, 400);
+
 const rowFields = (f: ExpenseFields) => ({
   amount: f.amount,
   currency: f.currency,
@@ -85,7 +98,7 @@ const rowFields = (f: ExpenseFields) => ({
 /** The expense (with its sheet name) when its sheet belongs to the signed-in user. */
 async function loadOwnedExpense(c: AppContext, id: string) {
   return c.env.DB.prepare(
-    `SELECT e.*, s.name AS sheet_name FROM expenses e JOIN sheets s ON s.id = e.sheet_id
+    `SELECT e.*, s.name AS sheet_name, ${SHARE_COLUMNS} FROM expenses e JOIN sheets s ON s.id = e.sheet_id
       WHERE e.id = ? AND s.owner_id = ?`,
   )
     .bind(id, c.var.user.id)
@@ -127,8 +140,8 @@ expenses.get("/sheets/:id/expenses", async (c) => {
   if (!sheet) return notFound(c);
   const range = month ? monthRange(month) : [];
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM expenses WHERE sheet_id = ?${month ? " AND spent_on >= ? AND spent_on < ?" : ""}
-      ORDER BY spent_on DESC, created_at DESC`,
+    `SELECT e.*, ${SHARE_COLUMNS} FROM expenses e WHERE e.sheet_id = ?${month ? " AND e.spent_on >= ? AND e.spent_on < ?" : ""}
+      ORDER BY e.spent_on DESC, e.created_at DESC`,
   )
     .bind(sheet.id, ...range)
     .all<ExpenseRow>();
@@ -147,6 +160,12 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   const paidBy = await resolvePayer(db, sheet.id, checked.value.paidBy, await ownerParticipant(db, sheet.id));
   if (paidBy === null) return badPayer(c);
   const f = { ...checked.value, paidBy };
+  const parsed = parseSplit(body.split);
+  if (!parsed.ok) return badSplit(c, parsed.error);
+  const ctx = await loadSplitContext(db, sheet.id, null);
+  const plan = planSplit(ctx, parsed.value, f.amount);
+  if (!plan.ok) return badSplit(c, plan.error);
+  if (status === "ready" && unbalanced(f.amount, plan.shares)) return badSplit(c, UNBALANCED_MESSAGE);
 
   const now = Date.now();
   const id = crypto.randomUUID();
@@ -161,6 +180,8 @@ expenses.post("/sheets/:id/expenses", async (c) => {
     spent_on: f.spentOn,
     note: f.note,
     paid_by: f.paidBy,
+    split_method: plan.method,
+    ...shareColumns(ctx.ownerId, plan.shares),
     created_at: now,
     updated_at: now,
   };
@@ -171,6 +192,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(id, sheet.id, c.var.user.id, status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, now),
+    ...splitWrites(db, id, plan.method, plan.shares),
     insertEvent(db, id, c.var.user.id, status === "ready" ? "created_ready" : "created_draft", null, now),
     touchSheet(db, sheet.id, now),
   ]);
@@ -181,7 +203,7 @@ expenses.get("/expenses/:id", async (c) => {
   const row = await loadOwnedExpense(c, c.req.param("id"));
   if (!row) return notFound(c);
   const db = c.env.DB;
-  const [{ results }, payer, members] = await Promise.all([
+  const [{ results }, payer, members, shares] = await Promise.all([
     db
       .prepare("SELECT kind, detail, at FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC")
       .bind(row.id)
@@ -193,6 +215,14 @@ expenses.get("/expenses/:id", async (c) => {
       .prepare("SELECT COUNT(*) AS n FROM participants WHERE sheet_id = ? AND removed_at IS NULL")
       .bind(row.sheet_id)
       .first<number>("n"),
+    db
+      .prepare(
+        `SELECT x.participant_id AS participantId, p.name AS name, p.user_id AS user_id, p.removed_at AS removed_at, x.amount AS amount
+           FROM expense_shares x JOIN participants p ON p.id = x.participant_id
+          WHERE x.expense_id = ? ORDER BY p.user_id IS NULL, p.created_at, p.rowid`,
+      )
+      .bind(row.id)
+      .all<{ participantId: string; name: string; user_id: string | null; removed_at: number | null; amount: number }>(),
   ]);
   const detail: ExpenseDetail = {
     ...toExpense(row),
@@ -200,8 +230,16 @@ expenses.get("/expenses/:id", async (c) => {
     payer: payer ? { name: payer.name, isOwner: payer.user_id !== null } : null,
     sheetMembers: members ?? 0,
     history: results,
-    // Task 3 fills this
-    split: { method: "equal", shares: [] },
+    split: {
+      method: row.split_method,
+      shares: shares.results.map((s) => ({
+        participantId: s.participantId,
+        name: s.name,
+        isOwner: s.user_id !== null,
+        removed: s.removed_at !== null,
+        amount: s.amount,
+      })),
+    },
   };
   return c.json({ expense: detail });
 });
@@ -223,19 +261,35 @@ expenses.patch("/expenses/:id", async (c) => {
   const paidBy = await resolvePayer(db, row.sheet_id, checked.value.paidBy, row.paid_by);
   if (checked.value.paidBy !== null && paidBy === null) return badPayer(c);
   const f = { ...checked.value, paidBy };
+  const parsed = parseSplit(body.split);
+  if (!parsed.ok) return badSplit(c, parsed.error);
+  const ctx = await loadSplitContext(db, row.sheet_id, row.id);
+  const plan = planSplit(ctx, parsed.value, f.amount);
+  if (!plan.ok) return badSplit(c, plan.error);
+  if (target === "ready" && unbalanced(f.amount, plan.shares)) return badSplit(c, UNBALANCED_MESSAGE);
 
   const changed = changedFields(fieldsOf(row), f);
+  // Nothing to compare when the expense had no parts yet (no amount): that is not an edit of the split.
+  const before = { method: row.split_method, shares: ctx.current?.shares ?? [] };
+  if (before.shares.length > 0 && !sameSplit(before, plan)) changed.push("split");
   const statusChanged = target !== row.status;
   const now = Date.now();
   if (changed.length > 0 || statusChanged) {
     const userId = c.var.user.id;
-    const writes = [updateExpense(db, row.id, target, f, now)];
+    const writes = [updateExpense(db, row.id, target, f, now), ...splitWrites(db, row.id, plan.method, plan.shares)];
     if (changed.length > 0) writes.push(insertEvent(db, row.id, userId, "edited", changed.join(","), now));
     if (statusChanged) writes.push(insertEvent(db, row.id, userId, transitionKind(row.status, target), null, now));
     writes.push(touchSheet(db, row.sheet_id, now));
     await db.batch(writes);
   }
-  const updated: ExpenseRow = { ...row, status: target, ...rowFields(f), updated_at: changed.length > 0 || statusChanged ? now : row.updated_at };
+  const updated: ExpenseRow = {
+    ...row,
+    status: target,
+    ...rowFields(f),
+    split_method: plan.method,
+    ...shareColumns(ctx.ownerId, plan.shares),
+    updated_at: changed.length > 0 || statusChanged ? now : row.updated_at,
+  };
   return c.json({ expense: toExpense(updated) });
 });
 
@@ -251,6 +305,7 @@ expenses.post("/expenses/:id/status", async (c) => {
     if (missing.length > 0) {
       return c.json({ errors: Object.fromEntries(missing.map((k) => [k, READY_MESSAGES[k]])) }, 400);
     }
+    if (row.share_sum !== row.amount) return badSplit(c, UNBALANCED_MESSAGE);
   }
   const now = Date.now();
   const db = c.env.DB;
