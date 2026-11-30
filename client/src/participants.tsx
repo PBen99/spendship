@@ -1,10 +1,17 @@
 import { useState, type KeyboardEvent } from "react";
 import { checkParticipantName } from "@shared/participants";
+import type { Participant } from "@shared/types";
 import { Field, initials } from "./components";
 import { Link } from "./router";
 
 const OWNER_COLOR = "#5b5bd6";
 const COLORS = ["#0f7b6c", "#b2472f", "#8a3fa0"];
+
+/** How a payer reads in the UI: "Bạn" for the owner, the name otherwise, "" when unknown. */
+export function payerName(p: Participant | undefined): string {
+  if (!p) return "";
+  return p.isOwner ? "Bạn" : p.name;
+}
 
 /** Initials on a coloured disc; index 0 is the owner, the others cycle through the palette. */
 export function Avatar({ name, index, size = 32 }: { name: string; index: number; size?: number }) {
