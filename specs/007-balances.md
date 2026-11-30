@@ -105,6 +105,13 @@ balance parts those specs left out.
   - Someone who has no expense but appears in a payment counts as someone with expenses: they can
     be kept or moved, not deleted outright.
 
+- **Fresh numbers when coming back.** Balances and transfers are computed from what the server
+  has when a page loads. When the user comes back to the app's tab or window (it becomes visible
+  or gets focus again), every page that shows loaded data fetches it again in the background, at
+  most once every 5 seconds, and replaces what is shown only when the new data arrives; a failed
+  refresh keeps the page as it was, with no error. The expense edit form and the payment info form
+  do not refresh, so they never change what the user is typing. There is no refresh button.
+
 ### Rules
 - Balances are per sheet and count only Ready expenses. Drafts (balanced or not) and Void
   expenses do not count. Balances are computed on read, never stored.
@@ -163,6 +170,9 @@ balance parts those specs left out.
 - [ ] Another user's sheet, payment or payment info answers `404`; a payment to the same person or
       with a participant of another sheet is refused; balances of people removed with "Giữ" stay
       on "Thanh toán" even after the sheet becomes private again.
+- [ ] After a change made in another tab, coming back to a tab showing "Thanh toán", a sheet or
+      Home shows the new numbers without reloading; coming back while offline keeps the page as
+      it was; the expense edit and payment info forms keep what was typed.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations below.
 
@@ -254,6 +264,8 @@ Endpoints (session required, owner only, `404` otherwise):
       "Xem tất cả", undo dialog) and "Ghi nhận thanh toán".
 - [x] Client: "Thông tin thanh toán" page and its entries; the QR card on "Thanh toán".
 - [x] Client: "Chia sẻ tóm tắt"; balance text on "Thành viên" and the remove page.
+- [x] Client: `useApi` fetches again in the background when the tab comes back (at most every
+      5 s, keeping the old data on failure); the two forms opt out.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark, including
       scanning a QR code with a banking app; set `Status: done`.
 

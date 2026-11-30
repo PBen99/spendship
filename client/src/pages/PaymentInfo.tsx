@@ -13,7 +13,7 @@ export function safeBack(back: string | null): string {
 
 /** "Thông tin thanh toán": the user's bank account for VietQR (spec 007). */
 export function PaymentInfo() {
-  const res = useApi<{ paymentInfo: Info | null }>("/api/me/payment-info");
+  const res = useApi<{ paymentInfo: Info | null }>("/api/me/payment-info", { refreshOnReturn: false });
   if (res.error) return <LoadError error={res.error} reload={res.reload} />;
   if (!res.data) return <Loading full />;
   return <PaymentInfoForm initial={res.data.paymentInfo} />;
