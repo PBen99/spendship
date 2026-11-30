@@ -1,9 +1,11 @@
 // Small motion helpers (spec 015). Every animation is skipped when the device asks for reduced motion.
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { formatMoney } from "@shared/money";
 
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
 export function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return reduceMotion.matches;
 }
 
 // The last value each amount showed, so an amount that remounts (after a reload or a month change)
@@ -17,41 +19,42 @@ const COUNT_MS = 450;
  * the first time an id is shown its value appears directly. Screen readers only get the final value.
  */
 export function AnimatedMoney({ id, value, format = formatMoney }: { id: string; value: number; format?: (n: number) => string }) {
-  const [shown, setShown] = useState(() => lastShown.get(id) ?? value);
-  const shownRef = useRef(shown);
+  const ref = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
-    const from = shownRef.current;
-    const set = (v: number) => {
-      shownRef.current = v;
-      lastShown.set(id, v);
-      setShown(v);
+  // The visible number is written straight to the DOM, so counting does not re-render React every frame.
+  // A layout effect, so the starting number is in place before the first paint.
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const from = lastShown.get(id) ?? value;
+    let shown = from;
+    const show = (n: number) => {
+      shown = n;
+      el.textContent = format(n);
     };
     if (from === value || reducedMotion()) {
-      set(value);
+      show(value);
+      lastShown.set(id, value);
       return;
     }
+    show(from);
     const start = performance.now();
     let frame = 0;
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / COUNT_MS);
-      const eased = 1 - (1 - t) ** 3;
-      set(t === 1 ? value : Math.round(from + (value - from) * eased));
+      show(Math.round(from + (value - from) * (1 - (1 - t) ** 3)));
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      // Interrupted (unmount or a newer value): remember the target, not a half-way number.
-      lastShown.set(id, value);
+      // Interrupted by unmount or a newer value: the next count starts from what is on screen now.
+      lastShown.set(id, shown);
     };
-  }, [id, value]);
+  }, [id, value, format]);
 
   return (
     <>
-      <span className="counting" aria-hidden="true">
-        {format(shown)}
-      </span>
+      <span ref={ref} className="counting" aria-hidden="true" />
       <span className="sr-only">{format(value)}</span>
     </>
   );

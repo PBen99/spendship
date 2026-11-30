@@ -6,7 +6,7 @@ import type { Balance, Balances, Payment, PaymentInfo, Sheet } from "@shared/typ
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, useApi } from "../api";
 import { balanceTone, pairTitle, signedMoney, transferTone, useSettleView, type People } from "../balances";
-import { Alert, ConfirmDialog, Dialog, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, payerName } from "../participants";
 import { QrCode } from "../qr";
 import { Link, useLocation } from "../router";
@@ -234,30 +234,24 @@ function SettleBody({
 
       {qr && info ? (
         <Dialog title="Mã QR" text={`${pairTitle(people, qr, "trả")} ${formatMoney(qr.amount)}`} onClose={() => setQr(null)}>
-          {(dismiss) => (
-            <>
-              <div className="qr-dialog">
-                <QrCode
-                  payload={vietqrPayload({
-                    bin: info.bankBin,
-                    accountNumber: info.accountNumber,
-                    amount: qr.amount,
-                    note: `${sheet.name} ${people.get(qr.from)?.participant.name ?? ""}`,
-                  })}
-                  label="Mã QR thanh toán"
-                  size={220}
-                />
-                <span className="member-sub">
-                  {info.bankName} {maskAccount(info.accountNumber)}
-                </span>
-              </div>
-              <div className="dialog-actions">
-                <button type="button" className="btn primary" onClick={dismiss}>
-                  Đóng
-                </button>
-              </div>
-            </>
-          )}
+          <div className="qr-dialog">
+            <QrCode
+              payload={vietqrPayload({
+                bin: info.bankBin,
+                accountNumber: info.accountNumber,
+                amount: qr.amount,
+                note: `${sheet.name} ${people.get(qr.from)?.participant.name ?? ""}`,
+              })}
+              label="Mã QR thanh toán"
+              size={220}
+            />
+            <span className="member-sub">
+              {info.bankName} {maskAccount(info.accountNumber)}
+            </span>
+          </div>
+          <div className="dialog-actions">
+            <DialogClose className="btn primary">Đóng</DialogClose>
+          </div>
         </Dialog>
       ) : null}
 
@@ -344,19 +338,13 @@ function PaymentDialog({
       text={`${formatMoney(p.amount)} · ${shortDate(p.paidOn, today)} · ${METHOD_LABELS[p.method]}`}
       onClose={onClose}
     >
-      {(dismiss) => (
-        <>
-          {p.note ? <p className="payment-note">{p.note}</p> : null}
-          <div className="dialog-actions">
-            <button type="button" className="btn secondary danger" onClick={onUndo}>
-              Hoàn tác thanh toán
-            </button>
-            <button type="button" className="btn primary" onClick={dismiss}>
-              Đóng
-            </button>
-          </div>
-        </>
-      )}
+      {p.note ? <p className="payment-note">{p.note}</p> : null}
+      <div className="dialog-actions">
+        <button type="button" className="btn secondary danger" onClick={onUndo}>
+          Hoàn tác thanh toán
+        </button>
+        <DialogClose className="btn primary">Đóng</DialogClose>
+      </div>
     </Dialog>
   );
 }

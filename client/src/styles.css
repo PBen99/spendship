@@ -65,7 +65,7 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 html { background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.4; }
+body { margin: 0; color: var(--text); font-family: var(--font); line-height: 1.4; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
 a { color: var(--primary-text); }
@@ -125,7 +125,6 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .empty { background: var(--surface); border: 1.5px dashed var(--line-strong); border-radius: 22px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
 .empty h2 { margin: 4px 0 0; font-size: 1.1rem; font-weight: 600; }
 .empty p { margin: 0; font-size: .85rem; color: var(--muted); max-width: 30ch; }
-
 
 .page-title { margin: 0; text-align: center; font-size: 1.05rem; font-weight: 600; }
 .field .label { font-size: .78rem; color: var(--muted); }
@@ -451,23 +450,25 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
 @keyframes dialog-out { to { opacity: 0; transform: translateY(8px) scale(.97); } }
 
-/* Press feedback. */
-.btn, .icon-btn, .chip, .fab, .step-btn, .sheet-row, .expense-row, .history-row, a.cat-row, .quick-actions a, .bottom-nav a {
+/* Press feedback: controls shrink a little, wide rows less. */
+.btn, .icon-btn, .chip, .fab, .step-btn, .quick-actions a, .bottom-nav a, .sheet-row, .expense-row, .history-row, a.cat-row {
   transition: transform .12s var(--ease-out);
   -webkit-tap-highlight-color: transparent;
+  &:active:not(:disabled) { transform: scale(var(--press, .95)); }
 }
-.btn:active:not(:disabled), .icon-btn:active, .chip:active, .fab:active, .step-btn:active, .quick-actions a:active, .bottom-nav a:active { transform: scale(.95); }
-.sheet-row:active, .expense-row:active, .history-row:active, a.cat-row:active { transform: scale(.98); }
+.sheet-row, .expense-row, .history-row, a.cat-row { --press: .98; }
 
 /* List rows rise into place when they first appear; the first eight are staggered. */
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li { animation: row-in .32s var(--ease-out) backwards; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(2) { animation-delay: 30ms; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(3) { animation-delay: 60ms; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(4) { animation-delay: 90ms; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(5) { animation-delay: 120ms; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(6) { animation-delay: 150ms; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(7) { animation-delay: 180ms; }
-:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li:nth-child(n+8) { animation-delay: 210ms; }
+:is(.sheet-list, .expense-list, .transfer-list, .history-list, .cat-list, .member-list) > li {
+  animation: row-in .32s var(--ease-out) backwards;
+  &:nth-child(2) { animation-delay: 30ms; }
+  &:nth-child(3) { animation-delay: 60ms; }
+  &:nth-child(4) { animation-delay: 90ms; }
+  &:nth-child(5) { animation-delay: 120ms; }
+  &:nth-child(6) { animation-delay: 150ms; }
+  &:nth-child(7) { animation-delay: 180ms; }
+  &:nth-child(n+8) { animation-delay: 210ms; }
+}
 @keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* Counting amounts keep their width steady. */

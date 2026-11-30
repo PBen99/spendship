@@ -8,11 +8,11 @@ Short, quiet animations make page changes, dialogs, taps and new numbers easier 
 slowing anyone down.
 
 ## Behaviour
-- **Page changes.** Moving to a deeper page (for example from a sheet to one of its expenses)
-  slides the new page in from the right; moving to a shallower page slides back from the left;
-  moving between pages at the same depth cross-fades. Depth is the number of path segments, with
-  expense pages one level below their sheet, and Home counted with the other top-level pages
-  (`/sheets`, `/stats`, …), so bottom navigation tabs cross-fade. The bottom navigation and the
+- **Page changes.** Each page has a level: the bottom navigation tabs (Home, `/sheets`, `/stats`)
+  are level 0, and every other page sits one level below the page it is opened from (a sheet 1, an
+  expense 2, editing it 3; `/settle` and `/payment-info` 1). Moving to a deeper page slides the new
+  page in from the right; moving to a shallower page slides back from the left; moving between pages
+  at the same level cross-fades, so switching tabs cross-fades. The bottom navigation and the
   floating "add" button stay in place. Changing only the query string (month, filters, search)
   does not animate. Uses the View Transitions API; browsers without it change pages instantly, as
   today. When the browser already animated a back/forward gesture itself (iOS swipe back), the app
@@ -51,9 +51,10 @@ slowing anyone down.
 - Animating dialogs that pages close themselves.
 
 ## Tasks
-- [x] Page transitions in `router.tsx` (direction by path depth, skip query-only changes and
-      UA-animated history navigations), CSS for the slide and fade, fixed nav and FAB.
-- [x] Dialog enter and exit animation in `Dialog` / `ConfirmDialog`.
+- [x] Page transitions in `router.tsx` (direction by the page levels in `App.tsx`'s route table,
+      skip query-only changes and UA-animated history navigations), CSS for the slide and fade,
+      fixed nav and FAB.
+- [x] Dialog enter and exit animation in `Dialog`; `DialogClose` for close buttons inside it.
 - [x] Press feedback and staggered list entrance in `styles.css`.
 - [x] `AnimatedMoney` component; use it for the four amounts above.
 - [x] Reduced-motion: CSS rule covers view transitions; `AnimatedMoney` jumps to the value.

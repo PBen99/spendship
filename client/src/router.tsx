@@ -6,15 +6,17 @@ import { reducedMotion } from "./motion";
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-// How deep a page sits. An expense's pages live under its sheet, though their paths do not say so.
-const depth = (path: string) => path.split("/").filter(Boolean).length + (path.startsWith("/expenses/") ? 1 : 0);
+// How deep a page sits in the app, for the direction of page transitions. App supplies it from its routes.
+let levelOf: (path: string) => number = () => 0;
+export function setPageLevels(resolve: (path: string) => number) {
+  levelOf = resolve;
+}
 let shownPath = window.location.pathname;
-let transitions = 0;
 
 /**
  * Applies a location change (`change` updates the history, if needed) and re-renders, inside a view
- * transition when the path changes (spec 015): deeper slides forward, shallower slides back, same depth
- * (and top-level pages among themselves) cross-fades. Query-only changes and browsers without view transitions update at once.
+ * transition when the path changes (spec 015): deeper slides forward, shallower slides back, same level
+ * cross-fades. Query-only changes and browsers without view transitions update at once.
  */
 function update(to: string, change: () => void, animate: boolean) {
   const from = shownPath;
@@ -24,15 +26,10 @@ function update(to: string, change: () => void, animate: boolean) {
     notify();
   };
   if (!animate || to === from || !document.startViewTransition || reducedMotion()) return apply();
-  const root = document.documentElement;
-  // Top-level pages ("/", "/sheets", "/stats", …) are tabs of each other, so they cross-fade.
-  const step = Math.max(depth(to), 1) - Math.max(depth(from), 1);
-  root.dataset.nav = step > 0 ? "forward" : step < 0 ? "back" : "fade";
-  const mine = ++transitions;
-  document.startViewTransition(() => flushSync(apply)).finished.finally(() => {
-    // A newer transition owns the direction now.
-    if (mine === transitions) delete root.dataset.nav;
-  });
+  // Read only by the ::view-transition-* rules, which exist only while a transition runs.
+  const step = levelOf(to) - levelOf(from);
+  document.documentElement.dataset.nav = step > 0 ? "forward" : step < 0 ? "back" : "fade";
+  document.startViewTransition(() => flushSync(apply));
 }
 
 window.addEventListener("popstate", (e) => {
