@@ -163,3 +163,72 @@ describe("payments API", () => {
     expect(byId(await balances(client, sheet))).toEqual({ [owner]: -15000, [an]: 0, [huy]: 15000 });
   });
 });
+
+describe("balances on sheets, summary and participants", () => {
+  const month = "2026-11";
+  const sheetsOf = async (c: Client) => ((await (await c.get(`/api/sheets?month=${month}`)).json()) as Json).sheets as Json[];
+  const summaryOf = async (c: Client) => (await (await c.get(`/api/summary?month=${month}`)).json()) as Json;
+  const peopleOf = async (c: Client, sheet: string) =>
+    ((await (await c.get(`/api/sheets/${sheet}/participants`)).json()) as Json).participants as Json[];
+
+  it("lists carry the owner's balance", async () => {
+    const client = await signedIn();
+    const { sheet } = await trip(client);
+    const priv = ((await (await client.post("/api/sheets", { name: "Mine", currency: "VND" })).json()) as Json).sheet.id as string;
+    await expense(client, priv, { amount: 20000 });
+
+    const sheets = await sheetsOf(client);
+    expect(sheets.find((s) => s.id === sheet)).toMatchObject({ myBalance: 60000, settled: false, totals: { VND: 150000 } });
+    expect(sheets.find((s) => s.id === priv)).toMatchObject({ myBalance: 0, settled: true, totals: { VND: 20000 }, members: 1 });
+    expect((await summaryOf(client)).unsettledSheets).toEqual([sheet]);
+    const one = ((await (await client.get(`/api/sheets/${sheet}?month=${month}`)).json()) as Json).sheet;
+    expect(one).toMatchObject({ myBalance: 60000, settled: false });
+  });
+
+  it("kept people keep the sheet unsettled", async () => {
+    const client = await signedIn();
+    const { sheet, an, huy } = await trip(client);
+    expect((await client.delete(`/api/participants/${an}`)).status).toBe(204);
+    expect((await client.delete(`/api/participants/${huy}`)).status).toBe(204);
+    const s = (await sheetsOf(client)).find((x) => x.id === sheet)!;
+    expect(s).toMatchObject({ members: 1, settled: false, myBalance: 60000 });
+    expect((await summaryOf(client)).unsettledSheets).toEqual([sheet]);
+  });
+
+  it("balance per participant", async () => {
+    const client = await signedIn();
+    const { sheet, owner, huy } = await trip(client);
+    const people = await peopleOf(client, sheet);
+    expect(people.map((p) => [p.name, p.balance])).toEqual([
+      ["Linh Tran", 60000],
+      ["An", 0],
+      ["Huy", -60000],
+    ]);
+
+    const add = await client.post(`/api/sheets/${sheet}/participants`, { name: "Mai" });
+    const mai = ((await add.json()) as Json).participant.id as string;
+    await expense(client, sheet, { amount: 10000, paidBy: owner, split: equal(owner, huy) });
+    client.sqlite.db.prepare("DELETE FROM expense_shares WHERE participant_id = ?").run(mai);
+    insertPayment(client, sheet, { from: huy, to: mai, amount: 1000 });
+    const maiRow = (await peopleOf(client, sheet)).find((p) => p.id === mai)!;
+    expect(maiRow).toMatchObject({ expenseCount: 1, balance: -1000 });
+    expect((await client.delete(`/api/participants/${mai}`)).status).toBe(204);
+    expect((await peopleOf(client, sheet)).find((p) => p.id === mai)).toMatchObject({ removed: true });
+  });
+
+  it("move drops payments between the two", async () => {
+    const client = await signedIn();
+    const { sheet, owner, an, huy } = await trip(client);
+    insertPayment(client, sheet, { from: huy, to: an, amount: 10000 });
+    insertPayment(client, sheet, { from: huy, to: owner, amount: 5000 });
+    expect((await client.delete(`/api/participants/${huy}?moveTo=${an}`)).status).toBe(204);
+
+    const payments = client.sqlite.db
+      .prepare("SELECT from_participant AS f, to_participant AS t, amount FROM payments")
+      .all() as { f: string; t: string; amount: number }[];
+    expect(payments.map((p) => ({ ...p }))).toEqual([{ f: an, t: owner, amount: 5000 }]);
+    const b = byId(await balances(client, sheet));
+    expect(b[huy]).toBeUndefined();
+    expect(b).toEqual({ [owner]: 55000, [an]: -55000 });
+  });
+});
