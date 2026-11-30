@@ -104,6 +104,9 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   amount note "tháng này", button "Sổ mới".
 - Sheet form: titles "Sổ mới" / "Sửa sổ", field "Tên sổ", buttons "Tạo sổ" / "Lưu thay đổi",
   errors "Nhập tên sổ." / "Tối đa 50 ký tự.".
+- Delete sheet (spec 015): button "Xóa sổ" on "Sửa sổ"; confirmation title "Xóa sổ ‹tên sổ›?",
+  text "Mọi khoản chi, thành viên và thanh toán trong sổ sẽ bị xóa và không thể khôi phục.",
+  buttons "Xóa" (danger) and "Giữ lại".
 - Sheet detail: options button label "Tùy chọn sổ", search "Tìm theo nội dung hoặc ghi chú",
   chip "Tất cả", total label "Tổng tháng 11 · chỉ khoản đã chốt", arrows "Tháng trước" /
   "Tháng sau", Draft row "Đi chợ · chưa tính" (or "Chưa tính"), untitled "Không tên",
