@@ -248,3 +248,11 @@ sheets.patch("/sheets/:id", async (c) => {
   ]);
   return c.json({ sheet: toSheet(updated, totals?.get(row.id), balance) });
 });
+
+/** Spec 015: the owner deletes a sheet; expenses, history, shares, participants and payments go by cascade. */
+sheets.delete("/sheets/:id", async (c) => {
+  const row = await loadOwnedSheet(c, c.req.param("id"));
+  if (!row) return notFound(c);
+  await c.env.DB.prepare("DELETE FROM sheets WHERE id = ? AND owner_id = ?").bind(row.id, c.var.user.id).run();
+  return c.body(null, 204);
+});
