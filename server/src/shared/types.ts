@@ -55,6 +55,8 @@ export type Participant = {
   isOwner: boolean;
   removed: boolean;
   expenseCount: number;
+  /** Payments from or to this person (spec 007); someone in a payment is kept or moved, not deleted. */
+  paymentCount: number;
   position: number;
   /** Balance in the sheet: positive when the others owe this person. */
   balance: number;

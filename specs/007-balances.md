@@ -232,8 +232,8 @@ Endpoints (session required, owner only, `404` otherwise):
 - `GET /api/sheets` and `GET /api/sheets/:id` add `myBalance` (number) and `settled` (every
   balance in the sheet is 0) per sheet; `GET /api/summary` adds `unsettledSheets: [sheetId…]` for
   the Home action.
-- `GET /api/sheets/:id/participants` adds `balance` per participant and counts payments in
-  `expenseCount`.
+- `GET /api/sheets/:id/participants` adds `balance` and `paymentCount` per participant;
+  `expenseCount` still counts expenses only ("Trong ‹n› khoản chi").
 - `DELETE /api/participants/:id?moveTo=<id>` also moves payments as described above.
 - `GET /api/me/payment-info` → `{ paymentInfo: { bankBin, bankName, accountNumber, accountName } |
   null }`; `PUT` the same fields → `200`; `400 {"errors":{…}}` with "Chọn ngân hàng.",

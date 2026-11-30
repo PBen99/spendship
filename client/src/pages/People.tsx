@@ -135,7 +135,7 @@ export function People({ params }: { params: Params }) {
                 type="button"
                 className="member-remove"
                 aria-label={`Xóa ${p.name}`}
-                onClick={() => (p.expenseCount === 0 ? setConfirm(p) : navigate(`${base}/people/${encodeURIComponent(p.id)}/remove`))}
+                onClick={() => (p.expenseCount === 0 && p.paymentCount === 0 ? setConfirm(p) : navigate(`${base}/people/${encodeURIComponent(p.id)}/remove`))}
               >
                 Xóa
               </button>

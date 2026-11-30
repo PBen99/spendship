@@ -211,7 +211,7 @@ describe("balances on sheets, summary and participants", () => {
     client.sqlite.db.prepare("DELETE FROM expense_shares WHERE participant_id = ?").run(mai);
     insertPayment(client, sheet, { from: huy, to: mai, amount: 1000 });
     const maiRow = (await peopleOf(client, sheet)).find((p) => p.id === mai)!;
-    expect(maiRow).toMatchObject({ expenseCount: 1, balance: -1000 });
+    expect(maiRow).toMatchObject({ expenseCount: 0, paymentCount: 1, balance: -1000 });
     expect((await client.delete(`/api/participants/${mai}`)).status).toBe(204);
     expect((await peopleOf(client, sheet)).find((p) => p.id === mai)).toMatchObject({ removed: true });
   });
