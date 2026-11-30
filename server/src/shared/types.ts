@@ -6,6 +6,7 @@ export type Sheet = {
   name: string;
   currency: Currency;
   activityAt: number;
+  members: number;
   totals: Totals;
 };
 

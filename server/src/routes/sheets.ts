@@ -5,6 +5,7 @@ import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { isMonth, monthRange, prevMonth } from "../shared/dates";
 import { checkCurrency, checkSheetName } from "../shared/expense";
+import { checkParticipantName } from "../shared/participants";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
 
@@ -15,7 +16,11 @@ export type SheetRow = {
   currency: Currency;
   created_at: number;
   activity_at: number;
+  members: number;
 };
+
+/** Counts the active participants of sheet alias `s`. */
+const MEMBERS = "(SELECT COUNT(*) FROM participants p WHERE p.sheet_id = s.id AND p.removed_at IS NULL) AS members";
 
 export const sheets = new Hono<AppEnv>();
 
@@ -25,9 +30,19 @@ sheets.use("/summary", requireUser);
 
 /** The sheet when it belongs to the signed-in user, otherwise null (callers answer 404). */
 export async function loadOwnedSheet(c: AppContext, id: string): Promise<SheetRow | null> {
-  return c.env.DB.prepare("SELECT * FROM sheets WHERE id = ? AND owner_id = ?")
+  return c.env.DB.prepare(`SELECT s.*, ${MEMBERS} FROM sheets s WHERE s.id = ? AND s.owner_id = ?`)
     .bind(id, c.var.user.id)
     .first<SheetRow>();
+}
+
+/** The id of the owner's participant on a sheet. */
+export async function ownerParticipant(db: D1Database, sheetId: string): Promise<string> {
+  const row = await db
+    .prepare("SELECT id FROM participants WHERE sheet_id = ? AND user_id IS NOT NULL")
+    .bind(sheetId)
+    .first<{ id: string }>();
+  if (!row) throw new Error(`sheet ${sheetId} has no owner participant`);
+  return row.id;
 }
 
 /** Marks the sheet as changed now; for use inside batches with the expense writes. */
@@ -77,7 +92,7 @@ async function monthSummary(db: D1Database, owner: string, month: string): Promi
 }
 
 function toSheet(row: SheetRow, totals: Totals = {}): Sheet {
-  return { id: row.id, name: row.name, currency: row.currency, activityAt: row.activity_at, totals };
+  return { id: row.id, name: row.name, currency: row.currency, activityAt: row.activity_at, members: row.members, totals };
 }
 
 sheets.get("/sheets", async (c) => {
@@ -85,7 +100,9 @@ sheets.get("/sheets", async (c) => {
   if (!isMonth(month)) return badMonth(c);
   const owner = c.var.user.id;
   const [{ results }, totals] = await Promise.all([
-    c.env.DB.prepare("SELECT * FROM sheets WHERE owner_id = ? ORDER BY activity_at DESC, created_at DESC")
+    c.env.DB.prepare(
+      `SELECT s.*, ${MEMBERS} FROM sheets s WHERE s.owner_id = ? ORDER BY s.activity_at DESC, s.created_at DESC`,
+    )
       .bind(owner)
       .all<SheetRow>(),
     readyTotals(c.env.DB, "s.owner_id = ?", [owner], month),
@@ -113,6 +130,18 @@ sheets.post("/sheets", async (c) => {
   if (nameError) errors.name = nameError;
   const currencyError = checkCurrency(body.currency);
   if (currencyError) errors.currency = currencyError;
+
+  const owner = c.var.user;
+  const names = Array.isArray(body.participants) ? body.participants.map((n) => str(n).trim()) : [];
+  const accepted: string[] = [];
+  for (const n of names) {
+    const problem = checkParticipantName(n, [owner.display_name, ...accepted], 1 + accepted.length);
+    if (problem) {
+      errors.participants = problem;
+      break;
+    }
+    accepted.push(n);
+  }
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
@@ -123,12 +152,18 @@ sheets.post("/sheets", async (c) => {
     currency: "VND",
     created_at: now,
     activity_at: now,
+    members: 1 + accepted.length,
   };
-  await c.env.DB.prepare(
-    "INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES (?, ?, ?, ?, ?, ?)",
-  )
-    .bind(row.id, row.owner_id, row.name, row.currency, row.created_at, row.activity_at)
-    .run();
+  const addParticipant = c.env.DB.prepare(
+    "INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES (?, ?, ?, ?, ?)",
+  );
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      "INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).bind(row.id, row.owner_id, row.name, row.currency, row.created_at, row.activity_at),
+    addParticipant.bind(crypto.randomUUID(), row.id, owner.display_name, owner.id, now),
+    ...accepted.map((n) => addParticipant.bind(crypto.randomUUID(), row.id, n, null, now)),
+  ]);
   return c.json({ sheet: toSheet(row) }, 201);
 });
 
