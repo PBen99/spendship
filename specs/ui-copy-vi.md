@@ -194,3 +194,5 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Statistics note: "Sổ chung chỉ tính phần của bạn."
 - Remove page, "Chuyển cho người khác": "Dùng khi thêm nhầm Huy. Các khoản Huy đã trả và phần của
   Huy sẽ chuyển cho người được chọn."
+- Remove page sub-line: "Trong 3 khoản chi" (replaces "Đã trả 3 khoản chi" of spec 005, since the
+  count now includes expenses the person has a part in).

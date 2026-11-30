@@ -62,7 +62,8 @@ from row `005`, Add shared expense and Shared sheet for the parts 005 left out.
   khoản đã chốt." The sheets list and the sheet rows on Home keep the whole sheet total.
 - **Participants (changes to spec 005).** "Trong ‹n› khoản chi" on "Thành viên" counts the
   expenses a person paid or has a part in. "Xóa ‹tên›?" treats someone with a part like someone
-  who paid:
+  who paid, and its sub-line "Đã trả ‹n› khoản chi" becomes "Trong ‹n› khoản chi" (the same
+  count):
   - "Giữ ‹tên› trong các khoản chi cũ" keeps their parts; they are no longer offered on new
     expenses. When an expense that includes them is edited, they still appear in step 2 (they can
     be unchecked or set to 0, but not added back once removed from that expense).
