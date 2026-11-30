@@ -7,6 +7,7 @@ import { useApi } from "../api";
 import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
 import { CategoryIcon } from "../categoryIcons";
 import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
+import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
 
@@ -113,11 +114,13 @@ function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: st
           <span>Số dư của bạn · Chủ sổ</span>
           {names.length > 0 ? <AvatarStack names={names} href={`${base}/people`} label="Thành viên" /> : null}
         </div>
-        <div className={`balance-amount ${balanceTone(n)}`}>{signedMoney(n)}</div>
+        <div className={`balance-amount ${balanceTone(n)}`}>
+          <AnimatedMoney id={`balance:${sheet.id}`} value={n} format={signedMoney} />
+        </div>
         <div className="balance-label">{myBalanceLabel(n)}</div>
         <div className="balance-total">
           <span>Tổng chuyến đi</span>
-          <b>{balancesRes.data ? formatMoney(balancesRes.data.total) : "—"}</b>
+          <b>{balancesRes.data ? <AnimatedMoney id={`trip-total:${sheet.id}`} value={balancesRes.data.total} /> : "—"}</b>
         </div>
       </section>
       <nav className="quick-actions four" aria-label={sheet.name}>
@@ -217,7 +220,9 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         </button>
         <div className="total-body">
           <div className="total-label">Tổng {monthName(month)} · chỉ khoản đã chốt</div>
-          <div className="total-amount">{formatMoney(totals.VND ?? 0)}</div>
+          <div className="total-amount">
+            <AnimatedMoney id={`month-total:${id}`} value={totals.VND ?? 0} />
+          </div>
         </div>
         <button type="button" className="step-btn" aria-label="Tháng sau" onClick={() => step(nextMonth(month))}>
           <Icon name="chevronRight" />

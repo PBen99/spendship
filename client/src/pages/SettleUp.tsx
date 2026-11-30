@@ -234,26 +234,30 @@ function SettleBody({
 
       {qr && info ? (
         <Dialog title="Mã QR" text={`${pairTitle(people, qr, "trả")} ${formatMoney(qr.amount)}`} onClose={() => setQr(null)}>
-          <div className="qr-dialog">
-            <QrCode
-              payload={vietqrPayload({
-                bin: info.bankBin,
-                accountNumber: info.accountNumber,
-                amount: qr.amount,
-                note: `${sheet.name} ${people.get(qr.from)?.participant.name ?? ""}`,
-              })}
-              label="Mã QR thanh toán"
-              size={220}
-            />
-            <span className="member-sub">
-              {info.bankName} {maskAccount(info.accountNumber)}
-            </span>
-          </div>
-          <div className="dialog-actions">
-            <button type="button" className="btn primary" onClick={() => setQr(null)}>
-              Đóng
-            </button>
-          </div>
+          {(dismiss) => (
+            <>
+              <div className="qr-dialog">
+                <QrCode
+                  payload={vietqrPayload({
+                    bin: info.bankBin,
+                    accountNumber: info.accountNumber,
+                    amount: qr.amount,
+                    note: `${sheet.name} ${people.get(qr.from)?.participant.name ?? ""}`,
+                  })}
+                  label="Mã QR thanh toán"
+                  size={220}
+                />
+                <span className="member-sub">
+                  {info.bankName} {maskAccount(info.accountNumber)}
+                </span>
+              </div>
+              <div className="dialog-actions">
+                <button type="button" className="btn primary" onClick={dismiss}>
+                  Đóng
+                </button>
+              </div>
+            </>
+          )}
         </Dialog>
       ) : null}
 
@@ -340,15 +344,19 @@ function PaymentDialog({
       text={`${formatMoney(p.amount)} · ${shortDate(p.paidOn, today)} · ${METHOD_LABELS[p.method]}`}
       onClose={onClose}
     >
-      {p.note ? <p className="payment-note">{p.note}</p> : null}
-      <div className="dialog-actions">
-        <button type="button" className="btn secondary danger" onClick={onUndo}>
-          Hoàn tác thanh toán
-        </button>
-        <button type="button" className="btn primary" onClick={onClose}>
-          Đóng
-        </button>
-      </div>
+      {(dismiss) => (
+        <>
+          {p.note ? <p className="payment-note">{p.note}</p> : null}
+          <div className="dialog-actions">
+            <button type="button" className="btn secondary danger" onClick={onUndo}>
+              Hoàn tác thanh toán
+            </button>
+            <button type="button" className="btn primary" onClick={dismiss}>
+              Đóng
+            </button>
+          </div>
+        </>
+      )}
     </Dialog>
   );
 }

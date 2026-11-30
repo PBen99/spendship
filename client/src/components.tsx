@@ -5,6 +5,7 @@ import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
 import { balanceTone, signedMoney } from "./balances";
 import { useAuth } from "./auth";
+import { reducedMotion } from "./motion";
 import { Link, navigate } from "./router";
 
 type IconName =
@@ -422,6 +423,8 @@ export function useDismiss(open: boolean, close: () => void): RefObject<HTMLDivE
   return ref;
 }
 
+const DIALOG_EXIT_MS = 160;
+
 /** Modal dialog. Focus moves in, Tab stays inside, Escape or a click outside closes it, focus goes back. */
 export function Dialog({
   title,
@@ -435,13 +438,26 @@ export function Dialog({
   onClose: () => void;
   /** Focused when the dialog opens; the first button otherwise. */
   initialFocus?: RefObject<HTMLButtonElement | null>;
-  children: ReactNode;
+  /** Content, or a function of `dismiss`, which closes the dialog with its exit animation. */
+  children: ReactNode | ((dismiss: () => void) => ReactNode);
 }) {
   const titleId = useId();
   const textId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const [closing, setClosing] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // Closing from inside the dialog plays the exit animation first (spec 015).
+  const close = useRef(() => {
+    if (reducedMotion()) return onCloseRef.current();
+    setClosing(true);
+  });
+
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(() => onCloseRef.current(), DIALOG_EXIT_MS);
+    return () => clearTimeout(timer);
+  }, [closing]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -470,7 +486,7 @@ export function Dialog({
   }
 
   return (
-    <div className="dialog-backdrop" onClick={() => close.current()}>
+    <div className={closing ? "dialog-backdrop closing" : "dialog-backdrop"} onClick={() => close.current()}>
       <div
         ref={boxRef}
         className="dialog"
@@ -483,7 +499,7 @@ export function Dialog({
       >
         <h2 id={titleId}>{title}</h2>
         {text ? <p id={textId}>{text}</p> : null}
-        {children}
+        {typeof children === "function" ? children(() => close.current()) : children}
       </div>
     </div>
   );
@@ -510,14 +526,16 @@ export function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog title={title} text={text} onClose={onCancel} initialFocus={cancelRef}>
-      <div className="dialog-actions">
-        <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
-          {confirmLabel}
-        </button>
-        <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={onCancel}>
-          {cancelLabel}
-        </button>
-      </div>
+      {(dismiss) => (
+        <div className="dialog-actions">
+          <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
+          <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={dismiss}>
+            {cancelLabel}
+          </button>
+        </div>
+      )}
     </Dialog>
   );
 }
