@@ -75,12 +75,16 @@ export function insertExpense(
   e: { status: string; amount: number | null; category?: string | null; spentOn?: string; currency?: string },
 ): string {
   const owner = client.sqlite.db.prepare("SELECT owner_id FROM sheets WHERE id = ?").get(sheetId) as { owner_id: string };
+  // Sheets created through the API have no owner participant until spec 005 task 3; paid_by is NULL then.
+  const payer = client.sqlite.db
+    .prepare("SELECT id FROM participants WHERE sheet_id = ? AND user_id IS NOT NULL")
+    .get(sheetId) as { id: string } | undefined;
   const id = crypto.randomUUID();
   client.sqlite.db
     .prepare(
-      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?, 1, 1)`,
+      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, paid_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?, ?, 1, 1)`,
     )
-    .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.category ?? null, e.spentOn ?? "2026-11-10");
+    .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.category ?? null, e.spentOn ?? "2026-11-10", payer?.id ?? null);
   return id;
 }

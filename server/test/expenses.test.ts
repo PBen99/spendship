@@ -201,4 +201,91 @@ describe("expenses API", () => {
     expect(await list("")).toHaveLength(3);
     expect((await client.get(`/api/sheets/${s}/expenses?month=bad`)).status).toBe(400);
   });
+
+  describe("payer", () => {
+    async function shared(client: Client) {
+      const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
+      const s = ((await res.json()) as Json).sheet.id as string;
+      const people = ((await (await client.get(`/api/sheets/${s}/participants`)).json()) as Json).participants as Json[];
+      const by = (name: string) => people.find((p) => p.name === name)!.id as string;
+      return { s, owner: by("Linh Tran"), an: by("An"), huy: by("Huy") };
+    }
+    const payerError = { errors: { paidBy: "Chọn người trả." } };
+
+    it("payer must be active in the sheet", async () => {
+      const client = await signedIn();
+      const { s, owner, an, huy } = await shared(client);
+      const other = await shared(client);
+      client.sqlite.db.prepare("UPDATE participants SET removed_at = 1 WHERE id = ?").run(huy);
+      for (const paidBy of [other.an, huy, 5, "nope"]) {
+        const r = await add(client, s, { ...full, status: "ready", paidBy });
+        expect(r.res.status).toBe(400);
+        expect(r.json).toEqual(payerError);
+      }
+      expect(count(client)).toBe(0);
+      const plain = await add(client, s, { ...full, status: "ready" });
+      expect(plain.res.status).toBe(201);
+      expect(plain.json.expense.paidBy).toBe(owner);
+      const paid = await add(client, s, { ...full, status: "draft", paidBy: an });
+      expect(paid.res.status).toBe(201);
+      expect(paid.json.expense.paidBy).toBe(an);
+      const d = await detail(client, paid.json.expense.id);
+      expect(d).toMatchObject({ paidBy: an, payer: { name: "An", isOwner: false }, sheetMembers: 2 }); // Huy was removed above
+      expect((await detail(client, plain.json.expense.id)).payer).toEqual({ name: "Linh Tran", isOwner: true });
+      const listed = ((await (await client.get(`/api/sheets/${s}/expenses`)).json()) as Json).expenses as Json[];
+      expect(listed.map((e) => e.paidBy).sort()).toEqual([an, owner].sort());
+    });
+
+    it("private sheet expenses are paid by the owner", async () => {
+      const client = await signedIn();
+      const s = await sheet(client);
+      const id = (await add(client, s, { ...full, status: "ready" })).json.expense.id;
+      expect(await detail(client, id)).toMatchObject({ payer: { name: "Linh Tran", isOwner: true }, sheetMembers: 1 });
+    });
+
+    it("edit keeps a removed payer", async () => {
+      const client = await signedIn();
+      const { s, huy } = await shared(client);
+      const id = (await add(client, s, { ...full, status: "ready", paidBy: huy })).json.expense.id;
+      expect((await client.delete(`/api/participants/${huy}`)).status).toBe(204);
+      const res = await client.patch(`/api/expenses/${id}`, { ...full, item: "Dinner" });
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as Json).expense.paidBy).toBe(huy);
+      const d = await detail(client, id);
+      expect(d.paidBy).toBe(huy);
+      expect(d.payer).toEqual({ name: "Huy", isOwner: false });
+      expect(d.sheetMembers).toBe(2);
+      expect(d.history[0]).toMatchObject({ kind: "edited", detail: "item" });
+      const again = await client.patch(`/api/expenses/${id}`, { ...full, paidBy: huy });
+      expect(again.status).toBe(400);
+      expect(await again.json()).toEqual(payerError);
+    });
+
+    it("payer change is history", async () => {
+      const client = await signedIn();
+      const { s, an } = await shared(client);
+      const id = (await add(client, s, { ...full, status: "ready" })).json.expense.id;
+      const res = await client.patch(`/api/expenses/${id}`, { ...full, paidBy: an });
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as Json).expense.paidBy).toBe(an);
+      const d = await detail(client, id);
+      expect(d.paidBy).toBe(an);
+      expect(d.history[0].kind).toBe("edited");
+      expect(d.history[0].detail).toContain("payer");
+    });
+
+    it("other users' participants are not payers", async () => {
+      const db = freshDb();
+      const owner = await signedIn("linh.tran", db);
+      const other = await signedIn("someone.else", db);
+      const mine = await shared(owner);
+      const theirs = await shared(other);
+      const id = (await add(owner, mine.s, { ...full, status: "ready" })).json.expense.id;
+      const res = await owner.patch(`/api/expenses/${id}`, { ...full, paidBy: theirs.an });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual(payerError);
+      expect((await other.patch(`/api/expenses/${id}`, { ...full, paidBy: theirs.an })).status).toBe(404);
+      expect((await add(owner, theirs.s, { ...full, status: "ready", paidBy: mine.an })).res.status).toBe(404);
+    });
+  });
 });

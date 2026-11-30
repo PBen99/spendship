@@ -2,15 +2,67 @@ import { useState } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shared/expense";
 import { formatMoney, sumReady } from "@shared/money";
-import type { Expense, Sheet } from "@shared/types";
+import type { Expense, Participant, Sheet } from "@shared/types";
 import { useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
-import { BottomNav, Icon, LoadFailed, Loading, NotFound } from "../components";
+import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
+import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
 
-function ExpenseRow({ expense: e }: { expense: Expense }) {
+/** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
+function rowSub(e: Expense, payer: string): string {
   const label = e.category ? CATEGORY_LABELS[e.category] : "";
-  const sub = e.status === "draft" ? (label ? `${label} · chưa tính` : "Chưa tính") : label;
+  const parts = [payer ? `${payer} trả` : "", label, e.status === "draft" ? "chưa tính" : ""].filter(Boolean);
+  const sub = parts.join(" · ");
+  // A payer name is shown as typed; only the lone draft note needs its capital ("Chưa tính").
+  return payer ? sub : sub.charAt(0).toUpperCase() + sub.slice(1);
+}
+
+/** "⋯" menu of the sheet: "Sửa sổ" and "Thành viên". */
+function SheetOptions({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  const base = `/sheets/${encodeURIComponent(id)}`;
+  const items = [
+    { label: "Sửa sổ", icon: "edit", href: `${base}/edit` },
+    { label: "Thành viên", icon: "user", href: `${base}/people` },
+  ] as const;
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Tùy chọn sổ"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="more" />
+      </button>
+      {open ? (
+        <div className="menu end" role="menu">
+          {items.map((it) => (
+            <button
+              key={it.href}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                navigate(it.href);
+              }}
+            >
+              <Icon name={it.icon} />
+              {it.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) {
+  const sub = rowSub(e, payer);
   const muted = e.status === "void";
   return (
     <Link className="expense-row" href={`/expenses/${e.id}`}>
@@ -39,6 +91,16 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
 
   const sheetRes = useApi<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(id)}?month=${month}`);
   const expRes = useApi<{ expenses: Expense[] }>(`/api/sheets/${encodeURIComponent(id)}/expenses?month=${month}`);
+  // The sheet is refetched per month; keep its last known member count meanwhile so the avatars do not
+  // flicker and the participants request (whose path depends on `shared`) is not dropped and redone.
+  const loaded = sheetRes.data?.sheet;
+  const [known, setKnown] = useState<{ id: string; members: number } | null>(null);
+  if (loaded && (known?.id !== loaded.id || known.members !== loaded.members)) {
+    setKnown({ id: loaded.id, members: loaded.members });
+  }
+  const members = loaded?.members ?? (known?.id === id ? known.members : 0);
+  const shared = members > 1;
+  const peopleRes = useApi<{ participants: Participant[] }>(shared ? `/api/sheets/${encodeURIComponent(id)}/participants` : null);
   const [query, setQuery] = useState("");
   const askedCategory = search.get("category");
   const picked: Category | null = isCategory(askedCategory) ? askedCategory : null;
@@ -57,9 +119,11 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
 
   if (sheetRes.error?.status === 404 || expRes.error?.status === 404) return <NotFound />;
 
-  const failed = sheetRes.error || expRes.error;
+  const failed = sheetRes.error || expRes.error || peopleRes.error;
   const sheet = sheetRes.data?.sheet;
   const all = expRes.data?.expenses;
+  const people = shared ? (peopleRes.data?.participants ?? []) : [];
+  const byId = new Map(people.map((p) => [p.id, p]));
 
   const isCurrent = month === monthOf(today);
   const present = all ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c)) : [];
@@ -75,10 +139,11 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         onRetry={() => {
           sheetRes.reload();
           expRes.reload();
+          peopleRes.reload();
         }}
       />
     );
-  } else if (!sheet || !all) {
+  } else if (!sheet || !all || (shared && !peopleRes.data)) {
     body = <Loading />;
   } else {
     const needle = query.trim().toLowerCase();
@@ -160,7 +225,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
               </li>,
               ...g.items.map((e) => (
                 <li key={e.id}>
-                  <ExpenseRow expense={e} />
+                  <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />
                 </li>
               )),
             ])}
@@ -177,10 +242,15 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">{sheet?.name ?? ""}</h1>
-        <Link className="icon-btn" href={`/sheets/${encodeURIComponent(id)}/edit`} aria-label="Tùy chọn sổ">
-          <Icon name="more" />
-        </Link>
+        <SheetOptions id={id} />
       </div>
+      {shared && people.length > 0 ? (
+        <AvatarStack
+          names={people.filter((p) => !p.removed).map((p) => p.name)}
+          href={`/sheets/${encodeURIComponent(id)}/people`}
+          label="Thành viên"
+        />
+      ) : null}
       {body}
       {showEmpty ? null : (
         <Link className="fab" href={`/sheets/${encodeURIComponent(id)}/expenses/new`}>

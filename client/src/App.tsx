@@ -4,6 +4,7 @@ import { GoogleUsername } from "./pages/GoogleUsername";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
 import { Home } from "./pages/Home";
+import { People, RemovePerson } from "./pages/People";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { SheetForm } from "./pages/SheetForm";
@@ -27,6 +28,8 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
   ["/sheets/new", SheetForm],
   ["/sheets/:id", SheetDetail],
   ["/sheets/:id/edit", SheetForm],
+  ["/sheets/:id/people", People],
+  ["/sheets/:id/people/:pid/remove", RemovePerson],
   ["/sheets/:id/expenses/new", NewExpense],
   ["/expenses/:id", ExpenseDetail],
   ["/expenses/:id/edit", EditExpense],

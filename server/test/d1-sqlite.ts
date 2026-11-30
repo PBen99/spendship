@@ -69,11 +69,21 @@ export class SqliteD1 {
 
 const MIGRATIONS_DIR = join(import.meta.dirname, "..", "migrations");
 
-/** An empty in-memory database with every migration applied, typed as D1 for the app. */
-export function freshDb(): { d1: D1Database; sqlite: SqliteD1 } {
+function migrationFiles(): string[] {
+  return readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+}
+
+/** An in-memory database with migrations applied up to and including `lastFile` (for backfill tests). */
+export function dbUpTo(lastFile: string): { d1: D1Database; sqlite: SqliteD1 } {
   const sqlite = new SqliteD1();
-  for (const file of readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
+  for (const file of migrationFiles()) {
     sqlite.db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
+    if (file === lastFile) break;
   }
   return { d1: sqlite as unknown as D1Database, sqlite };
+}
+
+/** An empty in-memory database with every migration applied, typed as D1 for the app. */
+export function freshDb(): { d1: D1Database; sqlite: SqliteD1 } {
+  return dbUpTo(migrationFiles().at(-1)!);
 }

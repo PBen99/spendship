@@ -4,6 +4,7 @@ import { originCheck } from "./middleware/origin";
 import { auth } from "./routes/auth";
 import { google } from "./routes/google";
 import { expenses } from "./routes/expenses";
+import { participants } from "./routes/participants";
 import { sheets } from "./routes/sheets";
 import { stats } from "./routes/stats";
 
@@ -23,5 +24,6 @@ app.route("/api/auth/google", google);
 app.route("/api", sheets);
 app.route("/api", stats);
 app.route("/api", expenses);
+app.route("/api", participants);
 
 export default app;

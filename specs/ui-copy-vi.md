@@ -146,3 +146,30 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   đây.", without an amount "2 khoản nháp đang chờ. Hãy chốt để xem ở đây." / button
   "Thêm khoản chi".
 - Load error "Không tải được thống kê."
+
+## Participants (spec 005)
+- Sheet type sub-line: "Chung · 4 thành viên" (shared), "Riêng tư" (private). Count "‹N› thành viên"
+  includes the owner.
+- "Sổ mới": section "Ai tham gia?", intro "Chỉ cần tên. Không ai cần có tài khoản.", owner row
+  "Bạn", field "Thêm thành viên" (placeholder "Tên, ví dụ Tuấn"), button "Thêm", remove label
+  "Xóa An".
+- Sheet options menu (label "Tùy chọn sổ"): "Sửa sổ", "Thành viên".
+- "Thành viên": title "Thành viên", sub-line "Chuyến Đà Nẵng · 4 thành viên", field "Thêm thành
+  viên theo tên" (placeholder "Tên"), button "Thêm", owner "Linh Tran (bạn)" with badge "Chủ sổ",
+  others with badge "Chỉ có tên" and sub-line "Trong 3 khoản chi" / "Chưa có trong khoản chi
+  nào", button "Xóa".
+- Name messages: "Nhập tên thành viên.", "Tối đa 30 ký tự.", "Huy đã có trong danh sách. Thêm họ
+  hoặc biệt danh để phân biệt.", "Một sổ có tối đa 20 thành viên."
+- Remove, no expenses: dialog "Xóa Huy?" / "Huy chưa có trong khoản chi nào." / buttons "Xóa"
+  (danger) and "Giữ lại".
+- Remove, with expenses: title "Xóa Huy?", sub-line "Đã trả 3 khoản chi"; choice "Giữ Huy trong
+  các khoản chi cũ" / "Huy sẽ không còn xuất hiện trong khoản chi mới. Các khoản chi cũ được giữ
+  nguyên."; choice "Chuyển cho người khác" / "Dùng khi thêm nhầm Huy. Các khoản Huy đã trả sẽ
+  chuyển cho người được chọn."; picker "Chuyển cho" (owner "Linh (bạn)"); buttons "Hủy" and
+  "Xóa Huy" / "Chuyển cho Mai và xóa".
+- Shared expense form: title "Khoản chi chung mới" (edit: "Sửa khoản chi"), "Người trả", owner
+  chip "Bạn"; API message "Chọn người trả.".
+- Expense row sub-line: "Bạn trả · Ăn uống", "An trả · Ăn uống" (Draft: "An trả · chưa tính").
+  Expense detail row "Người trả" ("Bạn" for the owner). History field name: "người trả"
+  ("Đã sửa người trả").
+- Aria: participant avatars on a shared sheet "Thành viên", payer chips "Người trả".

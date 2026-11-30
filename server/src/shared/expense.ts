@@ -1,4 +1,5 @@
 import { isDate } from "./dates";
+import { PAYER_MESSAGE } from "./participants";
 import { MAX_AMOUNT, type Currency } from "./money";
 
 export const CURRENCY_MESSAGE = "Chỉ hỗ trợ VND.";
@@ -44,6 +45,7 @@ export type ExpenseFields = {
   category: Category | null;
   spentOn: string;
   note: string | null;
+  paidBy: string | null;
 };
 
 export const READY_MESSAGES = {
@@ -110,15 +112,21 @@ export function validateExpenseBody(body: Record<string, unknown>, target: Statu
     errors.note = "Tối đa 500 ký tự.";
   } else note = rawNote;
 
+  let paidBy: string | null = null;
+  if (body.paidBy !== undefined && body.paidBy !== null) {
+    if (typeof body.paidBy === "string" && body.paidBy !== "") paidBy = body.paidBy;
+    else errors.paidBy = PAYER_MESSAGE;
+  }
+
   if (target === "ready") {
-    const missing = missingForReady({ amount, currency, item, category, spentOn, note });
+    const missing = missingForReady({ amount, currency, item, category, spentOn, note, paidBy });
     for (const field of missing) errors[field] ??= READY_MESSAGES[field];
   } else if (target === "draft" && amount === null && item === null && !errors.amount && !errors.item) {
     errors.form = "Nhập số tiền hoặc nội dung để lưu nháp.";
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { amount, currency, item, category, spentOn, note } };
+  return { ok: true, value: { amount, currency, item, category, spentOn, note, paidBy } };
 }
 
 export function checkSheetName(name: string): string | null {
@@ -135,6 +143,7 @@ export function changedFields(before: ExpenseFields, after: ExpenseFields): stri
   if (before.spentOn !== after.spentOn) changed.push("date");
   if (before.category !== after.category) changed.push("category");
   if (before.note !== after.note) changed.push("note");
+  if (before.paidBy !== after.paidBy) changed.push("payer");
   return changed;
 }
 
@@ -162,6 +171,7 @@ const FIELD_LABELS: Record<string, string> = {
   date: "ngày",
   category: "danh mục",
   note: "ghi chú",
+  payer: "người trả",
 };
 
 export function historyText(kind: EventKind, detail: string | null): string {
