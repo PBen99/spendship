@@ -1,4 +1,5 @@
 import type { Category, EventKind, Status } from "./expense";
+import type { PaymentMethod } from "./balances";
 import type { SplitMethod } from "./splits";
 import type { Counts, Currency, Totals } from "./money";
 
@@ -9,6 +10,10 @@ export type Sheet = {
   activityAt: number;
   members: number;
   totals: Totals;
+  /** The owner's balance in this sheet (spec 007): positive when the others owe the owner. */
+  myBalance: number;
+  /** Every balance in the sheet is 0. */
+  settled: boolean;
 };
 
 export type Expense = {
@@ -44,11 +49,20 @@ export type ExpenseDetail = Expense & {
   };
 };
 
-export type Participant = { id: string; name: string; isOwner: boolean; removed: boolean; expenseCount: number; position: number };
+export type Participant = {
+  id: string;
+  name: string;
+  isOwner: boolean;
+  removed: boolean;
+  expenseCount: number;
+  position: number;
+  /** Balance in the sheet: positive when the others owe this person. */
+  balance: number;
+};
 
 export type MonthSummary = { totals: Totals; counts: Counts };
 
-export type Summary = { month: MonthSummary; previous: MonthSummary };
+export type Summary = { month: MonthSummary; previous: MonthSummary; unsettledSheets: string[] };
 
 export type StatsCategory = { category: Category; amount: number; count: number };
 
@@ -58,3 +72,22 @@ export type Stats = {
   categories: StatsCategory[];
   drafts: { count: number; amount: number; onlyId: string | null };
 };
+
+export type Person = { id: string; name: string; isOwner: boolean; removed: boolean; position: number };
+
+export type Balance = { participant: Person; paid: number; share: number; sent: number; received: number; balance: number };
+
+export type Payment = {
+  id: string;
+  from: string;
+  to: string;
+  amount: number;
+  method: PaymentMethod;
+  paidOn: string;
+  note: string | null;
+  createdAt: number;
+};
+
+export type Balances = { total: number; balances: Balance[]; payments: Payment[] };
+
+export type PaymentInfo = { bankBin: string; bankName: string; accountNumber: string; accountName: string };

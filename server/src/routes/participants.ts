@@ -14,7 +14,7 @@ export const participants = new Hono<AppEnv>();
 participants.use("/participants/*", requireUser);
 
 function toParticipant(r: ParticipantRow): Participant {
-  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, expenseCount: r.expense_count, position: r.position };
+  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, expenseCount: r.expense_count, position: r.position, balance: 0 };
 }
 
 participants.get("/sheets/:id/participants", async (c) => {
@@ -59,7 +59,7 @@ participants.post("/sheets/:id/participants", async (c) => {
     ),
     touchSheet(c.env.DB, sheet.id, now),
   ]);
-  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, position };
+  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, position, balance: 0 };
   return c.json({ participant }, 201);
 });
 

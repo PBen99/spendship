@@ -106,7 +106,7 @@ async function monthSummary(db: D1Database, owner: string, month: string): Promi
 }
 
 function toSheet(row: SheetRow, totals: Totals = {}): Sheet {
-  return { id: row.id, name: row.name, currency: row.currency, activityAt: row.activity_at, members: row.members, totals };
+  return { id: row.id, name: row.name, currency: row.currency, activityAt: row.activity_at, members: row.members, totals, myBalance: 0, settled: true };
 }
 
 sheets.get("/sheets", async (c) => {
@@ -132,7 +132,7 @@ sheets.get("/summary", async (c) => {
     monthSummary(c.env.DB, owner, month),
     monthSummary(c.env.DB, owner, prevMonth(month)),
   ]);
-  const body: Summary = { month: current, previous };
+  const body: Summary = { month: current, previous, unsettledSheets: [] };
   return c.json(body);
 });
 

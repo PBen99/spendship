@@ -181,6 +181,7 @@ describe("sheets API", () => {
       expect(await summary(other)).toEqual({
         month: { totals: {}, counts: {} },
         previous: { totals: {}, counts: {} },
+        unsettledSheets: [],
       });
       expect((await summary(owner)).month.totals).toEqual({ VND: 400 });
     });
