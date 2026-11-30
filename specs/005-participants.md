@@ -1,6 +1,6 @@
 # 005 – Participants (name only)
 
-Status: draft
+Status: in progress
 
 ## Goal
 A trip, a household or a dinner involves several people, and the sheet owner wants to record who
@@ -136,23 +136,23 @@ Endpoints (session required, owner only, `404` otherwise):
   `{"errors":{"paidBy":"Chọn người trả."}}` for a participant that is not active in that sheet.
 
 ## Tasks
-- [ ] Migration `0003_participants.sql` with the backfill; applies on the test shim and locally.
-- [ ] Shared: participant name check and duplicate rule; `paidBy` in expense validation and
+- [x] Migration `0003_participants.sql` with the backfill; applies on the test shim and locally.
+- [x] Shared: participant name check and duplicate rule; `paidBy` in expense validation and
       `changedFields`; types (`Participant`, `members`, `paidBy`); unit tests.
-- [ ] Server: participants endpoints, `participants` on sheet create, `members` on sheet reads,
+- [x] Server: participants endpoints, `participants` on sheet create, `members` on sheet reads,
       `paidBy` on expenses, removal with keep / move; tests incl. `404` for other users and the
       owner `409`.
-- [ ] Client: "Ai tham gia?" on "Sổ mới"; "Chung · ‹N› thành viên" on Home and the sheets list.
-- [ ] Client: "Thành viên" page (add, list, remove dialog and remove page) and its entries
+- [x] Client: "Ai tham gia?" on "Sổ mới"; "Chung · ‹N› thành viên" on Home and the sheets list.
+- [x] Client: "Thành viên" page (add, list, remove dialog and remove page) and its entries
       (avatars on a shared sheet, sheet options menu).
-- [ ] Client: payer chips on the expense form, "‹người trả› trả" on rows, "Người trả" on the
+- [x] Client: payer chips on the expense form, "‹người trả› trả" on rows, "Người trả" on the
       detail, History text.
-- [ ] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
+- [x] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 
 ## Open questions
-- Should Home and Statistics keep counting a shared expense in full, or switch to the owner's
-  share once 006 exists? This spec keeps "in full"; 006/007 decide.
-- The sheet options button (⋯) opens the rename form today; this spec turns it into a small menu
-  ("Sửa sổ", "Thành viên"). Fine, or should "Thành viên" live elsewhere on a private sheet?
+Resolved:
+- Home and Statistics keep counting a shared expense in full; 006/007 revisit this once shares
+  exist.
+- The sheet options button (⋯) is a small menu with "Sửa sổ" and "Thành viên".
