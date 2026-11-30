@@ -64,6 +64,19 @@ export function missingForReady(f: ExpenseFields): ("amount" | "item" | "categor
 
 const length = (s: string) => [...s].length;
 
+/** A whole amount in đồng, 1 … MAX_AMOUNT (expenses and payments). */
+export function isAmount(v: unknown): v is number {
+  return typeof v === "number" && Number.isInteger(v) && v > 0 && v <= MAX_AMOUNT;
+}
+
+export const NOTE_MESSAGE = "Tối đa 500 ký tự.";
+
+/** An optional note: trimmed, empty → null, at most 500 characters; `ok: false` otherwise. */
+export function parseNote(v: unknown): { ok: true; value: string | null } | { ok: false } {
+  const t = text(v);
+  return t === undefined || (t !== null && length(t) > 500) ? { ok: false } : { ok: true, value: t };
+}
+
 type Validation =
   | { ok: true; value: ExpenseFields }
   | { ok: false; errors: Record<string, string> };
@@ -81,8 +94,7 @@ export function validateExpenseBody(body: Record<string, unknown>, target: Statu
 
   let amount: number | null = null;
   if (body.amount !== undefined && body.amount !== null) {
-    const a = body.amount;
-    if (typeof a === "number" && Number.isInteger(a) && a > 0 && a <= MAX_AMOUNT) amount = a;
+    if (isAmount(body.amount)) amount = body.amount;
     else errors.amount = READY_MESSAGES.amount;
   }
 
@@ -106,11 +118,10 @@ export function validateExpenseBody(body: Record<string, unknown>, target: Statu
   if (isDate(body.spentOn)) spentOn = body.spentOn;
   else errors.spentOn = "Nhập ngày hợp lệ.";
 
-  const rawNote = text(body.note);
+  const parsedNote = parseNote(body.note);
   let note: string | null = null;
-  if (rawNote === undefined || (rawNote !== null && length(rawNote) > 500)) {
-    errors.note = "Tối đa 500 ký tự.";
-  } else note = rawNote;
+  if (parsedNote.ok) note = parsedNote.value;
+  else errors.note = NOTE_MESSAGE;
 
   let paidBy: string | null = null;
   if (body.paidBy !== undefined && body.paidBy !== null) {

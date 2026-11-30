@@ -2,8 +2,9 @@ import { useState } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shared/expense";
 import { formatMoney, sumReady } from "@shared/money";
-import type { Expense, Participant, Sheet } from "@shared/types";
+import type { Balances, Expense, Participant, Sheet } from "@shared/types";
 import { useApi } from "../api";
+import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
 import { CategoryIcon } from "../categoryIcons";
 import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
 import { AvatarStack, payerName } from "../participants";
@@ -94,6 +95,45 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
   );
 }
 
+/** Shared sheet header (spec 007): the owner's balance, the people, the all-time total and the actions. */
+function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: string[] }) {
+  const base = `/sheets/${encodeURIComponent(id)}`;
+  const balancesRes = useApi<Balances>(`/api/sheets/${encodeURIComponent(id)}/balances`);
+  const n = sheet.myBalance;
+  const actions = [
+    { label: "Thêm", icon: "plus", href: `${base}/expenses/new` },
+    { label: "Thành viên", icon: "user", href: `${base}/people` },
+    { label: "Thanh toán", icon: "check", href: `${base}/settle` },
+    { label: "Thống kê", icon: "stats", href: `/stats?sheet=${encodeURIComponent(id)}` },
+  ] as const;
+  return (
+    <>
+      <section className="balance-card" aria-label="Số dư của bạn">
+        <div className="balance-card-head">
+          <span>Số dư của bạn · Chủ sổ</span>
+          {names.length > 0 ? <AvatarStack names={names} href={`${base}/people`} label="Thành viên" /> : null}
+        </div>
+        <div className={`balance-amount ${balanceTone(n)}`}>{signedMoney(n)}</div>
+        <div className="balance-label">{myBalanceLabel(n)}</div>
+        <div className="balance-total">
+          <span>Tổng chuyến đi</span>
+          <b>{balancesRes.data ? formatMoney(balancesRes.data.total) : "—"}</b>
+        </div>
+      </section>
+      <nav className="quick-actions four" aria-label={sheet.name}>
+        {actions.map((a) => (
+          <Link key={a.label} href={a.href}>
+            <span>
+              <Icon name={a.icon} />
+            </span>
+            {a.label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}
+
 export function SheetDetail({ params }: { params: Record<string, string> }) {
   const id = params.id!;
   const { path, search } = useLocation();
@@ -106,12 +146,14 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   // The sheet is refetched per month; keep its last known member count meanwhile so the avatars do not
   // flicker and the participants request (whose path depends on `shared`) is not dropped and redone.
   const loaded = sheetRes.data?.sheet;
-  const [known, setKnown] = useState<{ id: string; members: number } | null>(null);
-  if (loaded && (known?.id !== loaded.id || known.members !== loaded.members)) {
-    setKnown({ id: loaded.id, members: loaded.members });
+  const [known, setKnown] = useState<{ id: string; members: number; settled: boolean } | null>(null);
+  if (loaded && (known?.id !== loaded.id || known.members !== loaded.members || known.settled !== loaded.settled)) {
+    setKnown({ id: loaded.id, members: loaded.members, settled: loaded.settled });
   }
   const members = loaded?.members ?? (known?.id === id ? known.members : 0);
+  const settled = loaded?.settled ?? (known?.id === id ? known.settled : true);
   const shared = members > 1;
+  const withBalances = hasBalances({ members, settled });
   const peopleRes = useApi<{ participants: Participant[] }>(shared ? `/api/sheets/${encodeURIComponent(id)}/participants` : null);
   const [query, setQuery] = useState("");
   const askedCategory = search.get("category");
@@ -256,7 +298,9 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         <h1 className="page-title">{sheet?.name ?? ""}</h1>
         <SheetOptions id={id} />
       </div>
-      {shared && people.length > 0 ? (
+      {withBalances && sheet ? (
+        <BalanceCard id={id} sheet={sheet} names={people.filter((p) => !p.removed).map((p) => p.name)} />
+      ) : shared && people.length > 0 ? (
         <AvatarStack
           names={people.filter((p) => !p.removed).map((p) => p.name)}
           href={`/sheets/${encodeURIComponent(id)}/people`}

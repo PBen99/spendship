@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatMoney } from "@shared/money";
 import type { Participant, Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi } from "../api";
 import { useAuth } from "../auth";
@@ -7,6 +8,13 @@ import { Avatar, NameAdder } from "../participants";
 import { Link, navigate } from "../router";
 
 type Params = Record<string, string>;
+
+/** "Trong 3 khoản chi · cần trả 300.000 ₫" / "· sẽ nhận …"; nothing after the count when even (spec 007). */
+function involvement(p: Participant): string {
+  const count = p.expenseCount > 0 ? `Trong ${p.expenseCount} khoản chi` : "Chưa có trong khoản chi nào";
+  if (p.balance === 0) return count;
+  return `${count} · ${p.balance < 0 ? "cần trả" : "sẽ nhận"} ${formatMoney(Math.abs(p.balance))}`;
+}
 
 function useParticipants(sheetId: string) {
   return useApi<{ participants: Participant[] }>(`/api/sheets/${encodeURIComponent(sheetId)}/participants`);
@@ -120,16 +128,14 @@ export function People({ params }: { params: Params }) {
               <Avatar name={p.name} index={i + 1} size={40} />
               <div>
                 <div className="member-name">{p.name}</div>
-                <div className="member-sub">
-                  {p.expenseCount > 0 ? `Trong ${p.expenseCount} khoản chi` : "Chưa có trong khoản chi nào"}
-                </div>
+                <div className="member-sub">{involvement(p)}</div>
               </div>
               <span className="member-badge">Chỉ có tên</span>
               <button
                 type="button"
                 className="member-remove"
                 aria-label={`Xóa ${p.name}`}
-                onClick={() => (p.expenseCount === 0 ? setConfirm(p) : navigate(`${base}/people/${encodeURIComponent(p.id)}/remove`))}
+                onClick={() => (p.expenseCount === 0 && p.paymentCount === 0 ? setConfirm(p) : navigate(`${base}/people/${encodeURIComponent(p.id)}/remove`))}
               >
                 Xóa
               </button>
@@ -221,7 +227,7 @@ function RemoveBody({
         <Avatar name={name} index={index} size={44} />
         <div>
           <h1 id="rp-title">Xóa {name}?</h1>
-          <div className="member-sub">Trong {person.expenseCount} khoản chi</div>
+          <div className="member-sub">{involvement(person)}</div>
         </div>
       </div>
       {failed ? <Alert>{failed}</Alert> : null}
@@ -230,16 +236,14 @@ function RemoveBody({
           <input type="radio" name="rp-pick" checked={!move} onChange={() => setMove(false)} />
           <span>
             <b>Giữ {name} trong các khoản chi cũ</b>
-            <span>{name} sẽ không còn xuất hiện trong khoản chi mới. Các khoản chi cũ được giữ nguyên.</span>
+            <span>{name} sẽ không còn xuất hiện trong khoản chi mới. Số dư và lịch sử được giữ nguyên.</span>
           </span>
         </label>
         <label className="choice">
           <input type="radio" name="rp-pick" checked={move} onChange={() => setMove(true)} />
           <span>
-            <b>Chuyển cho người khác</b>
-            <span>
-              Dùng khi thêm nhầm {name}. Các khoản {name} đã trả và phần của {name} sẽ chuyển cho người được chọn.
-            </span>
+            <b>Chuyển phần của {name} cho người khác</b>
+            <span>Dùng khi thêm nhầm {name}. Số dư sẽ được tính lại.</span>
           </span>
         </label>
         {move ? (

@@ -40,7 +40,16 @@ export function fieldErrors(err: unknown): FieldErrors | null {
     : null;
 }
 
-/** GET a path and track its state. Responses for an older path, or after unmount, are ignored. */
+/** Background refreshes when the tab comes back happen at most this often. */
+const REFRESH_GAP_MS = 5000;
+
+/**
+ * GET a path and track its state. Responses for an older path, or after unmount, are ignored.
+ * The path is fetched again on `reload()` and when the tab becomes visible or gets focus (spec 007).
+ * A re-fetch keeps the data on screen until new data arrives, and a failed one keeps it: the error
+ * shows only when there is nothing to show. Forms seed their fields once from the data (useState
+ * initializers), so a re-fetch never changes what the user is typing.
+ */
 export function useApi<T>(path: string | null): {
   data: T | null;
   error: ApiError | null;
@@ -53,17 +62,38 @@ export function useApi<T>(path: string | null): {
     error: null,
   });
   const [tick, setTick] = useState(0);
-
   useEffect(() => {
     if (path === null) return;
     let live = true;
     api<T>(path)
       .then((data) => live && setState({ path, data, error: null }))
-      .catch((err) => live && setState({ path, data: null, error: err instanceof ApiError ? err : new ApiError(0, null) }));
+      .catch((err) => {
+        if (!live) return;
+        const error = err instanceof ApiError ? err : new ApiError(0, null);
+        setState((prev) => (prev.path === path && prev.data !== null ? prev : { path, data: null, error }));
+      });
     return () => {
       live = false;
     };
   }, [path, tick]);
+
+  useEffect(() => {
+    if (path === null) return;
+    let last = Date.now();
+    function onReturn() {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - last < REFRESH_GAP_MS) return;
+      last = now;
+      setTick((n) => n + 1);
+    }
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [path]);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const current = state.path === path;

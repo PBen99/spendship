@@ -94,3 +94,33 @@ export function insertExpense(
   }
   return id;
 }
+
+/** Writes a payment row straight into the database (bypassing the API), recorded by the sheet's owner. */
+export function insertPayment(
+  client: Client,
+  sheetId: string,
+  p: { from: string; to: string; amount: number; method?: "bank" | "cash"; paidOn?: string },
+): string {
+  const owner = client.sqlite.db.prepare("SELECT owner_id FROM sheets WHERE id = ?").get(sheetId) as { owner_id: string };
+  const id = crypto.randomUUID();
+  client.sqlite.db
+    .prepare(
+      `INSERT INTO payments (id, sheet_id, from_participant, to_participant, amount, method, paid_on, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(id, sheetId, p.from, p.to, p.amount, p.method ?? "bank", p.paidOn ?? "2026-11-20", owner.owner_id, Date.now());
+  return id;
+}
+
+/** A shared sheet "Trip" created through the API with "An" and "Huy"; returns the sheet and participant ids. */
+export async function sharedSheet(client: Client): Promise<{ sheet: string; owner: string; an: string; huy: string }> {
+  const res = await client.post("/api/sheets", { name: "Trip", currency: "VND", participants: ["An", "Huy"] });
+  const sheet = ((await res.json()) as { sheet: { id: string } }).sheet.id;
+  const people = ((await (await client.get(`/api/sheets/${sheet}/participants`)).json()) as { participants: { id: string }[] })
+    .participants;
+  const [owner, an, huy] = people.map((p) => p.id) as [string, string, string];
+  return { sheet, owner, an, huy };
+}
+
+/** An equal split between the given participant ids. */
+export const equal = (...participants: string[]) => ({ method: "equal", participants });

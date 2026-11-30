@@ -196,3 +196,52 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   Huy sẽ chuyển cho người được chọn."
 - Remove page sub-line: "Trong 3 khoản chi" (replaces "Đã trả 3 khoản chi" of spec 005, since the
   count now includes expenses the person has a part in).
+
+## Balances and settling up (spec 007)
+- Balance labels: "Bạn sẽ nhận" / "Bạn nợ" / "Đã thanh toán xong"; amounts "+ 450.000 ₫",
+  "− 120.000 ₫", "0 ₫". Row notes on Home and the sheets list: "bạn sẽ nhận", "bạn nợ".
+  A participant's balance: "+ 300.000 ₫ sẽ nhận", "− 300.000 ₫ cần trả".
+- Shared sheet: card "Số dư của bạn · Chủ sổ" (aria "Số dư của bạn"), "Tổng chuyến đi
+  6.400.000 ₫"; actions "Thêm", "Thành viên", "Thanh toán", "Thống kê".
+- Home quick action "Thanh toán"; sheet chooser title "Chọn sổ".
+- "Thanh toán" page: title "Thanh toán", sub-line "Chuyến Đà Nẵng · 3 khoản cần chuyển" /
+  "Chuyến Đà Nẵng · đã thanh toán xong"; transfers "Huy trả bạn", "Bạn trả Huy", "Mai trả An";
+  group label "Giữa các thành viên khác"; buttons "Chi tiết", "Đánh dấu đã trả", "Mã QR"; details
+  "Đã chi 1.600.000 ₫", "Phần của Huy 1.900.000 ₫", "Đã trả 100.000 ₫" / "Đã nhận 100.000 ₫",
+  "Số dư − 200.000 ₫"; section "Số dư từng người"; header button label "Chia sẻ tóm tắt"; empty
+  "Đã thanh toán xong" / "Không ai nợ ai trong sổ này."; section "Lịch sử", link "Xem tất cả";
+  history rows "An đã trả Huy", "Huy đã trả bạn", "Bạn đã trả Huy", sub-line "1/11 · Chuyển
+  khoản" / "1/11 · Tiền mặt".
+- Payment info card: title "Thông tin thanh toán của bạn", text "Vietcombank •••• 4821. Thành
+  viên có thể quét mã này để trả bạn.", link "Sửa thông tin thanh toán"; without info "Thêm tài
+  khoản ngân hàng để thành viên quét mã trả bạn.", link "Thêm thông tin thanh toán".
+- QR dialog: title "Mã QR", text "Huy trả bạn 300.000 ₫", "Vietcombank •••• 4821", aria
+  "Mã QR thanh toán", button "Đóng".
+- Undo a payment: button "Hoàn tác thanh toán"; confirmation "Hoàn tác thanh toán này?" / "Số dư
+  sẽ được tính lại như chưa trả." / buttons "Hoàn tác" (danger) and "Giữ lại".
+- "Ghi nhận thanh toán": header "Huy trả bạn" / "Bạn trả Huy" / "Mai trả An", sub-line
+  "Chuyến Đà Nẵng · khoản cần chuyển"; fields "Số tiền đã nhận (₫)" (owner receives) /
+  "Số tiền đã trả (₫)", button "Đủ số tiền", "Trả bằng cách nào?" ("Chuyển khoản" / "Tiền mặt"),
+  "Ngày", "Ghi chú (không bắt buộc)"; note "Bạn có thể hoàn tác khoản này trong Lịch sử.";
+  button "Xác nhận thanh toán".
+- Payment help: "Đã thanh toán đủ khoản này.", "Thanh toán một phần. Còn 100.000 ₫ cần chuyển.";
+  errors "Nhập số tiền bạn đã nhận." (or "Nhập số tiền đã trả."), "Nhiều hơn số cần chuyển
+  (300.000 ₫)."
+- API messages: "Chọn người trong sổ." (`from` / `to`), "Chọn cách trả." (`method`).
+- "Thông tin thanh toán" page: title "Thông tin thanh toán", fields "Ngân hàng" (search "Tìm ngân
+  hàng"), "Số tài khoản", "Tên chủ tài khoản" (placeholder "NGUYEN VAN A"), preview label "Mã QR
+  của bạn"; buttons "Lưu", "Xóa thông tin thanh toán"; confirmation "Xóa thông tin thanh toán?" /
+  "Mã QR sẽ không còn hiện trong Thanh toán và bản tóm tắt." / "Xóa" (danger) and "Giữ lại";
+  account menu item "Thông tin thanh toán"; saved "Đã lưu thông tin thanh toán."
+- Payment info messages: "Chọn ngân hàng.", "Số tài khoản gồm 6–19 chữ số.", "Nhập tên chủ tài
+  khoản.", "Tối đa 50 ký tự."
+- "Chia sẻ tóm tắt": title "Chia sẻ tóm tắt", intro "Dành cho người chưa có tài khoản. Dán vào bất
+  kỳ cuộc trò chuyện nào.", switch "Kèm mã QR thanh toán" with "Vietcombank •••• 4821", preview
+  label "Xem trước tin nhắn", text "Chuyến Đà Nẵng · tổng 6.400.000 ₫" then "• Huy trả Linh
+  300.000 ₫" (or "• Đã thanh toán xong") and "Chuyển khoản: Vietcombank · 0123456784821 ·
+  LINH TRAN"; buttons "Sao chép nội dung" / "Đã sao chép ✓" and "Chia sẻ…".
+- "Thành viên" and the remove page sub-line: "Trong 3 khoản chi · cần trả 300.000 ₫" /
+  "Trong 3 khoản chi · sẽ nhận 120.000 ₫".
+- Remove page: "Giữ Huy trong các khoản chi cũ" / "Huy sẽ không còn xuất hiện trong khoản chi
+  mới. Số dư và lịch sử được giữ nguyên."; "Chuyển phần của Huy cho người khác" / "Dùng khi thêm
+  nhầm Huy. Số dư sẽ được tính lại." (replace the spec 005 and 006 texts).

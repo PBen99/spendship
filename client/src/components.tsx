@@ -3,6 +3,7 @@ import { formatMoney } from "@shared/money";
 import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
+import { balanceTone, signedMoney } from "./balances";
 import { useAuth } from "./auth";
 import { Link, navigate } from "./router";
 
@@ -27,7 +28,8 @@ type IconName =
   | "note"
   | "stats"
   | "list"
-  | "close";
+  | "close"
+  | "share";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -128,6 +130,12 @@ const paths: Record<IconName, ReactNode> = {
   ),
   list: <path d="M4 7h16M4 12h16M4 17h10" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
+  share: (
+    <>
+      <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+      <path d="m16 6-4-4-4 4M12 2v13" />
+    </>
+  ),
 };
 
 export function Icon({ name, size }: { name: IconName; size?: number }) {
@@ -299,10 +307,10 @@ export function MonthCard({
   );
 }
 
-/** One row of a sheet list: name, its kind ("Riêng tư" / "Chung · N thành viên") and this month's total. */
-export function SheetRow({ sheet }: { sheet: Sheet }) {
+/** One row of a sheet list: name, its kind and this month's total, or the owner's balance when it is not 0 (spec 007). */
+export function SheetRow({ sheet, href }: { sheet: Sheet; href?: string }) {
   return (
-    <Link className="sheet-row" href={`/sheets/${sheet.id}`}>
+    <Link className="sheet-row" href={href ?? `/sheets/${sheet.id}`}>
       <span className="sheet-icon">
         <Icon name="user" />
       </span>
@@ -310,10 +318,17 @@ export function SheetRow({ sheet }: { sheet: Sheet }) {
         <div className="sheet-name">{sheet.name}</div>
         <div className="sheet-sub">{sheetKindLabel(sheet.members)}</div>
       </div>
-      <div className="sheet-amount">
-        {formatMoney(sheet.totals.VND ?? 0)}
-        <small>tháng này</small>
-      </div>
+      {sheet.myBalance !== 0 ? (
+        <div className={`sheet-amount ${balanceTone(sheet.myBalance)}`}>
+          {signedMoney(sheet.myBalance)}
+          <small>{sheet.myBalance > 0 ? "bạn sẽ nhận" : "bạn nợ"}</small>
+        </div>
+      ) : (
+        <div className="sheet-amount">
+          {formatMoney(sheet.totals.VND ?? 0)}
+          <small>tháng này</small>
+        </div>
+      )}
     </Link>
   );
 }
@@ -407,7 +422,74 @@ export function useDismiss(open: boolean, close: () => void): RefObject<HTMLDivE
   return ref;
 }
 
-/** Modal confirmation. Focus moves in, Tab stays inside, Escape or cancel closes it, focus goes back. */
+/** Modal dialog. Focus moves in, Tab stays inside, Escape or a click outside closes it, focus goes back. */
+export function Dialog({
+  title,
+  text,
+  onClose,
+  initialFocus,
+  children,
+}: {
+  title: string;
+  text?: string;
+  onClose: () => void;
+  /** Focused when the dialog opens; the first button otherwise. */
+  initialFocus?: RefObject<HTMLButtonElement | null>;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  const textId = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    (initialFocus?.current ?? boxRef.current?.querySelector<HTMLElement>("button:not(:disabled)"))?.focus();
+    return () => opener?.focus();
+    // Only on open: the focus target does not change while the dialog is up.
+  }, []);
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close.current();
+    } else if (e.key === "Tab") {
+      const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]") ?? [])];
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  return (
+    <div className="dialog-backdrop" onClick={() => close.current()}>
+      <div
+        ref={boxRef}
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={text ? textId : undefined}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => onKeyDown(e.nativeEvent)}
+      >
+        <h2 id={titleId}>{title}</h2>
+        {text ? <p id={textId}>{text}</p> : null}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Modal confirmation: a danger action and a safe one, which has the focus. */
 export function ConfirmDialog({
   title,
   text,
@@ -425,61 +507,17 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const titleId = useId();
-  const textId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const cancel = useRef(onCancel);
-  cancel.current = onCancel;
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    cancelRef.current?.focus();
-    return () => opener?.focus();
-  }, []);
-
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      cancel.current();
-    } else if (e.key === "Tab") {
-      const items = [...(boxRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled)") ?? [])];
-      if (items.length === 0) return;
-      const first = items[0]!;
-      const last = items[items.length - 1]!;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  }
-
   return (
-    <div className="dialog-backdrop" onClick={() => cancel.current()}>
-      <div
-        ref={boxRef}
-        className="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={textId}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => onKeyDown(e.nativeEvent)}
-      >
-        <h2 id={titleId}>{title}</h2>
-        <p id={textId}>{text}</p>
-        <div className="dialog-actions">
-          <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
-            {confirmLabel}
-          </button>
-          <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={onCancel}>
-            {cancelLabel}
-          </button>
-        </div>
+    <Dialog title={title} text={text} onClose={onCancel} initialFocus={cancelRef}>
+      <div className="dialog-actions">
+        <button className="btn secondary danger" type="button" disabled={busy} onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+        <button ref={cancelRef} className="btn primary" type="button" disabled={busy} onClick={onCancel}>
+          {cancelLabel}
+        </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -5,35 +5,62 @@ import { str } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
 import type { Participant } from "../shared/types";
+import { POSITION, balanceOf, participantBalances } from "./balance-queries";
 import { loadOwnedSheet, touchSheet } from "./sheets";
 
-type ParticipantRow = { id: string; name: string; user_id: string | null; removed_at: number | null; created_at: number; expense_count: number; position: number };
+type ParticipantRow = {
+  id: string;
+  name: string;
+  user_id: string | null;
+  removed_at: number | null;
+  created_at: number;
+  expense_count: number;
+  payment_count: number;
+  position: number;
+};
 
 export const participants = new Hono<AppEnv>();
 
 participants.use("/participants/*", requireUser);
 
-function toParticipant(r: ParticipantRow): Participant {
-  return { id: r.id, name: r.name, isOwner: r.user_id !== null, removed: r.removed_at !== null, expenseCount: r.expense_count, position: r.position };
+function toParticipant(r: ParticipantRow, balance: number): Participant {
+  return {
+    id: r.id,
+    name: r.name,
+    isOwner: r.user_id !== null,
+    removed: r.removed_at !== null,
+    expenseCount: r.expense_count,
+    paymentCount: r.payment_count,
+    position: r.position,
+    balance,
+  };
 }
+
+/** Expenses paid by `p` or in which `p` has a part. */
+const EXPENSES = `(SELECT COUNT(*) FROM expenses e
+    WHERE e.sheet_id = p.sheet_id
+      AND (e.paid_by = p.id
+       OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id)))`;
+
+/** Payments from or to `p`. */
+const PAYMENTS = "(SELECT COUNT(*) FROM payments m WHERE m.from_participant = p.id OR m.to_participant = p.id)";
 
 participants.get("/sheets/:id/participants", async (c) => {
   const sheet = await loadOwnedSheet(c, c.req.param("id"));
   if (!sheet) return notFound(c);
-  const { results } = await c.env.DB.prepare(
-    `SELECT p.id, p.name, p.user_id, p.removed_at, p.created_at,
-            (SELECT COUNT(*) FROM participants q WHERE q.sheet_id = p.sheet_id
-               AND (q.user_id IS NULL, q.created_at, q.rowid) < (p.user_id IS NULL, p.created_at, p.rowid)) AS position,
-            (SELECT COUNT(*) FROM expenses e
-              WHERE e.sheet_id = p.sheet_id
-                AND (e.paid_by = p.id
-                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id))) AS expense_count
-       FROM participants p WHERE p.sheet_id = ?
-      ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
-  )
-    .bind(sheet.id)
-    .all<ParticipantRow>();
-  return c.json({ participants: results.map(toParticipant) });
+  const [{ results }, rows] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT p.id, p.name, p.user_id, p.removed_at, p.created_at, ${POSITION} AS position,
+              ${EXPENSES} AS expense_count, ${PAYMENTS} AS payment_count
+         FROM participants p WHERE p.sheet_id = ?
+        ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
+    )
+      .bind(sheet.id)
+      .all<ParticipantRow>(),
+    participantBalances(c.env.DB, "s.id = ?", [sheet.id]),
+  ]);
+  const balances = new Map(rows.map((r) => [r.id, balanceOf(r)]));
+  return c.json({ participants: results.map((r) => toParticipant(r, balances.get(r.id) ?? 0)) });
 });
 
 participants.post("/sheets/:id/participants", async (c) => {
@@ -59,23 +86,19 @@ participants.post("/sheets/:id/participants", async (c) => {
     ),
     touchSheet(c.env.DB, sheet.id, now),
   ]);
-  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, position };
+  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, paymentCount: 0, position, balance: 0 };
   return c.json({ participant }, 201);
 });
 
-/** A participant of a sheet owned by the signed-in user, with the number of expenses they paid or have a part in. */
+/** A participant of a sheet owned by the signed-in user; `use_count` counts the expenses and payments they are in. */
 async function loadOwnedParticipant(c: AppContext, id: string) {
   return c.env.DB.prepare(
-    `SELECT p.id, p.sheet_id, p.user_id, p.removed_at,
-            (SELECT COUNT(*) FROM expenses e
-              WHERE e.sheet_id = p.sheet_id
-                AND (e.paid_by = p.id
-                 OR EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = p.id))) AS expense_count
+    `SELECT p.id, p.sheet_id, p.user_id, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS use_count
        FROM participants p JOIN sheets s ON s.id = p.sheet_id
       WHERE p.id = ? AND s.owner_id = ?`,
   )
     .bind(id, c.var.user.id)
-    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; expense_count: number }>();
+    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; use_count: number }>();
 }
 
 participants.delete("/participants/:id", async (c) => {
@@ -88,7 +111,7 @@ participants.delete("/participants/:id", async (c) => {
 
   if (moveTo === undefined) {
     await db.batch([
-      p.expense_count === 0
+      p.use_count === 0
         ? db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id)
         : db.prepare("UPDATE participants SET removed_at = ? WHERE id = ?").bind(now, p.id),
       touchSheet(db, p.sheet_id, now),
@@ -138,6 +161,15 @@ participants.delete("/participants/:id", async (c) => {
       .bind(p.id, target.id),
     db.prepare("UPDATE expense_shares SET participant_id = ? WHERE participant_id = ?").bind(target.id, p.id),
     db.prepare("UPDATE expenses SET paid_by = ? WHERE paid_by = ?").bind(target.id, p.id),
+    // Payments between the two would become a payment to oneself (refused by the table), so they go first.
+    db
+      .prepare(
+        `DELETE FROM payments WHERE (from_participant = ?1 AND to_participant = ?2)
+                                 OR (from_participant = ?2 AND to_participant = ?1)`,
+      )
+      .bind(p.id, target.id),
+    db.prepare("UPDATE payments SET from_participant = ? WHERE from_participant = ?").bind(target.id, p.id),
+    db.prepare("UPDATE payments SET to_participant = ? WHERE to_participant = ?").bind(target.id, p.id),
     db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id),
     touchSheet(db, p.sheet_id, now),
   ]);

@@ -54,8 +54,13 @@ function parts(date: string) {
 export function dayLabel(date: string, today: string): string {
   const p = parts(date);
   if (date === today) return `Hôm nay · ${p.day}/${p.month}`;
-  const year = p.year === today.slice(0, 4) ? "" : `/${p.year}`;
-  return `${p.short} · ${p.day}/${p.month}${year}`;
+  return `${p.short} · ${shortDate(date, today)}`;
+}
+
+/** "1/11" for a date in this year, "1/11/2025" otherwise. */
+export function shortDate(date: string, today: string): string {
+  const p = parts(date);
+  return `${p.day}/${p.month}${p.year === today.slice(0, 4) ? "" : `/${p.year}`}`;
 }
 
 export function longDate(date: string): string {

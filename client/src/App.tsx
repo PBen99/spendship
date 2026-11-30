@@ -4,7 +4,12 @@ import { GoogleUsername } from "./pages/GoogleUsername";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
 import { Home } from "./pages/Home";
+import { PaymentInfo } from "./pages/PaymentInfo";
 import { People, RemovePerson } from "./pages/People";
+import { RecordPayment } from "./pages/RecordPayment";
+import { SettleChooser } from "./pages/SettleChooser";
+import { SettleUp } from "./pages/SettleUp";
+import { ShareSummary } from "./pages/ShareSummary";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { SheetForm } from "./pages/SheetForm";
@@ -30,6 +35,11 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>][] = [
   ["/sheets/:id/edit", SheetForm],
   ["/sheets/:id/people", People],
   ["/sheets/:id/people/:pid/remove", RemovePerson],
+  ["/sheets/:id/settle", SettleUp],
+  ["/sheets/:id/settle/pay", RecordPayment],
+  ["/sheets/:id/settle/share", ShareSummary],
+  ["/settle", SettleChooser],
+  ["/payment-info", PaymentInfo],
   ["/sheets/:id/expenses/new", NewExpense],
   ["/expenses/:id", ExpenseDetail],
   ["/expenses/:id/edit", EditExpense],
