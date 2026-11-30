@@ -5,24 +5,33 @@ import { useAuth } from "../auth";
 import { Alert, Field, GoogleButton, Icon, PasswordField } from "../components";
 import { Link, navigate } from "../router";
 
+const MISMATCH = "Mật khẩu nhập lại không khớp.";
+
 export function SignUp() {
   const { setUser } = useAuth();
-  const [form, setForm] = useState({ displayName: "", username: "", email: "", password: "" });
+  const [form, setForm] = useState({ displayName: "", username: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   function update(field: keyof typeof form, value: string) {
     setForm({ ...form, [field]: value });
-    if (errors[field]) setErrors({ ...errors, [field]: undefined });
+    // Changing either password field clears the "does not match" message.
+    const cleared = field === "password" ? { [field]: undefined, confirm: undefined } : { [field]: undefined };
+    if (errors[field] || (field === "password" && errors.confirm)) setErrors({ ...errors, ...cleared });
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (form.confirm !== form.password) {
+      setErrors({ ...errors, confirm: MISMATCH });
+      return;
+    }
     setBusy(true);
     setFailed(false);
     try {
-      const res = await api<{ user: User }>("/api/auth/signup", { method: "POST", body: form });
+      const { confirm: _confirm, ...body } = form;
+      const res = await api<{ user: User }>("/api/auth/signup", { method: "POST", body });
       setUser(res.user);
       navigate("/", { replace: true });
     } catch (err) {
@@ -85,6 +94,14 @@ export function SignUp() {
         value={form.password}
         onChange={(e) => update("password", e.target.value)}
         error={errors.password ?? (form.password ? checkPassword(form.password) : null)}
+      />
+      <PasswordField
+        id="su-pass2"
+        label="Nhập lại mật khẩu"
+        autoComplete="new-password"
+        value={form.confirm}
+        onChange={(e) => update("confirm", e.target.value)}
+        error={errors.confirm}
       />
       <button className="btn primary" type="submit" disabled={busy}>
         Tạo tài khoản

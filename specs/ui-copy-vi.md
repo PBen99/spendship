@@ -75,7 +75,8 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Sign up page: title "Tạo tài khoản", subtitle "Theo dõi chi tiêu của bạn và chia sổ với bạn bè.",
   button "Tạo tài khoản", link "Đã có tài khoản? Đăng nhập".
 - Fields: "Tên hiển thị" (placeholder "Tên người khác nhìn thấy"), "Tên người dùng",
-  "Email (không bắt buộc)", "Mật khẩu". Show / hide password: "Hiện mật khẩu" / "Ẩn mật khẩu".
+  "Email (không bắt buộc)", "Mật khẩu", "Nhập lại mật khẩu" (error "Mật khẩu nhập lại không
+  khớp."). Show / hide password: "Hiện mật khẩu" / "Ẩn mật khẩu".
 - Google: "Tiếp tục với Google"; divider "hoặc".
 - Google username page: title "Chọn tên người dùng", lead "Bạn đã đăng nhập bằng Google. Hãy chọn
   tên người dùng để bạn bè tìm thấy và mời bạn vào sổ của họ.", account line "· từ Google",
@@ -83,8 +84,8 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Quay lại đăng nhập".
 - Placeholders: username "linh.tran", email "email@example.com".
 - Wrong sign-in: "Tên người dùng hoặc mật khẩu không đúng." plus "Còn 3 lần thử." / "Còn 1 lần thử.";
-  pause: "Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau 5 phút." (minutes left, rounded up);
-  hint under the password field: "Kiểm tra lại mật khẩu rồi thử lại."
+  pause: "Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau 5 phút." (minutes left, rounded up).
+  No hint under the password field: the message above the form is the only one.
 - Field messages: "Nhập tên của bạn.", "Tối thiểu 3 ký tự.", "Tối đa 30 ký tự.",
   "Chỉ dùng chữ thường, số, dấu chấm và gạch dưới.", "@linh.tran đã có người dùng.",
   "@linh.tran dùng được." (availability), "Không dùng được." (unavailable, no reason given),

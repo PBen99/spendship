@@ -37,7 +37,6 @@ export function SignIn() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<SignInError | null>(() => initialError(search));
-  const [passwordTouched, setPasswordTouched] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -55,13 +54,10 @@ export function SignIn() {
       } else {
         setError({ kind: "offline" });
       }
-      setPasswordTouched(false);
     } finally {
       setBusy(false);
     }
   }
-
-  const passwordInvalid = error?.kind === "invalid" && !passwordTouched;
 
   return (
     <form className="screen" onSubmit={submit} noValidate>
@@ -83,11 +79,7 @@ export function SignIn() {
         label="Mật khẩu"
         autoComplete="current-password"
         value={password}
-        onChange={(e) => {
-          setPassword(e.target.value);
-          setPasswordTouched(true);
-        }}
-        error={passwordInvalid ? "Kiểm tra lại mật khẩu rồi thử lại." : null}
+        onChange={(e) => setPassword(e.target.value)}
         required
       />
       <button className="btn primary" type="submit" disabled={busy || error?.kind === "locked"}>
