@@ -25,6 +25,17 @@ function AvatarMenu({ initials, onSignOut, busy }: { initials: string; onSignOut
       </button>
       {open ? (
         <div className="menu" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              navigate("/payment-info");
+            }}
+          >
+            <Icon name="check" />
+            Thông tin thanh toán
+          </button>
           <button type="button" role="menuitem" onClick={onSignOut} disabled={busy}>
             <Icon name="logout" />
             Đăng xuất
@@ -60,6 +71,8 @@ export function Home() {
   const total = hasSheets ? (ready?.month.totals.VND ?? 0) : 0;
 
   const addHref = hasSheets ? `/sheets/${sheets[0]!.id}/expenses/new` : "/sheets/new";
+  const unsettled = ready?.unsettledSheets ?? [];
+  const settleHref = unsettled.length === 1 ? `/sheets/${encodeURIComponent(unsettled[0]!)}/settle` : "/settle";
 
   return (
     <main className="screen with-nav">
@@ -99,7 +112,7 @@ export function Home() {
           />
           {hasSheets ? (
             <>
-              <div className="quick-actions">
+              <div className={`quick-actions${unsettled.length > 0 ? " four" : ""}`}>
                 <Link href={addHref}>
                   <span>
                     <Icon name="plus" />
@@ -112,6 +125,14 @@ export function Home() {
                   </span>
                   Sổ mới
                 </Link>
+                {unsettled.length > 0 ? (
+                  <Link href={settleHref}>
+                    <span>
+                      <Icon name="check" />
+                    </span>
+                    Thanh toán
+                  </Link>
+                ) : null}
                 <Link href="/stats">
                   <span>
                     <Icon name="stats" />
