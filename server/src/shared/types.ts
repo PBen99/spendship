@@ -1,4 +1,5 @@
 import type { Category, EventKind, Status } from "./expense";
+import type { SplitMethod } from "./splits";
 import type { Counts, Currency, Totals } from "./money";
 
 export type Sheet = {
@@ -21,6 +22,9 @@ export type Expense = {
   spentOn: string;
   note: string | null;
   paidBy: string | null;
+  myShare: number | null;
+  shareCount: number;
+  balanced: boolean;
   createdAt: number;
   updatedAt: number;
 };
@@ -34,6 +38,10 @@ export type ExpenseDetail = Expense & {
   /** Active participants of the expense's sheet, owner included. */
   sheetMembers: number;
   history: ExpenseEvent[];
+  split: {
+    method: SplitMethod;
+    shares: { participantId: string; name: string; isOwner: boolean; removed: boolean; amount: number }[];
+  };
 };
 
 export type Participant = { id: string; name: string; isOwner: boolean; removed: boolean; paidCount: number };

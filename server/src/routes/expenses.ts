@@ -54,6 +54,10 @@ const toExpense = (r: ExpenseRow): Expense => ({
   spentOn: r.spent_on,
   note: r.note,
   paidBy: r.paid_by,
+  // Task 3 fills these
+  myShare: null,
+  shareCount: 0,
+  balanced: false,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -196,6 +200,8 @@ expenses.get("/expenses/:id", async (c) => {
     payer: payer ? { name: payer.name, isOwner: payer.user_id !== null } : null,
     sheetMembers: members ?? 0,
     history: results,
+    // Task 3 fills this
+    split: { method: "equal", shares: [] },
   };
   return c.json({ expense: detail });
 });
