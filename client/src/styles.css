@@ -335,7 +335,7 @@ a.cat-row:hover { background: var(--surface-2); }
 .split-row.exact { grid-template-columns: 40px 1fr 130px; }
 .split-check { width: 44px; height: 44px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; cursor: pointer; }
 .split-box { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; box-sizing: border-box; border: 2px solid var(--line-strong); color: var(--on-primary); }
-.split-check[aria-pressed="true"] .split-box { background: var(--primary); border-color: var(--primary); }
+.split-check[aria-checked="true"] .split-box { background: var(--primary); border-color: var(--primary); }
 .split-name { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
 .split-name.off, .split-part.off { color: var(--muted); }
 .split-part { font-weight: 600; font-size: .92rem; text-align: right; white-space: nowrap; }
@@ -355,3 +355,4 @@ a.cat-row:hover { background: var(--surface-2); }
 .split-msg span { flex: 1; }
 .split-msg button { border: 0; background: transparent; padding: 0; font-weight: 700; font-size: .8rem; color: inherit; text-decoration: underline; cursor: pointer; }
 .split-note { margin: 0; font-size: .78rem; color: var(--muted); }
+.amount-sheet.with-step { display: flex; align-items: center; justify-content: center; max-width: 100%; }

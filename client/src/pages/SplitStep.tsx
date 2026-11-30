@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatAmount, formatMoney, parseAmount } from "@shared/money";
 import { isBalanced, splitEqually, type SplitInput } from "@shared/splits";
 import type { Participant } from "@shared/types";
@@ -28,6 +28,7 @@ export function SplitStep({
   errors,
   notice,
   onBack,
+  onChange,
   onSave,
 }: {
   amount: number;
@@ -39,6 +40,8 @@ export function SplitStep({
   errors: FieldErrors;
   notice?: ReactNode;
   onBack: () => void;
+  /** Reports the current choices so the form can offer them again after going back. */
+  onChange: (draft: SplitInput) => void;
   onSave: (split: SplitInput) => void;
 }) {
   const [method, setMethod] = useState<"equal" | "exact">(initial.method);
@@ -71,6 +74,14 @@ export function SplitStep({
   const delta = amount - assigned;
   const balanced = isBalanced(amount, shares);
   const canSave = !busy && balanced && !hasBadField && (method === "exact" || chosenIds.length > 0);
+
+  const draft: SplitInput =
+    method === "equal" ? { method: "equal", participants: chosenIds } : { method: "exact", shares: exactShares };
+  const draftKey = JSON.stringify(draft);
+  useEffect(() => {
+    onChange(JSON.parse(draftKey) as SplitInput);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
 
   const ownerId = people.find((p) => p.isOwner)?.id;
   const label = (p: Participant) => (p.isOwner ? `${p.name} (bạn)` : p.name);
@@ -160,7 +171,8 @@ export function SplitStep({
                   <button
                     type="button"
                     className="split-check"
-                    aria-pressed={on}
+                    role="checkbox"
+                    aria-checked={on}
                     aria-label={`Gồm ${p.name}`}
                     onClick={() => toggle(p.id)}
                   >

@@ -132,6 +132,8 @@ function FormBody({
   const [step, setStep] = useState<1 | 2>(() =>
     shared && wantSplit && expense && Object.keys(check(initial, "ready")).length === 0 ? 2 : 1,
   );
+  // The step-2 choices, kept for going back and forth; they belong to one sheet.
+  const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
   const inFlight = useRef(false);
@@ -204,7 +206,7 @@ function FormBody({
     if (Object.keys(found).length === 0) setStep(2);
   }
 
-  const fieldKeys = Object.keys(errors).filter((k) => k !== "form" && errors[k]);
+  const fieldKeys = Object.keys(errors).filter((k) => k !== "form" && k !== "split" && errors[k]);
   const summary = [
     fieldKeys.length > 0 ? `Có ${fieldKeys.length} mục cần sửa.${canDraft ? " Bạn vẫn có thể lưu nháp." : ""}` : null,
     errors.form ?? null,
@@ -212,6 +214,21 @@ function FormBody({
     .filter(Boolean)
     .join(" ");
   const amountError = errors.amount;
+  const picker =
+    sheets && sheet ? (
+      <select
+        className="sheet-pick"
+        aria-label="Sổ"
+        value={sheet.id}
+        onChange={(e) => navigate(`/sheets/${encodeURIComponent(e.target.value)}/expenses/new`, { replace: true })}
+      >
+        {sheets.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+    ) : null;
 
   if (step === 2) {
     const { fields } = toFields({ amount, item, category, spentOn, note });
@@ -219,9 +236,14 @@ function FormBody({
     if (peopleRes.error) return <LoadError error={peopleRes.error} reload={peopleRes.reload} />;
     if (!sheetPeople || fields.amount === null) return <Loading full />;
     const inExpense = new Set(expense?.split.shares.map((s) => s.participantId));
-    const listed = sheetPeople.filter((p) => !p.removed || inExpense.has(p.id));
+    // Sheet order: the owner first, then by the time they were added (the server's order for the leftover).
+    const listed = sheetPeople
+      .filter((p) => !p.removed || inExpense.has(p.id))
+      .map((p, i) => ({ p, i }))
+      .sort((a, b) => Number(b.p.isOwner) - Number(a.p.isOwner) || a.p.createdAt - b.p.createdAt || a.i - b.i)
+      .map((x) => x.p);
     const existing = expense?.split;
-    const initialSplit: SplitInput =
+    const stored: SplitInput =
       existing && existing.shares.length > 0
         ? existing.method === "exact"
           ? {
@@ -239,6 +261,7 @@ function FormBody({
             method: "equal",
             participants: listed.filter((p) => !p.removed).map((p) => p.id),
           };
+    const initialSplit = splitDraft?.sheetId === sheetId ? splitDraft.split : stored;
     return (
       <SplitStep
         amount={fields.amount}
@@ -259,8 +282,10 @@ function FormBody({
             ) : null}
           </>
         }
+        onChange={(split) => setSplitDraft({ sheetId, split })}
         onBack={() => {
           setErrors({});
+          setFailed(null);
           setStep(1);
         }}
         onSave={(split) => void save("ready", split)}
@@ -310,31 +335,14 @@ function FormBody({
         </div>
         {amountError ? <FieldError id="ex-amount-help">{amountError}</FieldError> : null}
         {sheets && sheet ? (
-          <div
-            className="amount-sheet"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              maxWidth: "100%",
-            }}
-          >
-            <select
-              className="sheet-pick"
-              aria-label="Sổ"
-              value={sheet.id}
-              onChange={(e) =>
-                navigate(`/sheets/${encodeURIComponent(e.target.value)}/expenses/new`, { replace: true })
-              }
-            >
-              {sheets.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            {shared ? <span aria-hidden="false">{" · bước 1/2"}</span> : null}
-          </div>
+          shared ? (
+            <div className="amount-sheet with-step">
+              {picker}
+              <span>{" · bước 1/2"}</span>
+            </div>
+          ) : (
+            picker
+          )
         ) : (
           <div className="amount-sheet">
             {expense?.sheetName}
