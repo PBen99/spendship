@@ -18,6 +18,7 @@ import {
 } from "../components";
 import { Avatar, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
+import { buddyReactTo } from "../buddy";
 import { SplitStep } from "./SplitStep";
 
 type Values = {
@@ -185,6 +186,7 @@ function FormBody({
           },
         });
         navigate(`/sheets/${encodeURIComponent(sheetId)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
+        if (res.expense.status === "ready") buddyReactTo(res.expense);
       }
     } catch (err) {
       const server = fieldErrors(err);

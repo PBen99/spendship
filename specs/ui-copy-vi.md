@@ -285,3 +285,13 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Settings: row "Email" with the address or "Chưa có, cần để lấy lại mật khẩu"; page title
   "Email", fields "Email" and "Mật khẩu hiện tại", button "Lưu email", success "Đã lưu email.";
   wrong password "Mật khẩu hiện tại không đúng."
+
+## Buddy (spec 016)
+- Settings row: "Trợ lý vui", sub-line "Tôi sẽ ở đây và đánh giá 👀 😠🫵".
+- Button label (screen readers): "Trợ lý vui. Kéo để di chuyển, chạm để xem lại bình luận."
+- Greeting: "Thêm khoản chi đi, mình nhận xét liền!". Waiting: "Đang nghĩ…".
+- Comment lines: kept in `server/src/shared/buddy-lines.ts` and reviewed as UI copy. At most two
+  short sentences, at most one emoji, teasing the spending and never the person. Examples:
+  "Lại {item} à? Ví của bạn bắt đầu biết sợ rồi đó." (Ăn uống, nhỏ),
+  "{amount} cho Mua sắm… mình giả vờ không thấy nha." (Mua sắm, lớn).
+- Comments written by AI (part B) follow the same rules but are not listed here.

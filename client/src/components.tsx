@@ -45,7 +45,8 @@ type IconName =
   | "share"
   | "moon"
   | "qr"
-  | "settings";
+  | "settings"
+  | "buddy";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -153,6 +154,12 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  buddy: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5q3.5 3 7 0M9 9.5v1M15 9.5v1" />
+    </>
+  ),
   qr: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />
