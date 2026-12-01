@@ -1,14 +1,26 @@
-// "Trợ lý vui" (spec 016): a floating button that can be dragged anywhere, glides to the nearest side,
+// "Trợ lý vui vẻ" (spec 016): a floating button that can be dragged anywhere, glides to the nearest side,
 // and shows short comments in a speech bubble.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { BUDDY_NAME } from "@shared/buddy-lines";
-import { buddyTap, closeBuddyBubble, setBuddyPosition, useBuddy, type BuddyPosition } from "./buddy";
+import type { BuddyEvent } from "@shared/buddy-lines";
+import { buddyNotice, buddyTap, closeBuddyBubble, setBuddyPosition, useBuddy, type BuddyPosition } from "./buddy";
+import { PERSONA_FACES } from "./buddyFaces";
 import { useLocation } from "./router";
 
 const SIZE = 52;
 const GAP = 8;
 const DRAG_THRESHOLD = 6;
 const BUBBLE_MS = 8000;
+/** How long the user has to stay on a page before the buddy says something about it. */
+const DWELL_MS = 2000;
+
+/** The pages the buddy may comment on: the sheet list, a sheet, an expense, and Statistics. */
+function pageEvent(path: string): BuddyEvent | null {
+  if (path === "/stats") return "stats";
+  if (/^\/expenses\/[^/]+$/.test(path)) return "expense";
+  if (path === "/sheets" || (/^\/sheets\/[^/]+$/.test(path) && path !== "/sheets/new")) return "sheet";
+  return null;
+}
 
 type Point = { x: number; y: number };
 type Bounds = { left: number; right: number; top: number; bottom: number };
@@ -36,7 +48,7 @@ function place(position: BuddyPosition, b: Bounds): Point {
 }
 
 export function Buddy() {
-  const { enabled, position, bubble, seq } = useBuddy();
+  const { enabled, persona, position, bubble, thinking, seq } = useBuddy();
   const { path } = useLocation();
   const probe = useRef<HTMLDivElement>(null);
   const [spot, setSpot] = useState<Point | null>(null);
@@ -62,11 +74,20 @@ export function Buddy() {
     };
   }, [enabled, relayout, path]);
 
+  // The 8 seconds start when the comment arrives, not while "Đang nghĩ…" waits for it.
+  // Only after the user stays on the page a moment; leaving earlier cancels it.
   useEffect(() => {
-    if (bubble === null) return;
+    const event = enabled ? pageEvent(path) : null;
+    if (!event) return;
+    const timer = setTimeout(() => buddyNotice(event), DWELL_MS);
+    return () => clearTimeout(timer);
+  }, [enabled, path]);
+
+  useEffect(() => {
+    if (bubble === null || thinking) return;
     const timer = setTimeout(closeBuddyBubble, BUBBLE_MS);
     return () => clearTimeout(timer);
-  }, [bubble, seq]);
+  }, [bubble, thinking, seq]);
 
   if (!enabled) return null;
 
@@ -142,7 +163,7 @@ export function Buddy() {
           onPointerCancel={onPointerEnd}
           onClick={onClick}
         >
-          <BuddyFace />
+          <img src={PERSONA_FACES[persona]} alt="" width={44} height={44} draggable={false} />
         </button>
       ) : null}
       {bubble !== null && at && !drag ? (
@@ -157,26 +178,23 @@ export function Buddy() {
           tabIndex={-1}
           onClick={closeBuddyBubble}
         >
-          {bubble}
+          {thinking ? (
+            <>
+              {bubble.replace(/…$/, "")}
+              <span className="buddy-dots">
+                <i>.</i>
+                <i>.</i>
+                <i>.</i>
+              </span>
+            </>
+          ) : (
+            bubble
+          )}
         </button>
       ) : null}
       <div className="sr-only" aria-live="polite">
         {bubble ?? ""}
       </div>
     </>
-  );
-}
-
-/** A coin with a face, drawn in the app's icon style. */
-function BuddyFace() {
-  return (
-    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
-      <circle cx="20" cy="20" r="16" fill="var(--primary-soft)" stroke="var(--primary)" strokeWidth="2.5" />
-      <circle cx="20" cy="20" r="12" fill="none" stroke="var(--primary)" strokeOpacity=".35" strokeWidth="1.2" strokeDasharray="2 2.6" />
-      <circle cx="15" cy="18" r="1.9" fill="var(--text)" />
-      <circle cx="25" cy="18" r="1.9" fill="var(--text)" />
-      <path d="M14.5 23.5q5.5 5 11 0" fill="none" stroke="var(--text)" strokeWidth="2" strokeLinecap="round" />
-      <path d="M11 12.5a10 10 0 0 1 5-4" fill="none" stroke="var(--surface)" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }

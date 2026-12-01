@@ -31,6 +31,14 @@ export default defineConfig({
   ],
   server: {
     // `npm run dev:server` serves the API on wrangler's default port.
-    proxy: { "/api": "http://localhost:8787" },
+    proxy: {
+      // The server only accepts writes from its own origin (originCheck), so the proxy presents the
+      // requests as coming from :8787 instead of the Vite page's :5173.
+      "/api": {
+        target: "http://localhost:8787",
+        changeOrigin: true,
+        headers: { origin: "http://localhost:8787" },
+      },
+    },
   },
 });

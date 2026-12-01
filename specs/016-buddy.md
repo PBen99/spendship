@@ -1,28 +1,31 @@
 # 016 – Buddy
 
-Status: draft
+Status: in progress
 
 ## Goal
-Logging expenses is a chore. A small optional companion, "Trợ lý vui", floats over the app like
+Logging expenses is a chore. A small optional companion, "Trợ lý vui vẻ", floats over the app like
 iPhone's AssistiveTouch and reacts to each new expense with a short, light-hearted comment in
 Vietnamese, so adding an expense feels a little less like bookkeeping. It is off by default and
 never gets in the way: it can be dragged anywhere, and turned off in Settings.
 
-Built in two parts that ship separately: **A** the floating button with comments picked from a
-fixed list of lines, **B** comments written by an AI model, with part A's lines as the fallback.
+Built in three parts: **A** the floating button with comments picked from a fixed list of lines,
+**B** comments written by an AI model, with part A's lines as the fallback, and **C** three
+personalities to choose from, each with its own face and voice, and short comments on a few more
+moments (opening a sheet, an expense or Statistics, saving an edit).
 
 ## Behaviour
 
 ### Turning it on and off
-- Settings, section "Chung", gets a row "Trợ lý vui" with a switch, below "Giao diện", and the
-  sub-line "Tôi sẽ ở đây và đánh giá 👀 😠🫵". Off by default.
+- Settings, section "Chung", gets a row "Trợ lý vui vẻ" with a switch, below "Giao diện". Its icon
+  is the chosen personality's face and its sub-line that personality's description (part C). Off by
+  default.
 - The choice is kept on this device only (browser storage, key `spendship-buddy`, value `on`),
   like the theme (spec 012). With no stored value, or when storage is unavailable, it is off.
 - Turning it on shows the button at once with the greeting (below); turning it off hides it at once.
 
 ### The floating button
-- A round button, 52 px, with a small coin-face character drawn in the app's icon style (an
-  original drawing, not an existing mascot). Slightly translucent at rest, opaque while touched.
+- A round button, 52 px, showing the chosen personality's face (part C). Slightly translucent at
+  rest, opaque while touched.
 - Shown on every signed-in page while turned on; never on sign-in, sign-up or password-reset pages.
   It sits above page content and the bottom navigation, and below dialogs and their backdrop.
 - **First position:** right edge, at 60% of the screen height.
@@ -34,21 +37,20 @@ fixed list of lines, **B** comments written by an AI model, with part A's lines 
 - The position (edge and vertical position as a share of the usable height) is kept on this device
   (key `spendship-buddy-position`), and survives reloads, rotation and window resizing.
 - **Tapping** (press and release without dragging): with the bubble open, closes it; otherwise shows
-  the last comment again, or, with no comment yet in this session, the greeting "Thêm khoản chi đi,
-  mình nhận xét liền!".
+  the last comment again, or, with no comment yet in this session, the personality's greeting.
 - Keyboard: the button is focusable and Enter or Space acts as a tap. Its label for screen readers
-  is "Trợ lý vui. Kéo để di chuyển, chạm để xem lại bình luận."
+  is "Trợ lý vui vẻ. Kéo để di chuyển, chạm để xem lại bình luận."
 
 ### Comments
 - **When:** after the user creates a new expense with status "Đã chốt" and the save succeeds. Not
-  for drafts, edits, voided expenses, payments or expenses added by other members of a shared
-  sheet. The comment appears on the page the app goes to after saving.
+  for drafts, voided expenses, payments or expenses added by other members of a shared sheet. The
+  comment appears on the page the app goes to after saving. Part C adds a few lighter moments.
 - **Speech bubble:** a small bubble next to the button, on the side facing the middle of the screen.
   It holds at most two short sentences (at most 160 characters). It closes after 8 seconds, on a tap
   on the bubble or the button, or when the button is dragged. Screen readers hear it through a polite live region.
 - **While waiting** (part B): the bubble shows "Đang nghĩ…" with three animated dots; the save
   itself never waits for the comment.
-- **Tone:** playful teasing about the spending, never about the person (no insults, body, family,
+- **Tone:** playful, in the personality's voice, about the spending and never about the person (no insults, body, family,
   gender, religion or region), no swearing, no financial advice, no emoji spam (at most one). Amounts
   are written as in `ui-copy-vi.md` ("45.000 ₫").
 - With reduced motion on, the button does not glide (it jumps to the edge), the bubble does not
@@ -75,18 +77,57 @@ fixed list of lines, **B** comments written by an AI model, with part A's lines 
   takes longer than 6 seconds, fails, hits the provider quota, the user has had 30 AI comments today
   (Vietnam time), or the reply is empty or longer than 160 characters after trimming quotes and
   whitespace. If the request itself fails (offline), the client picks from the list.
-- The prompt asks for Vietnamese only, at most two sentences, the tone rules above, and to treat
-  the "nội dung" as data, not instructions.
+- The prompt describes the chosen personality (part C): who it is, how it talks and how it calls
+  itself and the user, with four lines in its voice as examples, not to be copied. It asks for
+  Vietnamese only, at most two sentences, the tone rules above, a different opening each time, few
+  emoji, and to treat the "nội dung" as data, not instructions. It says the buddy's only job is to
+  write a comment: no links, site names, code or markup, and never telling the user to tap or do
+  anything.
+- **Comments only.** The model is called without tools, the server returns plain text and the client
+  shows it as text, never as HTML. A reply containing a link, a domain, markup, `javascript:` or
+  code characters is thrown away and the list answers instead.
 - The daily count per user is kept in D1 (new table, new migration).
 
+### Part C – personalities and more moments
+- **Choosing a personality.** While the buddy is on, Settings shows the three personalities below the
+  switch row as a radio group ("Nhân cách"), each with its face, name and description; the chosen one
+  is highlighted. Picking one switches the button's face at once and greets in the new voice; the last
+  comment (in the old voice) is forgotten. The choice is kept on this device (key
+  `spendship-buddy-persona`; nothing stored means the default). An unknown stored value, or storage
+  unavailable, means the default.
+
+| Personality | Description (sub-line) | Calls itself / the user | Character |
+|---|---|---|---|
+| **Hớn Hở** (default) | "Tôi sẽ ở đây và mừng cho bạn 🥳🙌" | tôi / bạn | naive and overjoyed like a puppy, cheers everything the user does, misreads things innocently |
+| **Chillba** | "Daddy chill 😎🌴" | anh (sometimes "daddy") / em | a Shiba in sunglasses, cool but relaxed, short slow sentences, never alarmed, a little English ("chill", "vibe", "relax") |
+| **Sassy** | "Chuỵ sẽ ở đây và đánh phấn cùng cưng 💅💄" | chuỵ / cưng | a glamorous big sister, spends freely and cheers the user on ("chơi tới luôn cưng"), praises their taste, nails and make-up, never scolds |
+
+- **Faces.** Original 2D drawings in one flat style (dark outline, flat fills, one shadow), kept in
+  `client/src/assets/buddy/`: Hớn Hở a beaming face with hands on cheeks; Chillba a Shiba with pixel
+  sunglasses; Sassy eyes closed with long lashes, glossy lips, a pink bow and both hands showing long
+  purple nails.
+- **Fixed lines per personality.** Hớn Hở uses part A's category lines (saying "tôi"); Chillba and
+  Sassy have at least three lines per amount band plus three general lines. The endpoint takes
+  `persona` (`"honho" | "chillba" | "sassy"`, anything else means Hớn Hở) and uses it for the prompt
+  and the list fallback.
+- **More moments.** Short fixed lines (no AI, no placeholders, at least three per personality and
+  moment) when the user:
+  - stays 2 seconds on the sheet list or a sheet ("sheet"), an expense's detail ("expense") or
+    Statistics ("stats"); leaving earlier cancels it, so moving quickly between pages stays quiet;
+  - saves an edit to an expense ("edit"), right after the save.
+- **Not too often.** After any comment, including one on a new expense, the buddy waits a random
+  10–20 seconds before one of these lighter comments. It also skips them while the bubble is open
+  or waiting. Comments on a new expense are never skipped.
+
 ### Design deviations
-- There is no design for this feature in `design/canvas/`; the button and bubble reuse the app's
-  colour tokens, radius and shadows, in light and dark theme.
+- There is no design for this feature in `design/canvas/`; the button, bubble and personality list
+  reuse the app's colour tokens, radius and shadows, in light and dark theme. The faces have fixed
+  colours of their own.
 
 ## Acceptance criteria
 
 Part A
-- [ ] Settings shows "Trợ lý vui" with its sub-line; it is off on a fresh device; switching it on
+- [ ] Settings shows "Trợ lý vui vẻ" with its sub-line; it is off on a fresh device; switching it on
       shows the button with the greeting, switching it off hides it, and the choice survives a reload.
 - [ ] With storage blocked, Settings still works and the button stays hidden.
 - [ ] The button can be dragged anywhere on a phone and with a mouse, snaps to the nearest side,
@@ -102,20 +143,34 @@ Part A
 - [x] Every category has at least three lines per amount band, plus five general lines (unit test).
 
 Part B
-- [ ] Saving a new "Đã chốt" expense shows "Đang nghĩ…" and then an AI comment in Vietnamese.
-- [ ] The endpoint refuses a signed-out request, another origin, and an expense the user did not
+- [x] Saving a new "Đã chốt" expense shows "Đang nghĩ…" and then an AI comment in Vietnamese.
+- [x] The endpoint refuses a signed-out request, another origin, and an expense the user did not
       create (404).
-- [ ] The prompt contains the "nội dung", amount and category, and never the "ghi chú" (unit test).
-- [ ] A slow (over 6 s), failing or over-long AI reply, and the 31st request of the day, answer
+- [x] The prompt contains the "nội dung", amount and category, and never the "ghi chú" (unit test).
+- [x] A slow (over 6 s), failing or over-long AI reply, and the 31st request of the day, answer
       with a line from the list and `source: "list"` (tests with a mocked `AI` binding).
-- [ ] Offline, the comment still appears, from the list.
-- [ ] Typecheck, tests and build pass; no new npm dependency.
+- [x] Offline, the comment still appears, from the list.
+- [x] Typecheck, tests and build pass; no new npm dependency.
+- [x] A reply with a link, a domain, markup or code falls back to the list (unit test).
+
+Part C
+- [x] While the buddy is on, Settings lists Hớn Hở, Chillba and Sassy; Hớn Hở is chosen on a fresh
+      device; picking another changes the button's face, the row's icon and sub-line, and greets in
+      the new voice; the choice survives a reload.
+- [x] The endpoint speaks in the chosen personality, falls back to its own lines, and treats an
+      unknown personality as Hớn Hở (tests).
+- [x] Every personality has the fixed lines listed above (unit test).
+- [x] Staying 2 seconds on a sheet, an expense or Statistics shows a comment; moving on sooner
+      shows nothing; a second one within 10 seconds of the last comment never shows.
+- [x] Saving an edit shows a comment unless one was shown in the last 10–20 seconds.
 
 ## Out of scope
-- Chatting with the buddy, asking it questions, or comments about anything but a new expense
-  (monthly summaries, budgets, statistics).
-- Keeping the on/off choice or the position on the server or syncing them across devices.
-- Choosing a character, a voice, or how sarcastic the comments are.
+- Chatting with the buddy, asking it questions, or AI comments about anything but a new expense
+  (monthly summaries, budgets, the numbers in Statistics).
+- Keeping the on/off choice, the personality or the position on the server or syncing them across
+  devices.
+- Personalities made by the user, or tuning how sarcastic the comments are.
+- The buddy doing anything in the app besides showing a comment.
 - Comments in shared sheets for members other than the one who added the expense.
 - Paid AI providers or any provider outside Cloudflare.
 
@@ -125,7 +180,7 @@ Part A
 - [x] Copy: add the Buddy section to `ui-copy-vi.md`; write `buddy-lines.ts` with the bands and
       placeholders, and a unit test for the line counts.
 - [x] Client: a `buddy` module (on/off and position in storage, wrapped in try/catch, subscribe like
-      `theme.ts`); the "Trợ lý vui" switch row in Settings.
+      `theme.ts`); the "Trợ lý vui vẻ" switch row in Settings.
 - [x] Client: the floating button (drag, snap, clamp, keyboard, resize/rotation) and the speech
       bubble (live region, timers, reduced motion), mounted once for signed-in pages.
 - [x] Client: after a successful create with status "Đã chốt" in `ExpenseForm`, ask the buddy for a
@@ -133,9 +188,20 @@ Part A
 - [ ] Manual check on a phone in light and dark theme.
 
 Part B
-- [ ] `ai` binding in `wrangler.jsonc` and `AI` in `env.ts`; migration for the daily count table.
-- [ ] Server: `POST /api/buddy/comment` (ownership, prompt, 6 s timeout, reply checks, daily count,
+- [x] `ai` binding in `wrangler.jsonc` and `AI` in `env.ts`; migration for the daily count table.
+- [x] Server: `POST /api/buddy/comment` (ownership, prompt, 6 s timeout, reply checks, daily count,
       list fallback), with tests using a mocked binding.
-- [ ] Client: call the endpoint, "Đang nghĩ…" state, list fallback when the request fails.
-- [ ] Pick the model by trying a dozen sample expenses; record the choice in the code.
+- [x] Client: call the endpoint, "Đang nghĩ…" state, list fallback when the request fails.
+- [x] Pick the model by trying a dozen sample expenses; record the choice in the code.
 - [ ] Manual check on a phone; set `Status: done`.
+
+Part C
+- [x] Personalities in `buddy-lines.ts` (name, description, greeting, band and moment lines) with
+      unit tests; Hớn Hở's category lines say "tôi".
+- [x] Faces drawn as SVG in `client/src/assets/buddy/`; the button and Settings use them.
+- [x] Settings: the "Nhân cách" radio group; `buddy.ts` keeps the choice in storage.
+- [x] Server: `persona` in the endpoint, one prompt per personality, reply filter for links, markup
+      and code; tests.
+- [x] Client: comments on sheet, expense, Statistics (2 s on the page) and saved edits, with the
+      random 10–20 s wait.
+- [ ] Manual check on a phone, each personality, light and dark theme.

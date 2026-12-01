@@ -18,7 +18,7 @@ import {
 } from "../components";
 import { Avatar, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
-import { buddyReactTo } from "../buddy";
+import { buddyNotice, buddyReactTo } from "../buddy";
 import { SplitStep } from "./SplitStep";
 
 type Values = {
@@ -175,6 +175,7 @@ function FormBody({
         const body = target === "ready" && expense.status !== "ready" ? { ...changes, status: "ready" } : changes;
         await api<{ expense: Expense }>(`/api/expenses/${encodeURIComponent(expense.id)}`, { method: "PATCH", body });
         navigate(`/expenses/${expense.id}`, { replace: true });
+        buddyNotice("edit");
       } else {
         const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(sheetId)}/expenses`, {
           method: "POST",
@@ -186,7 +187,7 @@ function FormBody({
           },
         });
         navigate(`/sheets/${encodeURIComponent(sheetId)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
-        if (res.expense.status === "ready") buddyReactTo(res.expense);
+        if (res.expense.status === "ready") void buddyReactTo(res.expense);
       }
     } catch (err) {
       const server = fieldErrors(err);

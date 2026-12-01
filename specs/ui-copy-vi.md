@@ -287,13 +287,24 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   wrong password "Mật khẩu hiện tại không đúng."
 
 ## Buddy (spec 016)
-- Settings row: "Trợ lý vui", sub-line "Tôi sẽ ở đây và đánh giá 👀 😠🫵".
-- Button label (screen readers): "Trợ lý vui. Kéo để di chuyển, chạm để xem lại bình luận."
-- Greeting: "Thêm khoản chi đi, mình nhận xét liền!". Waiting: "Đang nghĩ…".
+- Settings row: "Trợ lý vui vẻ"; its sub-line is the chosen personality's description.
+- Personality list label (screen readers): "Nhân cách".
+- Button label (screen readers): "Trợ lý vui vẻ. Kéo để di chuyển, chạm để xem lại bình luận."
+- Waiting: "Đang nghĩ…".
+- Personalities (name · description · greeting · calls itself / the user):
+  - "Hớn Hở" (default) · "Tôi sẽ ở đây và mừng cho bạn 🥳🙌" · "Thêm khoản chi đi, tôi nhận xét liền!"
+    · tôi / bạn
+  - "Chillba" · "Daddy chill 😎🌴" · "Ghi khoản chi đi em, anh ngồi chill ở đây." · anh (sometimes
+    "daddy") / em
+  - "Sassy" · "Chuỵ sẽ ở đây và đánh phấn cùng cưng 💅💄" · "Cưng tiêu gì cứ ghi vào, chuỵ duyệt hết."
+    · chuỵ / cưng
 - Comment lines: kept in `server/src/shared/buddy-lines.ts` and reviewed as UI copy. At most two
-  short sentences, at most one emoji, teasing the spending and never the person. Examples:
-  "Lại {item} à? Ví của bạn bắt đầu biết sợ rồi đó." (Ăn uống, nhỏ),
-  "{amount} cho Mua sắm… mình giả vờ không thấy nha." (Mua sắm, lớn).
+  short sentences, at most one emoji, in the personality's voice, about the spending and never the
+  person. Examples:
+  "Lại {item} à? Ví của bạn bắt đầu biết sợ rồi đó." (Hớn Hở, Ăn uống, nhỏ),
+  "{amount}. Hơi to, nhưng daddy vẫn bình tĩnh." (Chillba, lớn),
+  "{item} {amount}. Chuỵ thích cách tiêu tiền của cưng." (Sassy, vừa),
+  "Biểu đồ lên xuống như sóng biển. Relax." (Chillba, Thống kê).
 - Comments written by AI (part B) follow the same rules but are not listed here.
 
 ## Linking Google and password (spec 014)

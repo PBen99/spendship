@@ -15,5 +15,7 @@
       "database_id": "57a2c1a6-060b-4893-870c-c7725fab3d31",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  // Workers AI for the buddy's comments (spec 016 part B). It always runs remotely, also in `wrangler dev`.
+  "ai": { "binding": "AI", "remote": true }
 }

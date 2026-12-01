@@ -149,7 +149,7 @@ Design reference: Forgot password (`ForgotPassword.dc.html`), Reset password
 
 ## Tasks
 - [ ] Copy: check the "Password reset (spec 013)" section of `ui-copy-vi.md`.
-- [ ] Migration `0006_password_resets.sql`: `password_resets` (token hash primary key, user id with
+- [ ] Migration `0007_password_resets.sql`: `password_resets` (token hash primary key, user id with
       `ON DELETE CASCADE`, created at, expires at, used at; index on user id) and `rate_limits`
       (key, window start, count) for the per-client limit.
 - [ ] Server: `Mailer` interface with Resend, fake and console implementations; `APP_URL`,
