@@ -19,6 +19,11 @@ export function failureText(err: unknown): string {
   return err instanceof ApiError && err.status !== 0 ? FAILED : OFFLINE;
 }
 
+/** The sign-in pause message (spec 001), with the minutes left rounded up. */
+export function lockedText(seconds: number): string {
+  return `Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau ${Math.max(1, Math.ceil(seconds / 60))} phút.`;
+}
+
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
     method: options.method ?? "GET",
@@ -31,7 +36,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   return data as T;
 }
 
-export type User = { id: string; username: string; displayName: string; email: string | null };
+export type User = { id: string; username: string; displayName: string; email: string | null; hasPassword: boolean };
 export type FieldErrors = Partial<Record<string, string>>;
 
 export function fieldErrors(err: unknown): FieldErrors | null {

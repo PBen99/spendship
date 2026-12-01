@@ -8,6 +8,7 @@ import { PaymentInfo } from "./pages/PaymentInfo";
 import { People, RemovePerson } from "./pages/People";
 import { RecordPayment } from "./pages/RecordPayment";
 import { SettleChooser } from "./pages/SettleChooser";
+import { ChangePassword, Settings } from "./pages/Settings";
 import { SettleUp } from "./pages/SettleUp";
 import { ShareSummary } from "./pages/ShareSummary";
 import { SignIn } from "./pages/SignIn";
@@ -45,6 +46,8 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/expenses/:id", ExpenseDetail, 2],
   ["/expenses/:id/edit", EditExpense, 3],
   ["/stats", Stats, 0],
+  ["/settings", Settings, 0],
+  ["/settings/password", ChangePassword, 1],
 ];
 
 setPageLevels((path) => SIGNED_IN_PAGES.find(([pattern]) => matchRoute(path, pattern))?.[2] ?? 0);

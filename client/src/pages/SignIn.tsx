@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { OFFLINE, api, ApiError, type User } from "../api";
+import { OFFLINE, api, ApiError, lockedText, type User } from "../api";
 import { useAuth } from "../auth";
 import { Alert, Field, GoogleButton, Logo, PasswordField } from "../components";
 import { Link, navigate, useLocation } from "../router";
@@ -16,7 +16,7 @@ function messageFor(error: SignInError): string {
     case "invalid":
       return `Tên người dùng hoặc mật khẩu không đúng. Còn ${error.triesLeft} lần thử.`;
     case "locked":
-      return `Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau ${Math.max(1, Math.ceil(error.seconds / 60))} phút.`;
+      return lockedText(error.seconds);
     case "google_email_in_use":
       return "Email Google này đã thuộc một tài khoản dùng mật khẩu. Hãy đăng nhập bằng tên người dùng và mật khẩu.";
     case "google_failed":

@@ -7,6 +7,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Spendship</title>
+    <script>
+      // Applies the theme before first paint (spec 012); keep in sync with src/theme.ts.
+      (function () {
+        var pick = null;
+        try { pick = localStorage.getItem("spendship-theme"); } catch (e) {}
+        var dark = pick === "dark" || (pick !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

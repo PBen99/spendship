@@ -1,6 +1,6 @@
 # 012 – Settings
 
-Status: draft
+Status: in progress
 
 ## Goal
 Account actions are hidden in a menu on the Home avatar, and the app always follows the device's
@@ -44,24 +44,24 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
 - The phone status bar is not drawn.
 
 ## Acceptance criteria
-- [ ] The bottom navigation shows "Trang chủ", "Sổ", "Thống kê", "Cài đặt" on every tab page, and
+- [x] The bottom navigation shows "Trang chủ", "Sổ", "Thống kê", "Cài đặt" on every tab page, and
       "Cài đặt" is marked current on `/settings`.
 - [ ] Settings shows the account card with the right sub-line for a password and a Google account.
-- [ ] Tapping "Giao diện" cycles Sáng → Tối → Theo hệ thống; the whole app switches at once, and
+- [x] Tapping "Giao diện" cycles Sáng → Tối → Theo hệ thống; the whole app switches at once, and
       the choice survives a reload on the same device.
-- [ ] With "Theo hệ thống", switching the device between light and dark switches the app.
+- [x] With "Theo hệ thống", switching the device between light and dark switches the app.
 - [ ] Reloading with "Tối" stored shows no light flash.
 - [ ] With storage blocked, Settings still works and the theme falls back to "Theo hệ thống".
-- [ ] "Đổi mật khẩu" is shown only to password accounts. A wrong current password is refused and
+- [x] "Đổi mật khẩu" is shown only to password accounts. A wrong current password is refused and
       counts towards the sign-in pause; a correct one changes the password, keeps this session and
       ends every other session of the user (their old cookies no longer work).
-- [ ] The change-password endpoint refuses a Google-only account, a new password shorter than 8 or
+- [x] The change-password endpoint refuses a Google-only account, a new password shorter than 8 or
       longer than 200 characters, and a request from another origin.
-- [ ] "Thông tin thanh toán" and "Đăng xuất" work from Settings; the Home avatar opens Settings and
+- [x] "Thông tin thanh toán" and "Đăng xuất" work from Settings; the Home avatar opens Settings and
       no longer shows a menu.
 - [ ] Settings matches `Settings.dc.html` in layout and copy, in light and dark theme, apart from
       the deviations above.
-- [ ] Typecheck, tests and build pass.
+- [x] Typecheck, tests and build pass.
 
 ## Out of scope
 - Sync status and on-device sheets (004); notification settings (010).
@@ -72,12 +72,12 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
 
 ## Tasks
 - [x] Copy: add the Settings section to `ui-copy-vi.md`.
-- [ ] Theme: tokens under `[data-theme="dark"]` / `[data-theme="light"]` on `<html>` alongside
-      the existing `prefers-color-scheme` rule; a tiny inline script in `client/index.html` that
+- [x] Theme: dark tokens under `[data-theme="dark"]` on `<html>` (replacing the
+      `prefers-color-scheme` rule, since `data-theme` is always set); a tiny inline script in `client/index.html` that
       applies the stored theme before paint; a `theme` module (read, store, cycle, listen to the
       media query) wrapped in try/catch.
-- [ ] Server: `POST /api/auth/password` (current + new password, rate-limited through the sign-in
+- [x] Server: `POST /api/auth/password` (current + new password, rate-limited through the sign-in
       pause, ends the user's other sessions), with tests.
-- [ ] Client: `/settings` page, `/settings/password` page, "Cài đặt" in `BottomNav`, routes and
+- [x] Client: `/settings` page, `/settings/password` page, "Cài đặt" in `BottomNav`, routes and
       levels in `App.tsx`, back target for `/payment-info`, Home avatar as a link.
 - [ ] Manual check in light, dark and system themes on a phone; set `Status: done`.

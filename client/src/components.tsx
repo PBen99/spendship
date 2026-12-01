@@ -42,7 +42,10 @@ type IconName =
   | "stats"
   | "list"
   | "close"
-  | "share";
+  | "share"
+  | "moon"
+  | "qr"
+  | "settings";
 
 const paths: Record<IconName, ReactNode> = {
   user: (
@@ -147,6 +150,21 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
       <path d="m16 6-4-4-4 4M12 2v13" />
+    </>
+  ),
+  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
     </>
   ),
 };
@@ -271,6 +289,7 @@ const NAV_ITEMS = [
   { key: "home", href: "/", label: "Trang chủ", icon: "home" },
   { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
   { key: "stats", href: "/stats", label: "Thống kê", icon: "stats" },
+  { key: "settings", href: "/settings", label: "Cài đặt", icon: "settings" },
 ] as const;
 
 export function BottomNav({ current }: { current: (typeof NAV_ITEMS)[number]["key"] }) {

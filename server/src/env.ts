@@ -18,10 +18,22 @@ export type UserRow = {
 export type AppEnv = { Bindings: Bindings; Variables: { user: UserRow } };
 export type AppContext = Context<AppEnv>;
 
-export type PublicUser = { id: string; username: string; displayName: string; email: string | null };
+export type PublicUser = {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  hasPassword: boolean;
+};
 
 export function publicUser(row: UserRow): PublicUser {
-  return { id: row.id, username: row.username, displayName: row.display_name, email: row.email };
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    email: row.email,
+    hasPassword: row.password_hash !== null,
+  };
 }
 
 /** Cookies are `Secure` everywhere except plain-http localhost during development. */
