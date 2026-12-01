@@ -3,6 +3,7 @@ import type { AppEnv } from "./env";
 import { originCheck } from "./middleware/origin";
 import { auth } from "./routes/auth";
 import { balances } from "./routes/balances";
+import { buddy } from "./routes/buddy";
 import { google } from "./routes/google";
 import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
@@ -29,5 +30,6 @@ app.route("/api", expenses);
 app.route("/api", participants);
 app.route("/api", balances);
 app.route("/api", paymentInfo);
+app.route("/api", buddy);
 
 export default app;

@@ -2,6 +2,8 @@ import type { Context } from "hono";
 
 export type Bindings = {
   DB: D1Database;
+  /** Workers AI (spec 016). Only the call the server makes is typed, so tests can pass a stub. */
+  AI?: { run(model: string, input: unknown, options?: unknown): Promise<unknown> };
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
 };

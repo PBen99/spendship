@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Hớn Hở: a beaming face, hands on cheeks, flat 2D style. Original drawing for Spendship. -->
+  <circle cx="32" cy="31" r="25" fill="#FFC83A" stroke="#2B1D0E" stroke-width="2.6"/>
+  <path d="M9 38 C12 49 21 55.4 32 55.4 C43 55.4 52 49 55 38 C54 50 44 56 32 56 C20 56 10 50 9 38 Z" fill="#F0A21E" opacity=".7"/>
+  <path d="M17 17.5 Q22 13.5 27 16.5 M37 16.5 Q42 13.5 47 17.5" stroke="#6B3E1E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <g stroke="#2B1D0E" stroke-width="2">
+    <circle cx="23" cy="27" r="7.4" fill="#FFFFFF"/>
+    <circle cx="41" cy="27" r="7.4" fill="#FFFFFF"/>
+  </g>
+  <circle cx="23.4" cy="27.6" r="5" fill="#2B1D0E"/>
+  <circle cx="40.6" cy="27.6" r="5" fill="#2B1D0E"/>
+  <circle cx="25" cy="25.6" r="1.9" fill="#FFFFFF"/><circle cx="21.6" cy="29.6" r="1" fill="#FFFFFF"/>
+  <circle cx="42.2" cy="25.6" r="1.9" fill="#FFFFFF"/><circle cx="38.8" cy="29.6" r="1" fill="#FFFFFF"/>
+  <ellipse cx="14.5" cy="37" rx="5" ry="3.4" fill="#FF6B5A" opacity=".75"/>
+  <ellipse cx="49.5" cy="37" rx="5" ry="3.4" fill="#FF6B5A" opacity=".75"/>
+  <path d="M25 38 H39 C39 45 36 49.5 32 49.5 C28 49.5 25 45 25 38 Z" fill="#5A1E14" stroke="#2B1D0E" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M27.4 45.6 C29.5 43.6 34.5 43.6 36.6 45.6 C35.4 48 33.8 49.3 32 49.3 C30.2 49.3 28.6 48 27.4 45.6 Z" fill="#F0473A"/>
+  <g fill="#FFC83A" stroke="#2B1D0E" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M6 40 C5 34 9 31 12 33 C15 35 17 41 18 47 C19 53 16 57 12 57 C8 57 7 50 6 40 Z"/>
+    <path d="M58 40 C59 34 55 31 52 33 C49 35 47 41 46 47 C45 53 48 57 52 57 C56 57 57 50 58 40 Z"/>
+  </g>
+  <path d="M9 44 Q11 45 13 44 M51 44 Q53 45 55 44" stroke="#C9821A" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+</svg>

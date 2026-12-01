@@ -2,21 +2,50 @@ import { describe, expect, it } from "vitest";
 import { CATEGORY_KEYS } from "./expense";
 import {
   BANDS,
+  BUDDY_EVENTS,
   BUDDY_ITEM_MAX,
   BUDDY_LINES,
   BUDDY_MAX_LENGTH,
   GENERAL_LINES,
+  PERSONAS,
+  PERSONA_IDS,
   bandOf,
   fillLine,
   pickLine,
 } from "./buddy-lines";
 
-const ALL = [...GENERAL_LINES, ...CATEGORY_KEYS.flatMap((c) => BANDS.flatMap((b) => BUDDY_LINES[c][b]))];
+const ALL = [
+  ...GENERAL_LINES,
+  ...CATEGORY_KEYS.flatMap((c) => BANDS.flatMap((b) => BUDDY_LINES[c][b])),
+  ...PERSONA_IDS.flatMap((id) => [
+    ...PERSONAS[id].general,
+    ...BANDS.flatMap((b) => PERSONAS[id].bands?.[b] ?? []),
+    ...BUDDY_EVENTS.flatMap((ev) => PERSONAS[id].events[ev]),
+  ]),
+];
 
 describe("buddy lines (spec 016)", () => {
   it("has at least three lines per category and band, and five general lines", () => {
     expect(GENERAL_LINES.length).toBeGreaterThanOrEqual(5);
     for (const c of CATEGORY_KEYS) for (const b of BANDS) expect(BUDDY_LINES[c][b].length, `${c}/${b}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it("gives every other personality three lines per band and three general lines", () => {
+    for (const id of PERSONA_IDS) {
+      const p = PERSONAS[id];
+      expect(p.general.length, id).toBeGreaterThanOrEqual(3);
+      for (const ev of BUDDY_EVENTS) {
+        expect(p.events[ev].length, `${id}/${ev}`).toBeGreaterThanOrEqual(3);
+        for (const line of p.events[ev]) expect(line, line).not.toMatch(/[{}]/);
+      }
+      if (p.bands) for (const b of BANDS) expect(p.bands[b].length, `${id}/${b}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("picks from the personality's own lines", () => {
+    const e = { item: "Trà sữa", amount: 65_000, category: "food" as const };
+    const sassy = [...PERSONAS.sassy.bands!.medium, ...PERSONAS.sassy.general];
+    for (let i = 0; i < 20; i++) expect(sassy).toContain(pickLine(e, null, Math.random, "sassy").template);
   });
 
   it("stays within the length limit even with the longest item and amount", () => {

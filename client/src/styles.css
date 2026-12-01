@@ -152,7 +152,7 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 
 .fab { position: fixed; bottom: 96px; right: max(20px, calc(50% - 200px)); height: 56px; padding: 0 20px; border-radius: 28px; background: var(--primary); color: var(--on-primary); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 10px 24px rgba(0, 102, 255, .35); text-decoration: none; }
 
-/* "Trợ lý vui" (spec 016) */
+/* "Trợ lý vui vẻ" (spec 016) */
 .buddy-bounds { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); bottom: calc(env(safe-area-inset-bottom) + 8px); left: calc(env(safe-area-inset-left) + 8px); pointer-events: none; visibility: hidden; }
 .buddy { position: fixed; left: 0; top: 0; z-index: 40; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: .8; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .28s var(--ease-out), opacity .15s; view-transition-name: buddy; }
 .buddy:hover, .buddy:active, .buddy:focus-visible, .buddy.dragging { opacity: 1; }
@@ -160,7 +160,19 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 .buddy-bubble { position: fixed; z-index: 41; max-width: min(260px, calc(100vw - 92px)); padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--text); box-shadow: 0 8px 22px rgba(0, 0, 0, .16); font: inherit; font-size: .86rem; line-height: 1.4; text-align: left; cursor: pointer; animation: buddy-pop .32s var(--ease-out); view-transition-name: buddy-bubble; }
 .buddy-bubble.from-left { transform-origin: left center; }
 .buddy-bubble.from-right { transform-origin: right center; }
+.buddy-dots i { font-style: normal; display: inline-block; animation: buddy-dot 1.2s infinite ease-in-out; }
+.buddy-dots i:nth-child(2) { animation-delay: .15s; }
+.buddy-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes buddy-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
 @keyframes buddy-pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.04); } 100% { transform: scale(1); } }
+.persona-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+.persona-option { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; font-size: .9rem; transition: border-color .15s, background .15s; }
+.persona-option b { font-weight: 600; }
+.persona-option.selected { border-color: var(--primary); background: var(--primary-soft); }
+.persona-option:has(:focus-visible) { outline: 3px solid var(--primary-text); outline-offset: 2px; }
+.persona-face { width: 40px; height: 40px; flex: none; }
+.persona-face.small { width: 24px; height: 24px; }
+.buddy img { pointer-events: none; -webkit-user-drag: none; }
 .settings-sub { display: block; font-size: .76rem; color: var(--muted); margin-top: 2px; }
 
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; max-width: 440px; margin: 0 auto; z-index: 10; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }

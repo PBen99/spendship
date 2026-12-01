@@ -4,8 +4,9 @@ import { ApiError, api, failureText, fieldErrors, lockedText, type FieldErrors }
 import { useAuth } from "../auth";
 import { Alert, BottomNav, Icon, PasswordField, initials, useSessionGuard } from "../components";
 import { THEME_LABELS, nextTheme, setTheme, useTheme } from "../theme";
-import { setBuddyEnabled, useBuddy } from "../buddy";
-import { BUDDY_NAME } from "@shared/buddy-lines";
+import { setBuddyEnabled, setBuddyPersona, useBuddy } from "../buddy";
+import { PERSONA_FACES } from "../buddyFaces";
+import { BUDDY_NAME, PERSONAS, PERSONA_IDS } from "@shared/buddy-lines";
 import { Link, navigate, useLocation } from "../router";
 
 const NOTICES: Record<string, string> = {
@@ -88,11 +89,11 @@ export function Settings() {
         </button>
         <label className="settings-row">
           <span className="settings-name">
-            <Icon name="buddy" />
+            <img className="persona-face small" src={PERSONA_FACES[buddy.persona]} alt="" />
             <span>
               {BUDDY_NAME}
               <span className="settings-sub" id="buddy-sub">
-                Tôi sẽ ở đây và đánh giá 👀 😠🫵
+                {PERSONAS[buddy.persona].description}
               </span>
             </span>
           </span>
@@ -105,6 +106,26 @@ export function Settings() {
             onChange={(e) => setBuddyEnabled(e.target.checked)}
           />
         </label>
+        {buddy.enabled ? (
+          <div className="persona-list" role="radiogroup" aria-label="Nhân cách">
+            {PERSONA_IDS.map((id) => (
+              <label key={id} className={id === buddy.persona ? "persona-option selected" : "persona-option"}>
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name="buddy-persona"
+                  checked={id === buddy.persona}
+                  onChange={() => setBuddyPersona(id)}
+                />
+                <img className="persona-face" src={PERSONA_FACES[id]} alt="" />
+                <span>
+                  <b>{PERSONAS[id].name}</b>
+                  <span className="settings-sub">{PERSONAS[id].description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        ) : null}
       </section>
       <section className="settings-group">
         <p className="settings-label">Tài khoản</p>
