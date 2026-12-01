@@ -295,3 +295,16 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Lại {item} à? Ví của bạn bắt đầu biết sợ rồi đó." (Ăn uống, nhỏ),
   "{amount} cho Mua sắm… mình giả vờ không thấy nha." (Mua sắm, lớn).
 - Comments written by AI (part B) follow the same rules but are not listed here.
+
+## Linking Google and password (spec 014)
+- Link prompt page: title "Liên kết Google", lead "Đã có tài khoản dùng email này. Nhập mật khẩu
+  của tài khoản đó để liên kết Google.", Google card as on the username page ("· từ Google"),
+  account line "Tài khoản @‹tên người dùng›", field "Mật khẩu", button "Liên kết và đăng nhập",
+  link "Dùng tài khoản khác". Wrong password: "Mật khẩu không đúng. Còn ‹n› lần thử."; pause as in
+  spec 001.
+- Settings rows: "Liên kết tài khoản Google", "Đặt mật khẩu". Account card sub-line with both:
+  "‹tên người dùng› · mật khẩu và Google".
+- Messages: "Đã liên kết tài khoản Google.", "Tài khoản Google này đã được dùng cho người dùng
+  khác.", "Đã đặt mật khẩu."
+- Set password page: title "Đặt mật khẩu", lead "Đặt mật khẩu để đăng nhập bằng tên người dùng,
+  ngoài Google.", field "Mật khẩu mới", button "Đặt mật khẩu".
