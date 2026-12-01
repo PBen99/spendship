@@ -1,6 +1,6 @@
 # 016 – Buddy
 
-Status: in progress
+Status: draft
 
 ## Goal
 Logging expenses is a chore. A small optional companion, "Trợ lý vui", floats over the app like
