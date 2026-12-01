@@ -36,7 +36,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   return data as T;
 }
 
-export type User = { id: string; username: string; displayName: string; email: string | null; hasPassword: boolean };
+export type User = { id: string; username: string; displayName: string; email: string | null; hasPassword: boolean; hasGoogle: boolean };
 export type FieldErrors = Partial<Record<string, string>>;
 
 export function fieldErrors(err: unknown): FieldErrors | null {

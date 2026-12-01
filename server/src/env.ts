@@ -24,6 +24,7 @@ export type PublicUser = {
   displayName: string;
   email: string | null;
   hasPassword: boolean;
+  hasGoogle: boolean;
 };
 
 export function publicUser(row: UserRow): PublicUser {
@@ -33,6 +34,7 @@ export function publicUser(row: UserRow): PublicUser {
     displayName: row.display_name,
     email: row.email,
     hasPassword: row.password_hash !== null,
+    hasGoogle: row.google_sub !== null,
   };
 }
 
