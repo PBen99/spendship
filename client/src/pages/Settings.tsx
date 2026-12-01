@@ -8,6 +8,17 @@ import { setBuddyEnabled, useBuddy } from "../buddy";
 import { BUDDY_NAME } from "@shared/buddy-lines";
 import { Link, navigate, useLocation } from "../router";
 
+const NOTICES: Record<string, string> = {
+  password: "Đã đổi mật khẩu.",
+  "set-password": "Đã đặt mật khẩu.",
+  google: "Đã liên kết tài khoản Google.",
+};
+
+const PROBLEMS: Record<string, string> = {
+  google_in_use: "Tài khoản Google này đã được dùng cho người dùng khác.",
+  google_failed: "Đăng nhập Google không thành công. Hãy thử lại.",
+};
+
 /** "Cài đặt" (spec 012): account, theme, password, payment info and sign out. */
 export function Settings() {
   const { user, signOut } = useAuth();
@@ -18,6 +29,8 @@ export function Settings() {
   if (!user) return null;
 
   const next = nextTheme(theme);
+  const notice = NOTICES[search.get("changed") ?? search.get("linked") ?? ""];
+  const problem = PROBLEMS[search.get("error") ?? ""];
 
   async function handleSignOut() {
     setBusy(true);
@@ -35,11 +48,12 @@ export function Settings() {
         <span />
         <h1 className="page-title">Cài đặt</h1>
       </div>
-      {search.get("changed") === "password" ? (
+      {notice ? (
         <p className="help ok" role="status">
-          Đã đổi mật khẩu.
+          {notice}
         </p>
       ) : null}
+      {problem ? <Alert>{problem}</Alert> : null}
       <div className="account-card">
         <div className="avatar" aria-hidden="true">
           {initials(user.displayName)}
@@ -47,7 +61,12 @@ export function Settings() {
         <div>
           <div className="account-name">{user.displayName}</div>
           <div className="help">
-            {user.username} · {user.hasPassword ? "tài khoản cục bộ" : "tài khoản Google"}
+            {user.username} ·{" "}
+            {user.hasPassword && user.hasGoogle
+              ? "mật khẩu và Google"
+              : user.hasPassword
+                ? "tài khoản cục bộ"
+                : "tài khoản Google"}
           </div>
         </div>
       </div>
@@ -89,17 +108,27 @@ export function Settings() {
       </section>
       <section className="settings-group">
         <p className="settings-label">Tài khoản</p>
-        {user.hasPassword ? (
-          <Link className="settings-row" href="/settings/password">
+        <Link className="settings-row" href="/settings/password">
+          <span className="settings-name">
+            <Icon name="lock" />
+            {user.hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}
+          </span>
+          <span className="settings-value">
+            <Icon name="chevronRight" size={16} />
+          </span>
+        </Link>
+        {user.hasGoogle ? null : (
+          // A full page navigation: the server goes to Google and comes back to Settings.
+          <a className="settings-row" href="/api/auth/google/start?link=1">
             <span className="settings-name">
-              <Icon name="lock" />
-              Đổi mật khẩu
+              <Icon name="globe" />
+              Liên kết tài khoản Google
             </span>
             <span className="settings-value">
               <Icon name="chevronRight" size={16} />
             </span>
-          </Link>
-        ) : null}
+          </a>
+        )}
         <Link className="settings-row" href="/payment-info?back=/settings">
           <span className="settings-name">
             <Icon name="qr" />
@@ -121,8 +150,72 @@ export function Settings() {
   );
 }
 
+/** "/settings/password": change the password, or set a first one for a Google-only user (spec 014). */
+export function PasswordPage() {
+  const { user } = useAuth();
+  return user?.hasPassword ? <ChangePassword /> : <SetPassword />;
+}
+
+/** "Đặt mật khẩu" (spec 014): a Google-only user adds a password. */
+function SetPassword() {
+  const guard = useSessionGuard();
+  const { user, setUser } = useAuth();
+  const [fresh, setFresh] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setFailed(null);
+    const tooWeak = checkPassword(fresh);
+    if (tooWeak) return setError(tooWeak);
+    setBusy(true);
+    try {
+      await api("/api/auth/password/set", { method: "POST", body: { newPassword: fresh } });
+      if (user) setUser({ ...user, hasPassword: true });
+      navigate("/settings?changed=set-password", { replace: true });
+    } catch (err) {
+      const fields = fieldErrors(err);
+      if (fields?.newPassword) setError(fields.newPassword);
+      else if (!guard(err)) setFailed(failureText(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="screen">
+      <div className="topbar">
+        <Link className="icon-btn" href="/settings" aria-label="Quay lại">
+          <Icon name="chevronLeft" />
+        </Link>
+        <h1 className="page-title">Đặt mật khẩu</h1>
+      </div>
+      <p className="lead">Đặt mật khẩu để đăng nhập bằng tên người dùng, ngoài Google.</p>
+      {failed ? <Alert>{failed}</Alert> : null}
+      <form className="form" onSubmit={submit} noValidate>
+        <input type="hidden" name="username" autoComplete="username" value={user?.username ?? ""} />
+        <PasswordField
+          id="sp-new"
+          label="Mật khẩu mới"
+          autoComplete="new-password"
+          value={fresh}
+          onChange={(e) => {
+            setFresh(e.target.value);
+            setError(null);
+          }}
+          error={error ?? (fresh ? checkPassword(fresh) : null)}
+        />
+        <button className="btn primary" type="submit" disabled={busy || !fresh}>
+          Đặt mật khẩu
+        </button>
+      </form>
+    </main>
+  );
+}
+
 /** "Đổi mật khẩu" (spec 012). On success the other sessions end and the app goes back to Settings. */
-export function ChangePassword() {
+function ChangePassword() {
   const guard = useSessionGuard();
   const [current, setCurrent] = useState("");
   const [fresh, setFresh] = useState("");

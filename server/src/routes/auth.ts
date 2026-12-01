@@ -77,19 +77,19 @@ auth.post("/auth/signup", async (c) => {
   return c.json({ user: publicUser(user) }, 201);
 });
 
-type Attempt = { failures: number; locked_until: number | null };
+export type Attempt = { failures: number; locked_until: number | null };
 
-async function readAttempt(db: D1Database, username: string): Promise<Attempt | null> {
+export async function readAttempt(db: D1Database, username: string): Promise<Attempt | null> {
   return db.prepare("SELECT failures, locked_until FROM login_attempts WHERE username = ?").bind(username).first<Attempt>();
 }
 
 /** Seconds left of a running sign-in pause, or 0. */
-function pauseLeft(attempt: Attempt | null, now: number): number {
+export function pauseLeft(attempt: Attempt | null, now: number): number {
   return attempt?.locked_until && attempt.locked_until > now ? Math.ceil((attempt.locked_until - now) / 1000) : 0;
 }
 
 /** Counts a wrong password; returns the pause that starts with it in seconds, or the tries left. */
-async function recordFailure(
+export async function recordFailure(
   db: D1Database,
   username: string,
   attempt: Attempt | null,
@@ -108,7 +108,7 @@ async function recordFailure(
   return lockedUntil ? { lockedSeconds: LOCK_MS / 1000 } : { triesLeft: MAX_FAILURES - failures };
 }
 
-async function clearFailures(db: D1Database, username: string): Promise<void> {
+export async function clearFailures(db: D1Database, username: string): Promise<void> {
   await db.prepare("DELETE FROM login_attempts WHERE username = ?").bind(username).run();
 }
 
@@ -171,6 +171,23 @@ auth.post("/auth/password", requireUser, async (c) => {
     db.prepare("DELETE FROM login_attempts WHERE username = ?").bind(user.username),
   ]);
   await createSession(c, user.id);
+  return c.body(null, 204);
+});
+
+// Spec 014: a Google-only user adds a password. Users who already have one must use the
+// change-password route above, which checks the current password.
+auth.post("/auth/password/set", requireUser, async (c) => {
+  const user = c.var.user;
+  if (user.password_hash) return c.json({ error: "has_password" }, 400);
+  const body = await readJson(c);
+  const next = str(body.newPassword);
+  const passwordError = checkPassword(next);
+  if (passwordError) return c.json({ errors: { newPassword: passwordError } }, 400);
+  // The condition keeps a parallel request from overwriting a password set a moment earlier.
+  const res = await c.env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash IS NULL")
+    .bind(await hashPassword(next), user.id)
+    .run();
+  if (!res.meta.changes) return c.json({ error: "has_password" }, 400);
   return c.body(null, 204);
 });
 
