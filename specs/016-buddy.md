@@ -15,7 +15,7 @@ fixed list of lines, **B** comments written by an AI model, with part A's lines 
 
 ### Turning it on and off
 - Settings, section "Chung", gets a row "Trợ lý vui" with a switch, below "Giao diện", and the
-  sub-line "Bình luận vui mỗi khi bạn thêm khoản chi". Off by default.
+  sub-line "Tôi sẽ ở đây và đánh giá __👀_ 😠🫵__". Off by default.
 - The choice is kept on this device only (browser storage, key `spendship-buddy`, value `on`),
   like the theme (spec 012). With no stored value, or when storage is unavailable, it is off.
 - Turning it on shows the button at once with the greeting (below); turning it off hides it at once.

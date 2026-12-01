@@ -73,7 +73,7 @@ export function Settings() {
             <span>
               {BUDDY_NAME}
               <span className="settings-sub" id="buddy-sub">
-                Bình luận vui mỗi khi bạn thêm khoản chi
+                Tôi sẽ ở đây và đánh giá __👀_ 😠🫵__
               </span>
             </span>
           </span>
