@@ -1,6 +1,6 @@
 # 016 – Buddy
 
-Status: draft
+Status: in progress
 
 ## Goal
 Logging expenses is a chore. A small optional companion, "Trợ lý vui", floats over the app like
@@ -97,7 +97,7 @@ Part A
 - [ ] Tapping the button shows the last comment again, or the greeting.
 - [ ] The bubble closes after 8 seconds, on tap, and on drag; a screen reader reads the comment.
 - [ ] With reduced motion on, nothing glides, bounces or animates.
-- [ ] Every category has at least three lines per amount band, plus five general lines (unit test).
+- [x] Every category has at least three lines per amount band, plus five general lines (unit test).
 
 Part B
 - [ ] Saving a new "Đã chốt" expense shows "Đang nghĩ…" and then an AI comment in Vietnamese.
@@ -120,13 +120,13 @@ Part B
 ## Tasks
 
 Part A
-- [ ] Copy: add the Buddy section to `ui-copy-vi.md`; write `buddy-lines.ts` with the bands and
+- [x] Copy: add the Buddy section to `ui-copy-vi.md`; write `buddy-lines.ts` with the bands and
       placeholders, and a unit test for the line counts.
-- [ ] Client: a `buddy` module (on/off and position in storage, wrapped in try/catch, subscribe like
+- [x] Client: a `buddy` module (on/off and position in storage, wrapped in try/catch, subscribe like
       `theme.ts`); the "Trợ lý vui" switch row in Settings.
-- [ ] Client: the floating button (drag, snap, clamp, keyboard, resize/rotation) and the speech
+- [x] Client: the floating button (drag, snap, clamp, keyboard, resize/rotation) and the speech
       bubble (live region, timers, reduced motion), mounted once for signed-in pages.
-- [ ] Client: after a successful create with status "Đã chốt" in `ExpenseForm`, ask the buddy for a
+- [x] Client: after a successful create with status "Đã chốt" in `ExpenseForm`, ask the buddy for a
       comment (part A: from the list).
 - [ ] Manual check on a phone in light and dark theme.
 

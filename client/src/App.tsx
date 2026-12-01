@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { AuthProvider, useAuth } from "./auth";
+import { Buddy } from "./buddyButton";
 import { GoogleUsername } from "./pages/GoogleUsername";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
@@ -64,7 +65,14 @@ function Routes() {
   }
   for (const [pattern, Page] of SIGNED_IN_PAGES) {
     const params = matchRoute(path, pattern);
-    if (params) return <Page params={params} />;
+    if (params) {
+      return (
+        <>
+          <Page params={params} />
+          <Buddy />
+        </>
+      );
+    }
   }
   return <Redirect to="/" />;
 }
