@@ -259,3 +259,29 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Change password page: title "Đổi mật khẩu", fields "Mật khẩu hiện tại" and "Mật khẩu mới",
   button "Đổi mật khẩu". Wrong current password: "Mật khẩu hiện tại không đúng." Success:
   "Đã đổi mật khẩu." Length messages as in spec 001.
+
+## Password reset (spec 013)
+- Sign in link: "Quên mật khẩu?".
+- Forgot password page: title "Quên mật khẩu?", lead "Nhập tên người dùng hoặc email của tài
+  khoản. Chúng tôi sẽ gửi liên kết để bạn đặt mật khẩu mới.", field "Tên người dùng hoặc email",
+  empty error "Hãy nhập tên người dùng hoặc email trước.", button "Gửi liên kết đặt lại".
+- Sent state: title "Kiểm tra email của bạn", text "Nếu có tài khoản khớp với ‹nhập›, chúng tôi đã
+  gửi liên kết đến email của tài khoản đó. Liên kết có hiệu lực trong 30 phút.", links "Chưa nhận
+  được? Gửi lại" (after sending: "Đã gửi lại. Bạn có thể gửi lại sau 60 giây.") and "Dùng tên
+  người dùng hoặc email khác".
+- Help lines: "Đăng ký bằng Google? Tài khoản này không có mật khẩu để đặt lại. Hãy quay lại và
+  chọn Tiếp tục với Google." and "Không thêm email khi đăng ký? Không thể đặt lại mật khẩu bằng
+  email. Sau khi đăng nhập, hãy thêm email trong Cài đặt."
+- Too many requests: "Bạn đã yêu cầu quá nhiều lần. Hãy thử lại sau ít phút."
+- Reset page: title "Đặt mật khẩu mới", lead "Cho tài khoản ‹tên người dùng›. Bạn sẽ bị đăng xuất
+  khỏi các thiết bị khác.", fields "Mật khẩu mới" and "Nhập lại mật khẩu mới", button "Lưu và
+  đăng nhập". Success on Home: "Đã đặt mật khẩu mới."
+- Invalid link: title "Liên kết không dùng được", text "Liên kết đặt lại đã hết hạn hoặc đã được
+  dùng. Hãy yêu cầu liên kết mới.", button "Yêu cầu liên kết mới".
+- Email: subject "Đặt lại mật khẩu Spendship"; greeting "Chào ‹tên hiển thị›,"; text "Bấm vào liên
+  kết dưới đây để đặt mật khẩu mới cho tài khoản ‹tên người dùng›.", button "Đặt mật khẩu mới",
+  "Liên kết có hiệu lực trong 30 phút và chỉ dùng được một lần.", "Nếu bạn không yêu cầu, hãy bỏ
+  qua email này. Mật khẩu của bạn không thay đổi."
+- Settings: row "Email" with the address or "Chưa có, cần để lấy lại mật khẩu"; page title
+  "Email", fields "Email" and "Mật khẩu hiện tại", button "Lưu email", success "Đã lưu email.";
+  wrong password "Mật khẩu hiện tại không đúng."
