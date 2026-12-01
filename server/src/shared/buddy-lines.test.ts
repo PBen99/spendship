@@ -45,7 +45,7 @@ describe("buddy lines (spec 016)", () => {
   it("picks from the personality's own lines", () => {
     const e = { item: "Trà sữa", amount: 65_000, category: "food" as const };
     const sassy = [...PERSONAS.sassy.bands!.medium, ...PERSONAS.sassy.general];
-    for (let i = 0; i < 20; i++) expect(sassy).toContain(pickLine(e, null, Math.random, "sassy").template);
+    for (let i = 0; i < 20; i++) expect(sassy).toContain(pickLine(e, "sassy").template);
   });
 
   it("stays within the length limit even with the longest item and amount", () => {
@@ -79,7 +79,7 @@ describe("buddy lines (spec 016)", () => {
     const fitting = [...BUDDY_LINES.food.small, ...GENERAL_LINES];
     let previous: string | null = null;
     for (let i = 0; i < 50; i++) {
-      const { template } = pickLine(e, previous);
+      const { template } = pickLine(e, "honho", previous);
       expect(fitting).toContain(template);
       expect(template).not.toBe(previous);
       previous = template;

@@ -63,6 +63,9 @@ export function shortDate(date: string, today: string): string {
   return `${p.day}/${p.month}${p.year === today.slice(0, 4) ? "" : `/${p.year}`}`;
 }
 
+/** "Thứ Ba", the day of the week of a date. */
+export const weekdayName = (date: string): string => parts(date).long;
+
 export function longDate(date: string): string {
   const p = parts(date);
   return `${p.long}, ${p.day}/${p.month}/${p.year}`;

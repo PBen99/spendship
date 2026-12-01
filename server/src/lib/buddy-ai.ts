@@ -1,6 +1,7 @@
 // "Trợ lý vui vẻ" part B (spec 016): the prompt for an AI comment on a new expense, and the checks on the reply.
 // The note ("ghi chú") and member names never reach the model: the prompt is built from the fields below only.
-import { BUDDY_ITEM_MAX, BUDDY_MAX_LENGTH, DEFAULT_PERSONA, type PersonaId } from "../shared/buddy-lines";
+import { BUDDY_ITEM_MAX, BUDDY_MAX_LENGTH, DEFAULT_PERSONA, PERSONA_IDS, type PersonaId } from "../shared/buddy-lines";
+import { weekdayName } from "../shared/dates";
 import { CATEGORY_LABELS, type Category } from "../shared/expense";
 import { formatMoney } from "../shared/money";
 
@@ -24,7 +25,6 @@ export type PromptExpense = {
 };
 
 const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
-const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
 /** The date in Vietnam (UTC+7, no daylight saving) as YYYY-MM-DD. */
 export function vietnamDay(ms: number): string {
@@ -86,7 +86,7 @@ const CHARACTERS: Record<PersonaId, { who: string[]; examples: string[] }> = {
   },
 };
 
-function systemPrompt(persona: PersonaId): string {
+function buildSystemPrompt(persona: PersonaId): string {
   const c = CHARACTERS[persona];
   return [
     "Bạn là “Trợ lý vui vẻ” sống trong ứng dụng ghi chi tiêu Spendship. Việc duy nhất của bạn là viết một",
@@ -112,21 +112,23 @@ function systemPrompt(persona: PersonaId): string {
   ].join("\n");
 }
 
+/** The system prompt depends only on the personality, so each one is built once. */
+const SYSTEM_PROMPTS = Object.fromEntries(PERSONA_IDS.map((p) => [p, buildSystemPrompt(p)])) as Record<PersonaId, string>;
+
 export function buddyMessages(
   e: PromptExpense,
   persona: PersonaId = DEFAULT_PERSONA,
 ): { role: "system" | "user"; content: string }[] {
   const item = (e.item ?? "").trim().slice(0, BUDDY_ITEM_MAX * 2) || "(không có)";
-  const weekday = WEEKDAYS[new Date(`${e.spentOn}T00:00:00Z`).getUTCDay()];
   const user = [
     "Khoản chi vừa ghi:",
     `- Nội dung: ${item}`,
     `- Số tiền: ${e.amount === null ? "chưa có" : formatMoney(e.amount)}`,
     `- Danh mục: ${e.category === null ? "Khác" : CATEGORY_LABELS[e.category]}`,
-    `- Thời điểm: ${weekday}, ${timeOfDay(e.createdAt)}`,
+    `- Thời điểm: ${weekdayName(e.spentOn)}, ${timeOfDay(e.createdAt)}`,
   ].join("\n");
   return [
-    { role: "system", content: systemPrompt(persona) },
+    { role: "system", content: SYSTEM_PROMPTS[persona] },
     { role: "user", content: user },
   ];
 }
@@ -136,7 +138,7 @@ const QUOTES = /^["'“”‘’«»`\s]+|["'“”‘’«»`\s]+$/g;
  * The buddy only ever shows a comment. A reply that carries a link, a domain, markup or code (for example
  * because the "nội dung" tried to steer the model) is thrown away and the list answers instead.
  */
-const NOT_A_COMMENT = /https?:|www\.|\b[a-z0-9-]+\.(com|net|org|vn|io|app|dev|xyz|me|info|link|ly)\b|<\/?[a-z!]|javascript:|[{}`]|\]\(/i;
+const NOT_A_COMMENT = /:\/\/|www\.|[a-z0-9-]\.[a-z]{2,}\b|<\/?[a-z!]|javascript:|[{}`]|\]\(/i;
 
 /**
  * The comment in a Workers AI reply, or null when it is unusable: no text, empty, or longer than

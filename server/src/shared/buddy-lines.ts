@@ -5,8 +5,9 @@ import { formatMoney } from "./money";
 import type { Category } from "./expense";
 
 export const BUDDY_NAME = "Trợ lý vui vẻ";
-export const BUDDY_GREETING = "Thêm khoản chi đi, tôi nhận xét liền!";
-export const BUDDY_THINKING = "Đang nghĩ…";
+/** Shown while the AI comment is on its way; the bubble draws the "…" as three animated dots. */
+export const BUDDY_THINKING_WORD = "Đang nghĩ";
+export const BUDDY_THINKING = `${BUDDY_THINKING_WORD}…`;
 export const BUDDY_MAX_LENGTH = 160;
 export const BUDDY_ITEM_MAX = 30;
 
@@ -248,7 +249,6 @@ export const BUDDY_EVENTS = ["sheet", "expense", "stats", "edit"] as const;
 export type BuddyEvent = (typeof BUDDY_EVENTS)[number];
 
 export type Persona = {
-  id: PersonaId;
   name: string;
   description: string;
   greeting: string;
@@ -261,10 +261,9 @@ export type Persona = {
 
 export const PERSONAS: Record<PersonaId, Persona> = {
   honho: {
-    id: "honho",
     name: "Hớn Hở",
     description: "Tôi sẽ ở đây và mừng cho bạn 🥳🙌",
-    greeting: BUDDY_GREETING,
+    greeting: "Thêm khoản chi đi, tôi nhận xét liền!",
     bands: null,
     general: GENERAL_LINES,
     events: {
@@ -293,7 +292,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
   },
   chillba: {
-    id: "chillba",
     name: "Chillba",
     description: "Daddy chill 😎🌴",
     greeting: "Ghi khoản chi đi em, anh ngồi chill ở đây.",
@@ -350,7 +348,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     },
   },
   sassy: {
-    id: "sassy",
     name: "Sassy",
     description: "Chuỵ sẽ ở đây và đánh phấn cùng cưng 💅💄",
     greeting: "Cưng tiêu gì cứ ghi vào, chuỵ duyệt hết.",
@@ -409,7 +406,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
 };
 
 /** The lines that fit an expense for a personality: its category (Hớn Hở) or band, plus the general ones. */
-export function linesFor(e: BuddyExpense, persona: PersonaId = DEFAULT_PERSONA): readonly string[] {
+export function linesFor(e: BuddyExpense, persona: PersonaId): readonly string[] {
   const p = PERSONAS[persona];
   if (e.amount === null) return p.general;
   if (p.bands) return [...p.bands[bandOf(e.amount)], ...p.general];
@@ -424,15 +421,19 @@ export function fillLine(template: string, e: BuddyExpense): string {
   return template.replaceAll("{item}", item).replaceAll("{amount}", amount);
 }
 
-/** A random fitting line, never `previous` (a template) when another one exists. */
+/** A random line of `lines`, never `previous` when another one exists. */
+export function pickFrom(lines: readonly string[], previous: string | null, random: () => number = Math.random): string {
+  const choices = lines.length > 1 ? lines.filter((l) => l !== previous) : lines;
+  return choices[Math.floor(random() * choices.length)];
+}
+
+/** A random fitting line for a personality, never `previous` (a template) when another one exists. */
 export function pickLine(
   e: BuddyExpense,
+  persona: PersonaId,
   previous: string | null = null,
   random: () => number = Math.random,
-  persona: PersonaId = DEFAULT_PERSONA,
 ): { template: string; text: string } {
-  const all = linesFor(e, persona);
-  const choices = all.length > 1 ? all.filter((l) => l !== previous) : all;
-  const template = choices[Math.floor(random() * choices.length)];
+  const template = pickFrom(linesFor(e, persona), previous, random);
   return { template, text: fillLine(template, e) };
 }

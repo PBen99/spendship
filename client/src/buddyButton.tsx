@@ -2,8 +2,16 @@
 // and shows short comments in a speech bubble.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { BUDDY_NAME } from "@shared/buddy-lines";
-import type { BuddyEvent } from "@shared/buddy-lines";
-import { buddyNotice, buddyTap, closeBuddyBubble, setBuddyPosition, useBuddy, type BuddyPosition } from "./buddy";
+import { BUDDY_THINKING_WORD, type BuddyEvent } from "@shared/buddy-lines";
+import {
+  buddyNotice,
+  buddyTap,
+  closeBuddyBubble,
+  isThinking,
+  setBuddyPosition,
+  useBuddy,
+  type BuddyPosition,
+} from "./buddy";
 import { PERSONA_FACES } from "./buddyFaces";
 import { useLocation } from "./router";
 
@@ -13,14 +21,6 @@ const DRAG_THRESHOLD = 6;
 const BUBBLE_MS = 8000;
 /** How long the user has to stay on a page before the buddy says something about it. */
 const DWELL_MS = 2000;
-
-/** The pages the buddy may comment on: the sheet list, a sheet, an expense, and Statistics. */
-function pageEvent(path: string): BuddyEvent | null {
-  if (path === "/stats") return "stats";
-  if (/^\/expenses\/[^/]+$/.test(path)) return "expense";
-  if (path === "/sheets" || (/^\/sheets\/[^/]+$/.test(path) && path !== "/sheets/new")) return "sheet";
-  return null;
-}
 
 type Point = { x: number; y: number };
 type Bounds = { left: number; right: number; top: number; bottom: number };
@@ -47,8 +47,11 @@ function place(position: BuddyPosition, b: Bounds): Point {
   return { x, y };
 }
 
-export function Buddy() {
-  const { enabled, persona, position, bubble, thinking, seq } = useBuddy();
+/** `event` is what the buddy may comment on for the current page (from the route table), if anything. */
+export function Buddy({ event }: { event: BuddyEvent | null }) {
+  const buddy = useBuddy();
+  const { enabled, persona, position, bubble, seq } = buddy;
+  const thinking = isThinking(buddy);
   const { path } = useLocation();
   const probe = useRef<HTMLDivElement>(null);
   const [spot, setSpot] = useState<Point | null>(null);
@@ -77,11 +80,10 @@ export function Buddy() {
   // The 8 seconds start when the comment arrives, not while "Đang nghĩ…" waits for it.
   // Only after the user stays on the page a moment; leaving earlier cancels it.
   useEffect(() => {
-    const event = enabled ? pageEvent(path) : null;
-    if (!event) return;
+    if (!enabled || !event) return;
     const timer = setTimeout(() => buddyNotice(event), DWELL_MS);
     return () => clearTimeout(timer);
-  }, [enabled, path]);
+  }, [enabled, event, path]);
 
   useEffect(() => {
     if (bubble === null || thinking) return;
@@ -180,7 +182,7 @@ export function Buddy() {
         >
           {thinking ? (
             <>
-              {bubble.replace(/…$/, "")}
+              {BUDDY_THINKING_WORD}
               <span className="buddy-dots">
                 <i>.</i>
                 <i>.</i>

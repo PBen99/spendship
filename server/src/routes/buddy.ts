@@ -35,7 +35,7 @@ buddy.post("/buddy/comment", async (c) => {
   };
   const text = await aiComment(c, expense, persona);
   const answer: BuddyComment =
-    text === null ? { text: pickLine(expense, null, Math.random, persona).text, source: "list" } : { text, source: "ai" };
+    text === null ? { text: pickLine(expense, persona).text, source: "list" } : { text, source: "ai" };
   return c.json(answer);
 });
 
