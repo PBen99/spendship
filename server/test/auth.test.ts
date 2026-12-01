@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeClient, validSignup } from "./client";
+import { sha256Hex } from "../src/lib/crypto";
+import { ORIGIN, makeClient, validSignup, type Client } from "./client";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -180,6 +181,92 @@ describe("sessions", () => {
     expect((await client.get("/api/me")).status).toBe(200);
     vi.setSystemTime(new Date("2026-03-20T00:00:00Z"));
     expect((await client.get("/api/me")).status).toBe(401);
+  });
+});
+
+describe("change password", () => {
+  const change = { currentPassword: validSignup.password, newPassword: "new battery staple" };
+  /** Another device on the same database. */
+  const otherDevice = (client: Client) => makeClient({}, ORIGIN, { d1: client.env.DB, sqlite: client.sqlite });
+
+  async function twoDevices() {
+    const phone = await signedUp();
+    const laptop = otherDevice(phone);
+    expect((await laptop.post("/api/auth/signin", validSignup)).status).toBe(200);
+    return { phone, laptop };
+  }
+
+  it("reports whether the user has a password", async () => {
+    const client = await signedUp();
+    expect(await (await client.get("/api/me")).json()).toMatchObject({ user: { hasPassword: true } });
+  });
+
+  it("changes the password, keeps this session and ends every other one", async () => {
+    const { phone, laptop } = await twoDevices();
+    const oldCookie = phone.jar.get("sid")!;
+    const res = await phone.post("/api/auth/password", change);
+    expect(res.status).toBe(204);
+
+    expect((await phone.get("/api/me")).status).toBe(200);
+    expect(phone.jar.get("sid")).not.toBe(oldCookie);
+    const replay = otherDevice(phone);
+    replay.jar.set("sid", oldCookie);
+    expect((await replay.get("/api/me")).status).toBe(401);
+    expect((await laptop.get("/api/me")).status).toBe(401);
+
+    const fresh = otherDevice(phone);
+    expect((await fresh.post("/api/auth/signin", validSignup)).status).toBe(401);
+    expect((await fresh.post("/api/auth/signin", { ...validSignup, password: change.newPassword })).status).toBe(200);
+  });
+
+  it("refuses a wrong current password and counts it towards the sign-in pause", async () => {
+    const client = await signedUp();
+    for (let i = 4; i >= 1; i--) {
+      const res = await client.post("/api/auth/password", { ...change, currentPassword: "wrong password" });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({
+        errors: { currentPassword: "Mật khẩu hiện tại không đúng." },
+        triesLeft: i,
+      });
+    }
+    const fifth = await client.post("/api/auth/password", { ...change, currentPassword: "wrong password" });
+    expect(fifth.status).toBe(429);
+    // The pause also covers sign-in and a correct current password.
+    expect((await client.post("/api/auth/password", change)).status).toBe(429);
+    expect((await otherDevice(client).post("/api/auth/signin", validSignup)).status).toBe(429);
+    expect((await client.get("/api/me")).status).toBe(200);
+  });
+
+  it.each([
+    ["short", "Quá ngắn: tối thiểu 8 ký tự."],
+    ["x".repeat(201), "Tối đa 200 ký tự."],
+  ])("refuses a new password like %s", async (newPassword, message) => {
+    const client = await signedUp();
+    const res = await client.post("/api/auth/password", { ...change, newPassword });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ errors: { newPassword: message } });
+  });
+
+  it("refuses a Google-only account", async () => {
+    const client = makeClient();
+    client.sqlite.db
+      .prepare("INSERT INTO users (id, username, email, display_name, google_sub, created_at) VALUES (?,?,?,?,?,?)")
+      .run("u1", "gg.user", "gg@example.com", "GG", "sub-1", 0);
+    client.sqlite.db
+      .prepare("INSERT INTO sessions (token_hash, user_id, expires_at, refreshed_at) VALUES (?,?,?,?)")
+      .run(await sha256Hex("tok"), "u1", Date.now() + 60_000, Date.now());
+    client.jar.set("sid", "tok");
+    expect(await (await client.get("/api/me")).json()).toMatchObject({ user: { hasPassword: false } });
+    const res = await client.post("/api/auth/password", change);
+    expect(res.status).toBe(400);
+    expect(client.sqlite.db.prepare("SELECT password_hash FROM users").get()).toEqual({ password_hash: null });
+  });
+
+  it("refuses a signed-out request and one from another origin", async () => {
+    expect((await makeClient().post("/api/auth/password", change)).status).toBe(401);
+    const client = await signedUp();
+    const res = await client.post("/api/auth/password", change, { origin: "https://evil.example" });
+    expect(res.status).toBe(403);
   });
 });
 

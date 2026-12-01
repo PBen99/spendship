@@ -4,6 +4,7 @@ import { burnPasswordCheck, hashPassword, verifyPassword } from "../lib/crypto";
 import { readJson } from "../lib/json";
 import { createSession, destroySession, getSessionUser } from "../lib/session";
 import { insertUser } from "../lib/users";
+import { requireUser } from "../middleware/require-user";
 import { normalizeUsername, str, type FieldErrors } from "../lib/validate";
 import { checkDisplayName, checkEmail, checkPassword, checkUsername } from "../shared/account";
 
@@ -76,48 +77,101 @@ auth.post("/auth/signup", async (c) => {
   return c.json({ user: publicUser(user) }, 201);
 });
 
+type Attempt = { failures: number; locked_until: number | null };
+
+async function readAttempt(db: D1Database, username: string): Promise<Attempt | null> {
+  return db.prepare("SELECT failures, locked_until FROM login_attempts WHERE username = ?").bind(username).first<Attempt>();
+}
+
+/** Seconds left of a running sign-in pause, or 0. */
+function pauseLeft(attempt: Attempt | null, now: number): number {
+  return attempt?.locked_until && attempt.locked_until > now ? Math.ceil((attempt.locked_until - now) / 1000) : 0;
+}
+
+/** Counts a wrong password; returns the pause that starts with it in seconds, or the tries left. */
+async function recordFailure(
+  db: D1Database,
+  username: string,
+  attempt: Attempt | null,
+  now: number,
+): Promise<{ lockedSeconds: number } | { triesLeft: number }> {
+  // A pause that has run out starts a fresh count.
+  const failures = (attempt && !attempt.locked_until ? attempt.failures : 0) + 1;
+  const lockedUntil = failures >= MAX_FAILURES ? now + LOCK_MS : null;
+  await db
+    .prepare(
+      `INSERT INTO login_attempts (username, failures, locked_until) VALUES (?, ?, ?)
+       ON CONFLICT(username) DO UPDATE SET failures = excluded.failures, locked_until = excluded.locked_until`,
+    )
+    .bind(username, lockedUntil ? 0 : failures, lockedUntil)
+    .run();
+  return lockedUntil ? { lockedSeconds: LOCK_MS / 1000 } : { triesLeft: MAX_FAILURES - failures };
+}
+
+async function clearFailures(db: D1Database, username: string): Promise<void> {
+  await db.prepare("DELETE FROM login_attempts WHERE username = ?").bind(username).run();
+}
+
 auth.post("/auth/signin", async (c) => {
   const body = await readJson(c);
   const username = normalizeUsername(body.username);
   const password = str(body.password);
   const now = Date.now();
+  const db = c.env.DB;
 
-  const attempt = await c.env.DB.prepare(
-    "SELECT failures, locked_until FROM login_attempts WHERE username = ?",
-  )
-    .bind(username)
-    .first<{ failures: number; locked_until: number | null }>();
-  if (attempt?.locked_until && attempt.locked_until > now) {
-    return c.json(
-      { error: "locked", retryAfterSeconds: Math.ceil((attempt.locked_until - now) / 1000) },
-      429,
-    );
-  }
+  const attempt = await readAttempt(db, username);
+  const left = pauseLeft(attempt, now);
+  if (left) return c.json({ error: "locked", retryAfterSeconds: left }, 429);
 
-  const user = await c.env.DB.prepare("SELECT * FROM users WHERE username = ?")
-    .bind(username)
-    .first<UserRow>();
+  const user = await db.prepare("SELECT * FROM users WHERE username = ?").bind(username).first<UserRow>();
   const ok = user?.password_hash
     ? await verifyPassword(password, user.password_hash)
     : (await burnPasswordCheck(password), false);
 
   if (ok && user) {
-    await c.env.DB.prepare("DELETE FROM login_attempts WHERE username = ?").bind(username).run();
+    await clearFailures(db, username);
     await createSession(c, user.id);
     return c.json({ user: publicUser(user) });
   }
 
-  // A pause that has run out starts a fresh count.
-  const failures = (attempt && !attempt.locked_until ? attempt.failures : 0) + 1;
-  const lockedUntil = failures >= MAX_FAILURES ? now + LOCK_MS : null;
-  await c.env.DB.prepare(
-    `INSERT INTO login_attempts (username, failures, locked_until) VALUES (?, ?, ?)
-     ON CONFLICT(username) DO UPDATE SET failures = excluded.failures, locked_until = excluded.locked_until`,
-  )
-    .bind(username, lockedUntil ? 0 : failures, lockedUntil)
-    .run();
-  if (lockedUntil) return c.json({ error: "locked", retryAfterSeconds: LOCK_MS / 1000 }, 429);
-  return c.json({ error: "invalid", triesLeft: MAX_FAILURES - failures }, 401);
+  const failure = await recordFailure(db, username, attempt, now);
+  if ("lockedSeconds" in failure) return c.json({ error: "locked", retryAfterSeconds: failure.lockedSeconds }, 429);
+  return c.json({ error: "invalid", triesLeft: failure.triesLeft }, 401);
+});
+
+// Spec 012: change the password while signed in. A wrong current password counts towards the
+// sign-in pause of that username, so this form cannot be used to guess passwords.
+auth.post("/auth/password", requireUser, async (c) => {
+  const user = c.var.user;
+  if (!user.password_hash) return c.json({ error: "no_password" }, 400);
+  const body = await readJson(c);
+  const current = str(body.currentPassword);
+  const next = str(body.newPassword);
+  const now = Date.now();
+  const db = c.env.DB;
+
+  const attempt = await readAttempt(db, user.username);
+  const left = pauseLeft(attempt, now);
+  if (left) return c.json({ error: "locked", retryAfterSeconds: left }, 429);
+
+  const passwordError = checkPassword(next);
+  if (passwordError) return c.json({ errors: { newPassword: passwordError } }, 400);
+
+  if (!(await verifyPassword(current, user.password_hash))) {
+    const failure = await recordFailure(db, user.username, attempt, now);
+    if ("lockedSeconds" in failure) return c.json({ error: "locked", retryAfterSeconds: failure.lockedSeconds }, 429);
+    // 400, not 401: the session is fine, only the typed password is wrong.
+    return c.json({ errors: { currentPassword: "Mật khẩu hiện tại không đúng." }, triesLeft: failure.triesLeft }, 400);
+  }
+
+  // Every session of the user ends, then this device gets a fresh one.
+  await db.batch([
+    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(next), user.id),
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
+    db.prepare("DELETE FROM login_attempts WHERE username = ?").bind(user.username),
+  ]);
+  await createSession(c, user.id);
+  return c.body(null, 204);
 });
 
 auth.post("/auth/signout", async (c) => {

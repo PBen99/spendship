@@ -249,3 +249,13 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Remove page: "Giữ Huy trong các khoản chi cũ" / "Huy sẽ không còn xuất hiện trong khoản chi
   mới. Số dư và lịch sử được giữ nguyên."; "Chuyển phần của Huy cho người khác" / "Dùng khi thêm
   nhầm Huy. Số dư sẽ được tính lại." (replace the spec 005 and 006 texts).
+
+## Settings (spec 012)
+- Page title and tab: "Cài đặt". Sections: "Chung", "Tài khoản".
+- Account card sub-line: "‹tên người dùng› · tài khoản cục bộ" / "‹tên người dùng› · tài khoản Google".
+- Theme row: "Giao diện" with "Sáng" / "Tối" / "Theo hệ thống"; aria label
+  "Giao diện: ‹hiện tại›. Chạm để chuyển sang ‹tiếp theo›."
+- Rows: "Đổi mật khẩu", "Thông tin thanh toán", "Đăng xuất". Home avatar link label: "Cài đặt".
+- Change password page: title "Đổi mật khẩu", fields "Mật khẩu hiện tại" and "Mật khẩu mới",
+  button "Đổi mật khẩu". Wrong current password: "Mật khẩu hiện tại không đúng." Success:
+  "Đã đổi mật khẩu." Length messages as in spec 001.

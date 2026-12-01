@@ -33,7 +33,7 @@ Design reference: Forgot password and Reset password screens in row `001` of `de
       design.
 
 ## Out of scope
-- Changing the password while signed in, email verification at sign-up.
+- Changing the password while signed in (spec 012), email verification at sign-up.
 
 ## Setup needed before starting
 - A sending domain of our own (a `workers.dev` address cannot send mail).

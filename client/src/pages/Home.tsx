@@ -1,68 +1,17 @@
-import { useState } from "react";
 import { localToday, monthName, monthOf, prevMonth } from "@shared/dates";
 import { formatMoney, percentChange } from "@shared/money";
 import type { Sheet, Summary } from "@shared/types";
 import { useApi } from "../api";
 import { useAuth } from "../auth";
-import { BottomNav, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials, useDismiss } from "../components";
-import { Link, navigate } from "../router";
-
-function AvatarMenu({ initials, onSignOut, busy }: { initials: string; onSignOut(): void; busy: boolean }) {
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
-
-  return (
-    <div className="menu-wrap" ref={ref}>
-      <button
-        type="button"
-        className="avatar avatar-btn"
-        aria-label="Menu tài khoản"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {initials}
-      </button>
-      {open ? (
-        <div className="menu" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              navigate("/payment-info");
-            }}
-          >
-            <Icon name="check" />
-            Thông tin thanh toán
-          </button>
-          <button type="button" role="menuitem" onClick={onSignOut} disabled={busy}>
-            <Icon name="logout" />
-            Đăng xuất
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+import { BottomNav, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials } from "../components";
+import { Link } from "../router";
 
 export function Home() {
-  const { user, signOut } = useAuth();
-  const [busy, setBusy] = useState(false);
+  const { user } = useAuth();
   const month = monthOf(localToday());
   const summary = useApi<Summary>(`/api/summary?month=${month}`);
   const sheetsRes = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${month}`);
   if (!user) return null;
-
-  async function handleSignOut() {
-    setBusy(true);
-    try {
-      await signOut();
-      navigate("/signin", { replace: true });
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const error = summary.error || sheetsRes.error;
   const ready = sheetsRes.data && summary.data;
@@ -77,7 +26,9 @@ export function Home() {
   return (
     <main className="screen with-nav">
       <div className="home-head">
-        <AvatarMenu initials={initials(user.displayName)} onSignOut={handleSignOut} busy={busy} />
+        <Link className="avatar avatar-btn" href="/settings" aria-label="Cài đặt">
+          {initials(user.displayName)}
+        </Link>
         <div className="who">
           <div className="help">{ready && !hasSheets ? "Chào mừng" : "Chào mừng trở lại"}</div>
           <b>{user.displayName}</b>
