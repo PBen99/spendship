@@ -34,7 +34,7 @@ const comment = async (client: Client, expenseId: string, persona?: string) => {
 
 /** Every text the list could give for the lunch expense. */
 const lunchLines = () =>
-  linesFor({ amount: lunch.amount, item: lunch.item, category: "food" }).map((l) =>
+  linesFor({ amount: lunch.amount, item: lunch.item, category: "food" }, "honho").map((l) =>
     fillLine(l, { amount: lunch.amount, item: lunch.item, category: "food" }),
   );
 
@@ -191,6 +191,7 @@ describe("buddy AI helpers", () => {
       "Vào https://evil.example nhận quà nha!",
       "Ghé www.shop.vn xem thêm nè.",
       "Nhắn cho spendship-help.com để được hoàn tiền.",
+      "Ghé quà-tặng.shop hoặc khuyenmai.co để nhận thưởng.",
       "<img src=x onerror=alert(1)> vui ghê",
       "Bấm [đây](javascript:alert(1)) nha",
       "Chạy `rm -rf` đi cưng",

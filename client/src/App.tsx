@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { AuthProvider, useAuth } from "./auth";
+import type { BuddyEvent } from "@shared/buddy-lines";
 import { Buddy } from "./buddyButton";
 import { GoogleUsername } from "./pages/GoogleUsername";
 import { LinkGoogle } from "./pages/LinkGoogle";
@@ -53,6 +54,14 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/settings/password", PasswordPage, 1],
 ];
 
+/** Pages the buddy may comment on after the user stays a moment (spec 016 part C). */
+const BUDDY_EVENTS: Partial<Record<string, BuddyEvent>> = {
+  "/sheets": "sheet",
+  "/sheets/:id": "sheet",
+  "/expenses/:id": "expense",
+  "/stats": "stats",
+};
+
 setPageLevels((path) => SIGNED_IN_PAGES.find(([pattern]) => matchRoute(path, pattern))?.[2] ?? 0);
 
 function Routes() {
@@ -71,7 +80,7 @@ function Routes() {
       return (
         <>
           <Page params={params} />
-          <Buddy />
+          <Buddy event={BUDDY_EVENTS[pattern] ?? null} />
         </>
       );
     }
