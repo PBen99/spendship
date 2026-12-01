@@ -33,8 +33,9 @@ fixed list of lines, **B** comments written by an AI model, with part A's lines 
   would, it moves up just above it.
 - The position (edge and vertical position as a share of the usable height) is kept on this device
   (key `spendship-buddy-position`), and survives reloads, rotation and window resizing.
-- **Tapping** (press and release without dragging): shows the last comment again; with no comment
-  yet in this session, shows the greeting "Thêm khoản chi đi, mình nhận xét liền!".
+- **Tapping** (press and release without dragging): with the bubble open, closes it; otherwise shows
+  the last comment again, or, with no comment yet in this session, the greeting "Thêm khoản chi đi,
+  mình nhận xét liền!".
 - Keyboard: the button is focusable and Enter or Space acts as a tap. Its label for screen readers
   is "Trợ lý vui. Kéo để di chuyển, chạm để xem lại bình luận."
 
@@ -44,7 +45,7 @@ fixed list of lines, **B** comments written by an AI model, with part A's lines 
   sheet. The comment appears on the page the app goes to after saving.
 - **Speech bubble:** a small bubble next to the button, on the side facing the middle of the screen.
   It holds at most two short sentences (at most 160 characters). It closes after 8 seconds, on a tap
-  on the bubble, or when the button is dragged. Screen readers hear it through a polite live region.
+  on the bubble or the button, or when the button is dragged. Screen readers hear it through a polite live region.
 - **While waiting** (part B): the bubble shows "Đang nghĩ…" with three animated dots; the save
   itself never waits for the comment.
 - **Tone:** playful teasing about the spending, never about the person (no insults, body, family,
@@ -94,7 +95,8 @@ Part A
 - [ ] Dragging the button never scrolls the page and never counts as a tap.
 - [ ] Saving a new "Đã chốt" expense shows a comment that fits its category and amount band;
       saving a draft, editing an expense or recording a payment shows nothing.
-- [ ] Tapping the button shows the last comment again, or the greeting.
+- [ ] Tapping the button shows the last comment again, or the greeting; tapping it again while
+      the bubble is open closes it.
 - [ ] The bubble closes after 8 seconds, on tap, and on drag; a screen reader reads the comment.
 - [ ] With reduced motion on, nothing glides, bounces or animates.
 - [x] Every category has at least three lines per amount band, plus five general lines (unit test).

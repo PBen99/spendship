@@ -74,9 +74,10 @@ export function setBuddyPosition(position: BuddyPosition) {
   set({ position });
 }
 
-/** A tap on the button: the last comment again, or the greeting. */
-export function buddyRepeat() {
-  set({ bubble: state.lastComment ?? BUDDY_GREETING, seq: state.seq + 1 });
+/** A tap on the button: closes an open bubble, otherwise shows the last comment again, or the greeting. */
+export function buddyTap() {
+  if (state.bubble !== null) set({ bubble: null });
+  else set({ bubble: state.lastComment ?? BUDDY_GREETING, seq: state.seq + 1 });
 }
 
 export function closeBuddyBubble() {

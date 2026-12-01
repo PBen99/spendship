@@ -2,7 +2,7 @@
 // and shows short comments in a speech bubble.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { BUDDY_NAME } from "@shared/buddy-lines";
-import { buddyRepeat, closeBuddyBubble, setBuddyPosition, useBuddy, type BuddyPosition } from "./buddy";
+import { buddyTap, closeBuddyBubble, setBuddyPosition, useBuddy, type BuddyPosition } from "./buddy";
 import { useLocation } from "./router";
 
 const SIZE = 52;
@@ -117,7 +117,7 @@ export function Buddy() {
       justDragged.current = false;
       return;
     }
-    buddyRepeat();
+    buddyTap();
   }
 
   const at = drag ?? spot;
