@@ -72,6 +72,9 @@ export function Buddy() {
 
   function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
     if (!spot || (e.pointerType === "mouse" && e.button !== 0)) return;
+    // A drag does not always end with a click (touch never sends one after moving), so a flag left from
+    // the last drag must not swallow this new press.
+    justDragged.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     press.current = {
       id: e.pointerId,
