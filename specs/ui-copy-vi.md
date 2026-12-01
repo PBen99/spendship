@@ -261,7 +261,7 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Đã đổi mật khẩu." Length messages as in spec 001.
 
 ## Buddy (spec 016)
-- Settings row: "Trợ lý vui", sub-line "Tôi sẽ ở đây và đánh giá __👀_ 😠🫵__".
+- Settings row: "Trợ lý vui", sub-line "Tôi sẽ ở đây và đánh giá 👀 😠🫵".
 - Button label (screen readers): "Trợ lý vui. Kéo để di chuyển, chạm để xem lại bình luận."
 - Greeting: "Thêm khoản chi đi, mình nhận xét liền!". Waiting: "Đang nghĩ…".
 - Comment lines: kept in `server/src/shared/buddy-lines.ts` and reviewed as UI copy. At most two
