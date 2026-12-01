@@ -4,6 +4,8 @@ import { ApiError, api, failureText, fieldErrors, lockedText, type FieldErrors }
 import { useAuth } from "../auth";
 import { Alert, BottomNav, Icon, PasswordField, initials, useSessionGuard } from "../components";
 import { THEME_LABELS, nextTheme, setTheme, useTheme } from "../theme";
+import { setBuddyEnabled, useBuddy } from "../buddy";
+import { BUDDY_NAME } from "@shared/buddy-lines";
 import { Link, navigate, useLocation } from "../router";
 
 /** "Cài đặt" (spec 012): account, theme, password, payment info and sign out. */
@@ -11,6 +13,7 @@ export function Settings() {
   const { user, signOut } = useAuth();
   const { search } = useLocation();
   const theme = useTheme();
+  const buddy = useBuddy();
   const [busy, setBusy] = useState(false);
   if (!user) return null;
 
@@ -64,6 +67,25 @@ export function Settings() {
             {THEME_LABELS[theme]} <Icon name="chevronRight" size={16} />
           </span>
         </button>
+        <label className="settings-row">
+          <span className="settings-name">
+            <Icon name="buddy" />
+            <span>
+              {BUDDY_NAME}
+              <span className="settings-sub" id="buddy-sub">
+                Tôi sẽ ở đây và đánh giá 👀 😠🫵
+              </span>
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label={BUDDY_NAME}
+            aria-describedby="buddy-sub"
+            checked={buddy.enabled}
+            onChange={(e) => setBuddyEnabled(e.target.checked)}
+          />
+        </label>
       </section>
       <section className="settings-group">
         <p className="settings-label">Tài khoản</p>
