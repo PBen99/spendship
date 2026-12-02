@@ -3,7 +3,8 @@
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
-import { BUDDY_DAILY_LIMIT, BUDDY_MODEL, BUDDY_TIMEOUT_MS, buddyMessages, replyText, vietnamDay, type PromptExpense } from "../lib/buddy-ai";
+import { BUDDY_DAILY_LIMIT, BUDDY_MODEL, BUDDY_TIMEOUT_MS, buddyMessages, replyText, type PromptExpense } from "../lib/buddy-ai";
+import { vietnamDay } from "../shared/dates";
 import { requireUser } from "../middleware/require-user";
 import { DEFAULT_PERSONA, isPersona, pickLine, type PersonaId } from "../shared/buddy-lines";
 import { isCategory } from "../shared/expense";

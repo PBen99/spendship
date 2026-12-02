@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatMoney } from "@shared/money";
-import type { Participant, Sheet } from "@shared/types";
+import type { Participant, ShareLink, Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Alert, ConfirmDialog, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
@@ -26,6 +26,9 @@ export function People({ params }: { params: Params }) {
   const { user } = useAuth();
   const sheetRes = useApi<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(id)}`);
   const peopleRes = useParticipants(id);
+  // Only for "Xem trước liên kết" (spec 008); the page works without it.
+  const linkRes = useApi<{ link: ShareLink | null }>(`/api/sheets/${encodeURIComponent(id)}/link`);
+  const token = linkRes.data?.link?.token ?? null;
   const guard = useSessionGuard();
   const [draft, setDraft] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
@@ -129,6 +132,11 @@ export function People({ params }: { params: Params }) {
               <div>
                 <div className="member-name">{p.name}</div>
                 <div className="member-sub">{involvement(p)}</div>
+                {token ? (
+                  <Link className="member-link" href={`/view/${token}?as=${encodeURIComponent(p.id)}`}>
+                    Xem trước liên kết
+                  </Link>
+                ) : null}
               </div>
               <span className="member-badge">Chỉ có tên</span>
               <button

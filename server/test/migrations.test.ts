@@ -98,3 +98,28 @@ describe("0005_payments", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM payment_info").get()).toMatchObject({ n: 0 });
   });
 });
+
+describe("0007_share_links", () => {
+  it("cascades links and claims with the sheet and keeps one open claim per person", () => {
+    const { sqlite } = dbUpTo("0007_share_links.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Trip', 'VND', 1, 1)`);
+    db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES
+      ('a', 's1', 'Linh Tran', 'u1', 1), ('b', 's1', 'An', NULL, 2)`);
+    db.exec(`INSERT INTO share_links (token, sheet_id, created_at, expiry, expires_at) VALUES ('t1', 's1', 1, '7d', 100)`);
+
+    const claim = db.prepare(
+      `INSERT INTO payment_claims (id, sheet_id, participant_id, amount, created_at, closed_at, closed_how)
+       VALUES (?, 's1', 'b', 1000, 1, ?, ?)`,
+    );
+    claim.run("c1", 2, "dismissed");
+    claim.run("c2", null, null);
+    expect(() => claim.run("c3", null, null)).toThrow();
+    expect(() => db.prepare("INSERT INTO payment_claims (id, sheet_id, participant_id, amount, created_at) VALUES ('c4', 's1', 'a', 0, 1)").run()).toThrow();
+
+    db.exec("DELETE FROM sheets WHERE id = 's1'");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM share_links").get()).toMatchObject({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM payment_claims").get()).toMatchObject({ n: 0 });
+  });
+});

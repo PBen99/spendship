@@ -72,7 +72,7 @@ export async function signedIn(username = "linh.tran", db?: ReturnType<typeof fr
 export function insertExpense(
   client: Client,
   sheetId: string,
-  e: { status: string; amount: number | null; category?: string | null; spentOn?: string; currency?: string },
+  e: { status: string; amount: number | null; item?: string; category?: string | null; spentOn?: string; currency?: string },
 ): string {
   const owner = client.sqlite.db.prepare("SELECT owner_id FROM sheets WHERE id = ?").get(sheetId) as { owner_id: string };
   // Sheets created through the API have no owner participant until spec 005 task 3; paid_by is NULL then.
@@ -83,9 +83,9 @@ export function insertExpense(
   client.sqlite.db
     .prepare(
       `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, paid_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'x', ?, ?, ?, 1, 1)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
     )
-    .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.category ?? null, e.spentOn ?? "2026-11-10", payer?.id ?? null);
+    .run(id, sheetId, owner.owner_id, e.status, e.amount, e.currency ?? "VND", e.item ?? "x", e.category ?? null, e.spentOn ?? "2026-11-10", payer?.id ?? null);
   // The owner's participant carries the whole amount, as for a private expense (spec 006).
   if (payer && e.amount !== null) {
     client.sqlite.db

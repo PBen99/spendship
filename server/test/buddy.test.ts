@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUDDY_DAILY_LIMIT, BUDDY_TIMEOUT_MS, buddyMessages, replyText, vietnamDay } from "../src/lib/buddy-ai";
+import { BUDDY_DAILY_LIMIT, BUDDY_TIMEOUT_MS, buddyMessages, replyText } from "../src/lib/buddy-ai";
+import { vietnamDay } from "../src/shared/dates";
 import { PERSONAS, linesFor, fillLine } from "../src/shared/buddy-lines";
 import { ORIGIN, makeClient, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";

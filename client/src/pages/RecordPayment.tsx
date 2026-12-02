@@ -2,8 +2,8 @@ import { useState, type FormEvent } from "react";
 import { PAYMENT_MESSAGES, paymentLimit, type PaymentMethod } from "@shared/balances";
 import { localToday } from "@shared/dates";
 import { formatAmount, formatMoney, parseAmount } from "@shared/money";
-import type { Balance, Balances, Sheet } from "@shared/types";
-import { api, failureText, fieldErrors, type FieldErrors } from "../api";
+import type { Balance, Balances, Claim, Sheet } from "@shared/types";
+import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { pairTitle, useSettleView, type People } from "../balances";
 import { Alert, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar } from "../participants";
@@ -16,14 +16,44 @@ type Params = Record<string, string>;
 export function RecordPayment({ params }: { params: Params }) {
   const id = params.id!;
   const { search } = useLocation();
+  const claimId = search.get("claim");
   const { data, error, notFound, reload } = useSettleData(id, false);
+  // Opened from "Xác nhận" on a claim (spec 008): the claim's amount and date prefill the form.
+  const claimsRes = useApi<{ claims: Claim[] }>(claimId ? `/api/sheets/${encodeURIComponent(id)}/claims` : null);
   if (notFound) return <NotFound />;
-  if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <Loading full />;
-  return <RecordBody id={id} sheet={data.sheet} balances={data.balances} fromId={search.get("from") ?? ""} toId={search.get("to") ?? ""} />;
+  const failure = error ?? claimsRes.error;
+  if (failure) return <LoadError error={failure} reload={reload} />;
+  if (!data || (claimId && !claimsRes.data)) return <Loading full />;
+  const claim = claimsRes.data?.claims.find((cl) => cl.id === claimId) ?? null;
+  return (
+    <RecordBody
+      id={id}
+      sheet={data.sheet}
+      balances={data.balances}
+      fromId={search.get("from") ?? ""}
+      toId={search.get("to") ?? ""}
+      claim={claim}
+    />
+  );
 }
 
-function RecordBody({ id, sheet, balances, fromId, toId }: { id: string; sheet: Sheet; balances: Balances; fromId: string; toId: string }) {
+type ClaimPrefill = Claim | null;
+
+function RecordBody({
+  id,
+  sheet,
+  balances,
+  fromId,
+  toId,
+  claim,
+}: {
+  id: string;
+  sheet: Sheet;
+  balances: Balances;
+  fromId: string;
+  toId: string;
+  claim: ClaimPrefill;
+}) {
   const { people, transfers } = useSettleView(balances);
   const from = people.get(fromId);
   const to = people.get(toId);
@@ -31,7 +61,7 @@ function RecordBody({ id, sheet, balances, fromId, toId }: { id: string; sheet: 
   const limit = paymentLimit(from.balance, to.balance);
   // The suggested transfer for this pair, or what may still be paid when the pair is no longer suggested.
   const owed = transfers.find((t) => t.from === fromId && t.to === toId)?.amount ?? limit;
-  return <RecordForm id={id} sheet={sheet} people={people} from={from} to={to} limit={limit} owed={owed} />;
+  return <RecordForm id={id} sheet={sheet} people={people} from={from} to={to} limit={limit} owed={owed} claim={claim} />;
 }
 
 function RecordForm({
@@ -42,6 +72,7 @@ function RecordForm({
   to,
   limit,
   owed,
+  claim,
 }: {
   id: string;
   sheet: Sheet;
@@ -50,13 +81,15 @@ function RecordForm({
   to: Balance;
   limit: number;
   owed: number;
+  claim: ClaimPrefill;
 }) {
   const back = `/sheets/${encodeURIComponent(id)}/settle`;
   const guard = useSessionGuard();
 
-  const [amountText, setAmountText] = useState(owed > 0 ? formatAmount(owed) : "");
+  const prefill = claim?.amount ?? owed;
+  const [amountText, setAmountText] = useState(prefill > 0 ? formatAmount(prefill) : "");
   const [method, setMethod] = useState<PaymentMethod>("bank");
-  const [paidOn, setPaidOn] = useState(localToday());
+  const [paidOn, setPaidOn] = useState(localToday(claim ? new Date(claim.createdAt) : new Date()));
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failed, setFailed] = useState<string | null>(null);
@@ -91,7 +124,15 @@ function RecordForm({
     try {
       await api(`/api/sheets/${encodeURIComponent(id)}/payments`, {
         method: "POST",
-        body: { from: from.participant.id, to: to.participant.id, amount: parsed.minor, method, paidOn, note },
+        body: {
+          from: from.participant.id,
+          to: to.participant.id,
+          amount: parsed.minor,
+          method,
+          paidOn,
+          note,
+          ...(claim ? { claimId: claim.id } : {}),
+        },
       });
       navigate(back, { replace: true });
     } catch (err) {

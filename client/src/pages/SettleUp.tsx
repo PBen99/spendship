@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { METHOD_LABELS, type Transfer } from "@shared/balances";
-import { localToday, shortDate } from "@shared/dates";
+import { localToday, shortDate, updatedTime } from "@shared/dates";
 import { formatMoney } from "@shared/money";
-import type { Balance, Balances, Payment, PaymentInfo, Sheet } from "@shared/types";
+import type { Balance, Balances, Claim, Payment, PaymentInfo, Sheet } from "@shared/types";
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, useApi } from "../api";
 import { balanceTone, pairTitle, signedMoney, transferTone, useSettleView, type People } from "../balances";
@@ -69,6 +69,9 @@ function SettleBody({
   const [qr, setQr] = useState<Transfer | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [undo, setUndo] = useState<Payment | null>(null);
+  const claimsRes = useApi<{ claims: Claim[] }>(`/api/sheets/${encodeURIComponent(id)}/claims`);
+  const [dismiss, setDismiss] = useState<Claim | null>(null);
+  const ownerId = balances.balances.find((b) => b.participant.isOwner)?.participant.id ?? "";
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -87,6 +90,22 @@ function SettleBody({
     }
   }
 
+  async function dismissConfirmed(cl: Claim) {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await api(`/api/sheets/${encodeURIComponent(id)}/claims/${encodeURIComponent(cl.id)}/dismiss`, { method: "POST" });
+      setDismiss(null);
+      claimsRes.reload();
+    } catch (err) {
+      setDismiss(null);
+      if (!guard(err)) setFailed(failureText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const claims = claimsRes.data?.claims ?? [];
   const history = showAll ? balances.payments : balances.payments.slice(0, HISTORY_SIZE);
 
   return (
@@ -104,6 +123,40 @@ function SettleBody({
         {sheet.name} · {transfers.length > 0 ? `${transfers.length} khoản cần chuyển` : "đã thanh toán xong"}
       </p>
       {failed ? <Alert>{failed}</Alert> : null}
+
+      {claims.length > 0 ? (
+        <section className="settle-section" aria-labelledby="settle-claims">
+          <div className="section-head">
+            <h2 id="settle-claims">Chờ xác nhận</h2>
+          </div>
+          <ul className="claim-list">
+            {claims.map((cl) => {
+              const who = people.get(cl.participantId)?.participant;
+              const name = who?.name ?? "";
+              const pay = `${base}/settle/pay?from=${encodeURIComponent(cl.participantId)}&to=${encodeURIComponent(ownerId)}&claim=${encodeURIComponent(cl.id)}`;
+              return (
+                <li key={cl.id} className="claim">
+                  <Avatar name={name} index={who?.position ?? 1} size={40} />
+                  <div>
+                    <div className="member-name">
+                      {name} báo đã trả bạn {formatMoney(cl.amount)}
+                    </div>
+                    <div className="member-sub">{updatedTime(cl.createdAt)}</div>
+                  </div>
+                  <div className="claim-actions">
+                    <button type="button" className="btn secondary" onClick={() => setDismiss(cl)}>
+                      Bỏ qua
+                    </button>
+                    <Link className="btn primary" href={pay}>
+                      Xác nhận
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       {transfers.length === 0 ? (
         <section className="empty" aria-labelledby="settle-empty">
@@ -265,6 +318,18 @@ function SettleBody({
             setPayment(null);
           }}
           onClose={() => setPayment(null)}
+        />
+      ) : null}
+
+      {dismiss ? (
+        <ConfirmDialog
+          title={`Bỏ qua báo trả của ${people.get(dismiss.participantId)?.participant.name ?? ""}?`}
+          text="Không có khoản thanh toán nào được ghi."
+          confirmLabel="Bỏ qua"
+          cancelLabel="Giữ lại"
+          busy={busy}
+          onConfirm={() => dismissConfirmed(dismiss)}
+          onCancel={() => setDismiss(null)}
         />
       ) : null}
 

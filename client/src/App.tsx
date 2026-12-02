@@ -6,6 +6,7 @@ import { GoogleUsername } from "./pages/GoogleUsername";
 import { LinkGoogle } from "./pages/LinkGoogle";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
+import { GuestView } from "./pages/GuestView";
 import { Home } from "./pages/Home";
 import { PaymentInfo } from "./pages/PaymentInfo";
 import { People, RemovePerson } from "./pages/People";
@@ -22,6 +23,11 @@ import { SheetList } from "./pages/SheetList";
 import { Stats } from "./pages/Stats";
 import { Redirect, matchRoute, setPageLevels, useLocation } from "./router";
 
+type Params = Record<string, string>;
+
+/** Pages that work signed in or out, without waiting for the session (spec 008). */
+const PUBLIC_PAGES: [string, ComponentType<{ params: Params }>][] = [["/view/:token", GuestView]];
+
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin": SignIn,
   "/signup": SignUp,
@@ -29,7 +35,6 @@ const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin/link-google": LinkGoogle,
 };
 
-type Params = Record<string, string>;
 
 // Matched in order, so "/sheets/new" wins over "/sheets/:id" once that route exists. The number is the
 // page's level for transitions (spec 015): tabs are 0, and each page one deeper than where it is opened.
@@ -67,6 +72,11 @@ setPageLevels((path) => SIGNED_IN_PAGES.find(([pattern]) => matchRoute(path, pat
 function Routes() {
   const { user, loading } = useAuth();
   const { path } = useLocation();
+
+  for (const [pattern, Page] of PUBLIC_PAGES) {
+    const params = matchRoute(path, pattern);
+    if (params) return <Page params={params} />;
+  }
 
   if (loading) return <div className="screen center">Đang tải…</div>;
 
