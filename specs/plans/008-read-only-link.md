@@ -1,6 +1,6 @@
 # 008 Read-only Link Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** The owner of a shared sheet can share a read-only link from "Chia sẻ tóm tắt". Anyone with the link opens `/view/:token` without an account, picks their name, and sees what they owe, how to pay and their expenses. "Tôi đã trả" sends a claim, which the owner confirms or dismisses on "Thanh toán".
 
@@ -80,8 +80,8 @@ CREATE UNIQUE INDEX payment_claims_open ON payment_claims(participant_id) WHERE 
 CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
 ```
 
-- [ ] Write the migration; add a migrations test: deleting a sheet removes its links and claims. A second open claim for one participant fails, while a closed one plus an open one is fine.
-- [ ] Run `npm run db:migrate:local -w server`, `npm test`.
+- [x] Write the migration; add a migrations test: deleting a sheet removes its links and claims. A second open claim for one participant fails, while a closed one plus an open one is fine.
+- [x] Run `npm run db:migrate:local -w server`, `npm test`.
 
 ### Task 2: Shared rules `server/src/shared/share-links.ts`
 
@@ -96,7 +96,7 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
   - `GuestView = { sheet: { name; ownerName; activityAt }; people: { id; name; isOwner; removed; balance }[]; expenses: { id; item; paidBy; spentOn; parts: Record<pid, number> }[]; payment: { bankName; bankBin; accountNumber; accountName } | null; claims: Record<pid, { amount; createdAt }> }`
   - `Claim = { id; participantId; amount; createdAt }`
 
-- [ ] Unit tests: expiry arithmetic, `linkActive` cases, and the Vietnam day start around midnight UTC+7.
+- [x] Unit tests: expiry arithmetic, `linkActive` cases, and the Vietnam day start around midnight UTC+7.
 
 ### Task 3: Owner link endpoints `server/src/routes/links.ts`
 
@@ -110,7 +110,7 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
   - delete then create gives a new token;
   - another user gets `404`, no session gets `401`, a private sheet gets `404`.
 
-- [ ] Implement + tests.
+- [x] Implement + tests.
 
 ### Task 4: Guest endpoints `server/src/routes/view.ts`
 
@@ -136,7 +136,7 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
   - `409`, `400` and the 21st claim answering `429`;
   - a claim through another origin gets `403`.
 
-- [ ] Implement + tests.
+- [x] Implement + tests.
 
 ### Task 5: Owner claims
 
@@ -145,7 +145,7 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
 - `POST /api/sheets/:id/payments` (spec 007) takes an optional `claimId`. It checks the claim is open on this sheet and that `from` is the claim's participant and `to` is the owner, answering `404` otherwise. It closes the claim as `confirmed` in the same batch as the insert.
 - Tests extend `server/test/balances.test.ts` and `view.test.ts`.
 
-- [ ] Implement + tests.
+- [x] Implement + tests.
 
 ### Task 6: "Chia sẻ tóm tắt" and "Thành viên" (client)
 
@@ -159,7 +159,7 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
 - `People.tsx`: while a link exists, each name-only row gets the link "Xem trước liên kết" → `/view/:token?as=:pid`.
 - Update `summaryText` tests if any; no new server work.
 
-- [ ] Implement; check it in the browser.
+- [x] Implement; check it in the browser.
 
 ### Task 7: Guest page `client/src/pages/GuestView.tsx`
 
@@ -173,7 +173,7 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
 - Sign-up card links to `/signup`. Set `<meta name="robots" content="noindex">` while mounted.
 - Use `formatMoney`, `dates.ts` for "cập nhật hôm nay 9:12" (`eventTime`).
 
-- [ ] Implement; check signed out (private window) and signed in, light and dark.
+- [x] Implement; check signed out (private window) and signed in, light and dark.
 
 ### Task 8: "Chờ xác nhận" on "Thanh toán" (client)
 
@@ -182,16 +182,16 @@ CREATE INDEX payment_claims_sheet ON payment_claims(sheet_id, created_at);
   - "Bỏ qua" → confirm → `POST dismiss` → reload.
 - `RecordPayment.tsx`: read `claim`, `amount`, `date` from the search. Prefill the amount, method "Chuyển khoản" and the date. Send `claimId`.
 
-- [ ] Implement; check it in the browser.
+- [x] Implement; check it in the browser.
 
 ### Task 9: Verify and finish
 
-- [ ] `npm run typecheck`, `npm test`, `npm run build`.
-- [ ] Local end to end:
+- [x] `npm run typecheck`, `npm test`, `npm run build`.
+- [x] Local end to end:
   - turn on the link;
   - open it signed out in another browser context;
   - pick a person and see the right amounts;
   - claim;
   - the owner confirms and the balance changes;
   - revoke, and the link shows the invalid page.
-- [ ] Tick the spec's tasks (not the manual check on the deployed site).
+- [x] Tick the spec's tasks (not the manual check on the deployed site).

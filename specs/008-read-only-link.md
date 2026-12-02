@@ -1,6 +1,6 @@
 # 008 – Read-only link
 
-Status: draft
+Status: in progress
 
 ## Goal
 People in a shared sheet usually have no Spendship account (spec 005), so today they only see
@@ -43,10 +43,11 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
   while they have a balance that is not 0. The choice is remembered on this device for this link.
   With no choice yet the page shows "Chọn tên của bạn để xem phần của bạn." under the chips.
 - For the chosen person, a card with their position, from the suggested transfers of spec 007:
-  - They pay only the owner: "Bạn nợ ‹tên chủ sổ›" and the amount.
+  - They pay one person: "Bạn nợ ‹tên›" and the amount; when that person is not the owner, the
+    line "‹tên› ‹x› · hỏi ‹tên› để biết chi tiết" follows.
   - They pay several people: "Bạn nợ tổng cộng" and the total, then one line per transfer:
-    "‹tên› ‹x›" (for the owner followed by the payment hint below, for others "· hỏi ‹tên› để biết
-    chi tiết").
+    "‹tên› ‹x›" for the owner (with the payment hint below) and "‹tên› ‹x› · hỏi ‹tên› để biết
+    chi tiết" for others.
   - They receive: "Bạn sẽ nhận" and the amount, "‹tên› trả bạn ‹x›" per transfer.
   - Nothing to pay or receive: "Bạn không nợ ai" with "Sổ này đã cân bằng với bạn."
 - Payment hint for a transfer to the owner, only when the owner has payment info and the link
@@ -136,17 +137,17 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
       switch off hides them on the guest page after a refresh.
 - [ ] "Tôi đã trả" creates one open claim; the owner sees it under "Chờ xác nhận"; "Xác nhận"
       records the payment and closes the claim; "Bỏ qua" closes it and the guest can claim again.
-- [ ] A claim for someone who cannot pay the owner anything answers `409`, an amount above the
+- [x] A claim for someone who cannot pay the owner anything answers `409`, an amount above the
       limit `400`; the 21st claim of a day on one sheet answers `429`.
 - [ ] "Sau 7 ngày" / "sau 30 ngày" stop the link at that time; "khi sổ đã thanh toán xong" stops
       it once balances are settled and it stays stopped; "Thu hồi liên kết" stops it at once and a
       new link has a new address.
-- [ ] An unknown, expired or revoked token shows the same message and the API answers `404`.
-- [ ] The guest API never returns notes, history, usernames, emails, other sheets, or bank
+- [x] An unknown, expired or revoked token shows the same message and the API answers `404`.
+- [x] The guest API never returns notes, history, usernames, emails, other sheets, or bank
       details while the QR switch is off (test on the response body).
-- [ ] Owner endpoints answer `404` to another user and `401` without a session; deleting the
+- [x] Owner endpoints answer `404` to another user and `401` without a session; deleting the
       sheet removes its link and claims.
-- [ ] Typecheck, tests and build pass.
+- [x] Typecheck, tests and build pass.
 
 ## Out of scope
 - Several links per sheet, links that show only one person, or a password on the link.
@@ -157,14 +158,14 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
 - Linking a guest who signs up to their participant (spec 009).
 
 ## Tasks
-- [ ] Copy: add the "Read-only link (spec 008)" section to `ui-copy-vi.md`.
-- [ ] Migration: `share_links` and `payment_claims`.
-- [ ] Server: owner link endpoints, guest view and claim endpoints, claims list and dismiss,
+- [x] Copy: add the "Read-only link (spec 008)" section to `ui-copy-vi.md`.
+- [x] Migration: `share_links` and `payment_claims`.
+- [x] Server: owner link endpoints, guest view and claim endpoints, claims list and dismiss,
       `claimId` on payments, expiry and settle rules, daily claim limit; tests, including the
       response-body check for what the guest may see.
-- [ ] Client: link controls in "Chia sẻ tóm tắt", "Xem trước liên kết" on "Thành viên".
-- [ ] Client: the guest page at `/view/:token` (public route, person choice in storage, card,
+- [x] Client: link controls in "Chia sẻ tóm tắt", "Xem trước liên kết" on "Thành viên".
+- [x] Client: the guest page at `/view/:token` (public route, person choice in storage, card,
       payment hint, claim, expense list, invalid-link page).
-- [ ] Client: "Chờ xác nhận" on "Thanh toán", prefilled "Ghi nhận thanh toán", "Bỏ qua".
+- [x] Client: "Chờ xác nhận" on "Thanh toán", prefilled "Ghi nhận thanh toán", "Bỏ qua".
 - [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.

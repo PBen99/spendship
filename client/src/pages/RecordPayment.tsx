@@ -20,10 +20,37 @@ export function RecordPayment({ params }: { params: Params }) {
   if (notFound) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
-  return <RecordBody id={id} sheet={data.sheet} balances={data.balances} fromId={search.get("from") ?? ""} toId={search.get("to") ?? ""} />;
+  // Opened from "Xác nhận" on a claim (spec 008): its id, amount and date prefill the form.
+  const claim = search.get("claim") ? { id: search.get("claim")!, amount: Number(search.get("amount")), date: search.get("date") ?? "" } : null;
+  return (
+    <RecordBody
+      id={id}
+      sheet={data.sheet}
+      balances={data.balances}
+      fromId={search.get("from") ?? ""}
+      toId={search.get("to") ?? ""}
+      claim={claim}
+    />
+  );
 }
 
-function RecordBody({ id, sheet, balances, fromId, toId }: { id: string; sheet: Sheet; balances: Balances; fromId: string; toId: string }) {
+type ClaimPrefill = { id: string; amount: number; date: string } | null;
+
+function RecordBody({
+  id,
+  sheet,
+  balances,
+  fromId,
+  toId,
+  claim,
+}: {
+  id: string;
+  sheet: Sheet;
+  balances: Balances;
+  fromId: string;
+  toId: string;
+  claim: ClaimPrefill;
+}) {
   const { people, transfers } = useSettleView(balances);
   const from = people.get(fromId);
   const to = people.get(toId);
@@ -31,7 +58,7 @@ function RecordBody({ id, sheet, balances, fromId, toId }: { id: string; sheet: 
   const limit = paymentLimit(from.balance, to.balance);
   // The suggested transfer for this pair, or what may still be paid when the pair is no longer suggested.
   const owed = transfers.find((t) => t.from === fromId && t.to === toId)?.amount ?? limit;
-  return <RecordForm id={id} sheet={sheet} people={people} from={from} to={to} limit={limit} owed={owed} />;
+  return <RecordForm id={id} sheet={sheet} people={people} from={from} to={to} limit={limit} owed={owed} claim={claim} />;
 }
 
 function RecordForm({
@@ -42,6 +69,7 @@ function RecordForm({
   to,
   limit,
   owed,
+  claim,
 }: {
   id: string;
   sheet: Sheet;
@@ -50,13 +78,15 @@ function RecordForm({
   to: Balance;
   limit: number;
   owed: number;
+  claim: ClaimPrefill;
 }) {
   const back = `/sheets/${encodeURIComponent(id)}/settle`;
   const guard = useSessionGuard();
 
-  const [amountText, setAmountText] = useState(owed > 0 ? formatAmount(owed) : "");
+  const claimed = claim && Number.isInteger(claim.amount) && claim.amount > 0 ? claim.amount : null;
+  const [amountText, setAmountText] = useState(claimed ? formatAmount(claimed) : owed > 0 ? formatAmount(owed) : "");
   const [method, setMethod] = useState<PaymentMethod>("bank");
-  const [paidOn, setPaidOn] = useState(localToday());
+  const [paidOn, setPaidOn] = useState(claim && /^\d{4}-\d{2}-\d{2}$/.test(claim.date) ? claim.date : localToday());
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failed, setFailed] = useState<string | null>(null);
@@ -91,7 +121,15 @@ function RecordForm({
     try {
       await api(`/api/sheets/${encodeURIComponent(id)}/payments`, {
         method: "POST",
-        body: { from: from.participant.id, to: to.participant.id, amount: parsed.minor, method, paidOn, note },
+        body: {
+          from: from.participant.id,
+          to: to.participant.id,
+          amount: parsed.minor,
+          method,
+          paidOn,
+          note,
+          ...(claim ? { claimId: claim.id } : {}),
+        },
       });
       navigate(back, { replace: true });
     } catch (err) {

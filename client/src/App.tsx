@@ -6,6 +6,7 @@ import { GoogleUsername } from "./pages/GoogleUsername";
 import { LinkGoogle } from "./pages/LinkGoogle";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
+import { GuestView } from "./pages/GuestView";
 import { Home } from "./pages/Home";
 import { PaymentInfo } from "./pages/PaymentInfo";
 import { People, RemovePerson } from "./pages/People";
@@ -67,6 +68,10 @@ setPageLevels((path) => SIGNED_IN_PAGES.find(([pattern]) => matchRoute(path, pat
 function Routes() {
   const { user, loading } = useAuth();
   const { path } = useLocation();
+
+  // A read-only link works signed in or out, without waiting for the session (spec 008).
+  const view = matchRoute(path, "/view/:token");
+  if (view) return <GuestView token={view.token!} />;
 
   if (loading) return <div className="screen center">Đang tải…</div>;
 
