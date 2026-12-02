@@ -108,13 +108,13 @@ export function setBuddyEnabled(on: boolean) {
   set({ enabled: on, bubble: on ? greeting() : null, seq: state.seq + 1 });
 }
 
-const greeting = () => PERSONAS[state.persona].greeting;
+const greeting = (persona: PersonaId = state.persona) => PERSONAS[persona].greeting;
 
 /** Picks a personality; the new one greets at once, and the last comment (in the old voice) is forgotten. */
 export function setBuddyPersona(persona: PersonaId) {
   store(PERSONA_KEY, persona === DEFAULT_PERSONA ? null : persona);
   lastTemplate = null;
-  set({ persona, lastComment: null, bubble: state.enabled ? greeting() : null, seq: state.seq + 1 });
+  set({ persona, lastComment: null, bubble: state.enabled ? greeting(persona) : null, seq: state.seq + 1 });
 }
 
 export function setBuddyPosition(position: BuddyPosition) {
