@@ -55,7 +55,7 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
   ngân hàng". Otherwise no bank details at all.
 - **"Tôi đã trả ‹tên chủ sổ›"**, shown when the person has a transfer to the owner:
   - It asks "Báo đã trả ‹x› cho ‹tên chủ sổ›?" with "Đã trả" and "Chưa". "Đã trả" sends a claim
-    for the current suggested amount to the owner.
+    for that amount (the suggested transfer to the owner, computed on the page as on "Thanh toán").
   - The button is then replaced by "Đã báo trả ‹x› · chờ ‹tên chủ sổ› xác nhận." The page keeps
     showing the debt until the owner confirms, since nothing is recorded before that.
   - A person has at most one open claim per sheet; claiming again replaces the amount.
@@ -78,8 +78,9 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
     the claim's date. Saving the payment closes the claim. Going back leaves it open.
   - "Bỏ qua" asks "Bỏ qua báo trả của ‹tên›?" / "Không có khoản thanh toán nào được ghi." with
     "Bỏ qua" and "Giữ lại", then closes the claim. The guest page shows the button again.
-- A claim closes by itself when the person no longer has a transfer to the owner (for example
-  the owner recorded the payment another way). Claims never change balances on their own.
+- A claim closes by itself when the person can no longer pay the owner anything (spec 007's
+  payment limit between them is 0, for example the owner recorded the payment another way). Claims
+  never change balances on their own.
 - The shared sheet card and Home show nothing extra (notifications are spec 010).
 
 ### Rules
@@ -100,9 +101,11 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
   `POST /api/sheets/:id/payments` (spec 007) takes an optional `claimId` to close the claim it
   confirms.
 - Guest endpoints (no session needed, a session is ignored): `GET /api/view/:token` answers the
-  page data or `404`; `POST /api/view/:token/claims` with `{ participantId }` answers `201` or
-  `404` (inactive link, unknown participant) or `409` (no transfer to the owner). The amount is
-  computed on the server. Claims go through the `Origin` check of spec 001; at most 20 claims per
+  page data or `404`. Like the owner's app, it sends each participant's balance and the page works
+  out the transfers itself (spec 007 keeps the fewest-transfers search off the Worker).
+  `POST /api/view/:token/claims` with `{ participantId, amount }` answers `201`, `404` (inactive
+  link, unknown participant), `409` (the payment limit between the person and the owner is 0) or
+  `400` (an amount that is not a whole number above 0, or above that limit). Claims go through the `Origin` check of spec 001; at most 20 claims per
   sheet per day (Vietnam time), `429` after that.
 - Guest answers carry `Cache-Control: no-store` and `Referrer-Policy: no-referrer`; the guest page
   sets `<meta name="robots" content="noindex">`.
@@ -133,8 +136,8 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
       switch off hides them on the guest page after a refresh.
 - [ ] "Tôi đã trả" creates one open claim; the owner sees it under "Chờ xác nhận"; "Xác nhận"
       records the payment and closes the claim; "Bỏ qua" closes it and the guest can claim again.
-- [ ] A claim for someone with no transfer to the owner answers `409`; the 21st claim of a day
-      on one sheet answers `429`.
+- [ ] A claim for someone who cannot pay the owner anything answers `409`, an amount above the
+      limit `400`; the 21st claim of a day on one sheet answers `429`.
 - [ ] "Sau 7 ngày" / "sau 30 ngày" stop the link at that time; "khi sổ đã thanh toán xong" stops
       it once balances are settled and it stays stopped; "Thu hồi liên kết" stops it at once and a
       new link has a new address.
