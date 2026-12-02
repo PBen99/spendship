@@ -250,6 +250,30 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   mới. Số dư và lịch sử được giữ nguyên."; "Chuyển phần của Huy cho người khác" / "Dùng khi thêm
   nhầm Huy. Số dư sẽ được tính lại." (replace the spec 005 and 006 texts).
 
+## Read-only link (spec 008)
+- "Chia sẻ tóm tắt": switch "Kèm liên kết chỉ xem" / "Mở được mà không cần tài khoản"; summary line
+  "Xem mọi khoản chi: ‹URL›"; "Liên kết hết hạn" with "sau 7 ngày", "sau 30 ngày", "khi sổ đã thanh
+  toán xong"; "Hết hạn 3/12/2026" / "Hết hạn khi sổ đã thanh toán xong"; "Xem trước những gì họ
+  thấy"; "Thu hồi liên kết", confirm "Thu hồi liên kết?" / "Ai có liên kết sẽ không mở được sổ
+  nữa." with "Thu hồi" and "Giữ lại".
+- "Thành viên": "Xem trước liên kết".
+- Guest page: "SPENDSHIP", chip "Chỉ xem", "Linh Tran chia sẻ · cập nhật hôm nay 9:12" (or "hôm qua
+  18:20", "3/11 18:20"); "Bạn là ai?"; "Chọn tên của bạn để xem phần của bạn."; cards "Bạn nợ Linh"
+  / "Bạn nợ tổng cộng" / "Bạn sẽ nhận" / "Bạn không nợ ai" with "Sổ này đã cân bằng với bạn.";
+  lines "An 200.000 ₫ · hỏi An để biết chi tiết", "An trả bạn 120.000 ₫"; payment hint "Chuyển khoản
+  đến Vietcombank •••• 4821" / "Quét mã QR trong ứng dụng ngân hàng"; button "Tôi đã trả Linh",
+  confirm "Báo đã trả 300.000 ₫ cho Linh?" with "Đã trả" and "Chưa", after it "Đã báo trả 300.000 ₫
+  · chờ Linh xác nhận."; list "Khoản chi của Huy", rows "Linh trả" / "Bạn trả", empty "Chưa có
+  khoản chi nào có phần của Huy."; card "Muốn tự thêm khoản chi?" / "Tạo tài khoản miễn phí và giữ
+  lại lịch sử của bạn." with "Đăng ký".
+- Invalid link: "Liên kết không còn dùng được" / "Liên kết đã hết hạn hoặc đã bị thu hồi. Hãy hỏi
+  người gửi để lấy liên kết mới."
+- "Thanh toán": section "Chờ xác nhận", row "Huy báo đã trả bạn 300.000 ₫" with "hôm nay 9:12",
+  buttons "Xác nhận" and "Bỏ qua"; confirm "Bỏ qua báo trả của Huy?" / "Không có khoản thanh toán
+  nào được ghi." with "Bỏ qua" and "Giữ lại".
+- API: too many claims "Đã báo trả quá nhiều lần hôm nay. Hãy thử lại vào ngày mai."; nothing to
+  pay "Bạn không có khoản nào cần trả cho Linh."
+
 ## Settings (spec 012)
 - Page title and tab: "Cài đặt". Sections: "Chung", "Tài khoản".
 - Account card sub-line: "‹tên người dùng› · tài khoản cục bộ" / "‹tên người dùng› · tài khoản Google".
