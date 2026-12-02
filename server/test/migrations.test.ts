@@ -123,3 +123,37 @@ describe("0007_share_links", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM payment_claims").get()).toMatchObject({ n: 0 });
   });
 });
+
+describe("0008_invites", () => {
+  it("gives owners their role, points old claims at the owner, and keeps one spot per account", () => {
+    const { sqlite } = dbUpTo("0007_share_links.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1), ('u2', 'huy', 'Huy', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Trip', 'VND', 1, 1)`);
+    db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES
+      ('a', 's1', 'Linh Tran', 'u1', 1), ('b', 's1', 'Huy', NULL, 2), ('c', 's1', 'Mai', NULL, 3)`);
+    db.exec(`INSERT INTO payment_claims (id, sheet_id, participant_id, amount, created_at) VALUES ('c1', 's1', 'b', 1000, 1)`);
+
+    db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0008_invites.sql"), "utf8"));
+
+    expect(db.prepare("SELECT id, role FROM participants ORDER BY id").all()).toEqual([
+      { id: "a", role: "owner" },
+      { id: "b", role: null },
+      { id: "c", role: null },
+    ]);
+    expect(db.prepare("SELECT to_participant, created_by FROM payment_claims").get()).toEqual({ to_participant: "a", created_by: null });
+    db.exec("UPDATE participants SET user_id = 'u2', role = 'editor' WHERE id = 'b'");
+    expect(() => db.exec("UPDATE participants SET user_id = 'u2', role = 'viewer' WHERE id = 'c'")).toThrow();
+    expect(() => db.exec("UPDATE participants SET role = 'boss' WHERE id = 'b'")).toThrow();
+    // One open claim per payer and receiver.
+    db.exec(`INSERT INTO payment_claims (id, sheet_id, participant_id, to_participant, amount, created_at) VALUES ('c2', 's1', 'b', 'c', 1000, 1)`);
+    expect(() =>
+      db.exec(`INSERT INTO payment_claims (id, sheet_id, participant_id, to_participant, amount, created_at) VALUES ('c3', 's1', 'b', 'a', 1000, 1)`),
+    ).toThrow();
+
+    db.exec(`INSERT INTO invites (token, sheet_id, participant_id, role, created_at, expires_at) VALUES ('t', 's1', 'c', 'viewer', 1, 2)`);
+    expect(() => db.exec(`INSERT INTO invites (token, sheet_id, participant_id, role, created_at, expires_at) VALUES ('u', 's1', 'c', 'owner', 1, 2)`)).toThrow();
+    db.exec("DELETE FROM sheets WHERE id = 's1'");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM invites").get()).toMatchObject({ n: 0 });
+  });
+});

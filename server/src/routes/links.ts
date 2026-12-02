@@ -4,11 +4,12 @@ import type { AppEnv } from "../env";
 import { base64Url } from "../lib/crypto";
 import { notFound, readJson } from "../lib/json";
 import { requireUser } from "../middleware/require-user";
-import { paymentLimit } from "../shared/balances";
-import { DEFAULT_EXPIRY, expiresAt, isExpiry, linkActive, type Expiry } from "../shared/share-links";
+import { PAYMENT_MESSAGES, paymentLimit } from "../shared/balances";
+import { vietnamDayStart } from "../shared/dates";
+import { CLAIM_LIMIT_PER_DAY, CLAIM_MESSAGES, DEFAULT_EXPIRY, expiresAt, isExpiry, linkActive, type Expiry } from "../shared/share-links";
 import type { Claim, ShareLink } from "../shared/types";
-import { balanceOf, isSettled, ownerOf, participantBalances } from "./balance-queries";
-import { loadOwnedSheet } from "./sheets";
+import { sheetFor } from "./access";
+import { balanceOf, isSettled, participantBalances } from "./balance-queries";
 
 export type LinkRow = {
   token: string;
@@ -20,7 +21,7 @@ export type LinkRow = {
   revoked_at: number | null;
 };
 
-type ClaimRow = { id: string; participant_id: string; amount: number; created_at: number };
+type ClaimRow = { id: string; participant_id: string; to_participant: string; amount: number; created_at: number };
 
 const toLink = (r: LinkRow): ShareLink => ({
   token: r.token,
@@ -29,7 +30,13 @@ const toLink = (r: LinkRow): ShareLink => ({
   showPayment: r.show_payment === 1,
 });
 
-const toClaim = (r: ClaimRow): Claim => ({ id: r.id, participantId: r.participant_id, amount: r.amount, createdAt: r.created_at });
+const toClaim = (r: ClaimRow): Claim => ({
+  id: r.id,
+  participantId: r.participant_id,
+  to: r.to_participant,
+  amount: r.amount,
+  createdAt: r.created_at,
+});
 
 /** Closes claims; bind `closed_at` first, then the WHERE values. */
 export const closeClaims = (how: "confirmed" | "dismissed" | "settled" | "replaced", where: string) =>
@@ -71,8 +78,8 @@ export const links = new Hono<AppEnv>();
 links.use("/sheets/*", requireUser);
 
 links.get("/sheets/:id/link", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "owner");
+  if (sheet instanceof Response) return sheet;
   const link = await activeLink(c.env.DB, sheet.id, Date.now());
   return c.json({ link: link ? toLink(link) : null });
 });
@@ -80,8 +87,9 @@ links.get("/sheets/:id/link", async (c) => {
 /** POST creates the link (or returns the working one); PATCH changes the working one. */
 for (const method of ["post", "patch"] as const) {
   links[method]("/sheets/:id/link", async (c) => {
-    const sheet = await loadOwnedSheet(c, c.req.param("id"));
-    if (!sheet || (method === "post" && sheet.members < 2)) return notFound(c);
+    const sheet = await sheetFor(c, c.req.param("id"), "owner");
+    if (sheet instanceof Response) return sheet;
+    if (method === "post" && sheet.members < 2) return notFound(c);
     const changes = linkChanges(await readJson(c));
     if (!changes) return c.json({ error: "bad_request" }, 400);
     const db = c.env.DB;
@@ -118,49 +126,94 @@ for (const method of ["post", "patch"] as const) {
 }
 
 links.delete("/sheets/:id/link", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "owner");
+  if (sheet instanceof Response) return sheet;
   await c.env.DB.prepare("UPDATE share_links SET revoked_at = ? WHERE sheet_id = ? AND revoked_at IS NULL")
     .bind(Date.now(), sheet.id)
     .run();
   return c.body(null, 204);
 });
 
+/**
+ * Open claims of the sheet that involve the signed-in user: `claims` sent to them, to confirm or dismiss,
+ * and `sent` by them, waiting for the receiver (specs 008, 009). A claim whose payer can no longer pay
+ * its receiver anything closes by itself.
+ */
 links.get("/sheets/:id/claims", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "read");
+  if (sheet instanceof Response) return sheet;
   const db = c.env.DB;
   const [rows, claims] = await Promise.all([
     participantBalances(db, "s.id = ?", [sheet.id]),
     db
       .prepare(
-        `SELECT id, participant_id, amount, created_at FROM payment_claims
-          WHERE sheet_id = ? AND closed_at IS NULL ORDER BY created_at DESC`,
+        `SELECT id, participant_id, to_participant, amount, created_at FROM payment_claims
+          WHERE sheet_id = ? AND closed_at IS NULL AND (to_participant = ?2 OR participant_id = ?2) ORDER BY created_at DESC`,
       )
-      .bind(sheet.id)
+      .bind(sheet.id, sheet.me)
       .all<ClaimRow>(),
   ]);
-  // A claim whose person can no longer pay the owner anything closes by itself.
-  const owner = ownerOf(rows);
   const balance = new Map(rows.map((r) => [r.id, balanceOf(r)]));
   const open: ClaimRow[] = [];
   const done: ClaimRow[] = [];
   for (const cl of claims.results) {
-    const canPay = owner !== undefined && paymentLimit(balance.get(cl.participant_id) ?? 0, balanceOf(owner)) > 0;
+    const canPay = paymentLimit(balance.get(cl.participant_id) ?? 0, balance.get(cl.to_participant) ?? 0) > 0;
     (canPay ? open : done).push(cl);
   }
   if (done.length > 0) {
     const now = Date.now();
     await db.batch(done.map((cl) => db.prepare(closeClaims("settled", "id = ?")).bind(now, cl.id)));
   }
-  return c.json({ claims: open.map(toClaim) });
+  return c.json({
+    claims: open.filter((cl) => cl.to_participant === sheet.me).map(toClaim),
+    sent: open.filter((cl) => cl.participant_id === sheet.me).map(toClaim),
+  });
+});
+
+/** "Tôi đã trả ‹tên›" from a member to another member (spec 009). */
+links.post("/sheets/:id/claims", async (c) => {
+  const sheet = await sheetFor(c, c.req.param("id"), "read");
+  if (sheet instanceof Response) return sheet;
+  const db = c.env.DB;
+  const now = Date.now();
+  const userId = c.var.user.id;
+  const [rows, today] = await Promise.all([
+    participantBalances(db, "s.id = ?", [sheet.id]),
+    db
+      .prepare("SELECT COUNT(*) AS n FROM payment_claims WHERE sheet_id = ? AND created_by = ? AND created_at >= ?")
+      .bind(sheet.id, userId, vietnamDayStart(now))
+      .first<number>("n"),
+  ]);
+  const { toParticipantId, amount } = await readJson(c);
+  const from = rows.find((r) => r.id === sheet.me);
+  const to = rows.find((r) => r.id === toParticipantId && r.user_id !== null && r.id !== sheet.me);
+  if (!from || !to) return notFound(c);
+  const limit = paymentLimit(balanceOf(from), balanceOf(to));
+  if (limit === 0) return c.json({ errors: { amount: CLAIM_MESSAGES.nothing(to.name) } }, 409);
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
+    return c.json({ errors: { amount: PAYMENT_MESSAGES.amount } }, 400);
+  }
+  if (amount > limit) return c.json({ errors: { amount: PAYMENT_MESSAGES.over(limit) } }, 400);
+  if ((today ?? 0) >= CLAIM_LIMIT_PER_DAY) return c.json({ errors: { amount: CLAIM_MESSAGES.tooMany } }, 429);
+
+  const claim: Claim = { id: crypto.randomUUID(), participantId: from.id, to: to.id, amount, createdAt: now };
+  await db.batch([
+    db.prepare(closeClaims("replaced", "participant_id = ? AND to_participant = ?")).bind(now, from.id, to.id),
+    db
+      .prepare(
+        `INSERT INTO payment_claims (id, sheet_id, participant_id, to_participant, amount, created_by, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(claim.id, sheet.id, from.id, to.id, amount, userId, now),
+  ]);
+  return c.json({ claim }, 201);
 });
 
 links.post("/sheets/:id/claims/:claimId/dismiss", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
-  const { meta } = await c.env.DB.prepare(closeClaims("dismissed", "id = ? AND sheet_id = ?"))
-    .bind(Date.now(), c.req.param("claimId"), sheet.id)
+  const sheet = await sheetFor(c, c.req.param("id"), "read");
+  if (sheet instanceof Response) return sheet;
+  const { meta } = await c.env.DB.prepare(closeClaims("dismissed", "id = ? AND sheet_id = ? AND to_participant = ?"))
+    .bind(Date.now(), c.req.param("claimId"), sheet.id, sheet.me)
     .run();
   return meta.changes === 0 ? notFound(c) : c.body(null, 204);
 });

@@ -3,13 +3,53 @@ import { formatMoney, percentChange } from "@shared/money";
 import type { Sheet, Summary } from "@shared/types";
 import { useApi } from "../api";
 import { useAuth } from "../auth";
-import { BottomNav, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials } from "../components";
-import { Link } from "../router";
+import { useState, type FormEvent } from "react";
+import { BottomNav, Dialog, DialogClose, Field, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials } from "../components";
+import { joinPath } from "../join";
+import { Link, navigate } from "../router";
+
+/** "Dán liên kết mời" (spec 009): opens the claim page of an invite link pasted from a chat. */
+function PasteInvite({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  function open(e: FormEvent) {
+    e.preventDefault();
+    const path = joinPath(text);
+    if (path) navigate(path);
+    else setError("Đây không phải liên kết mời Spendship.");
+  }
+  return (
+    <Dialog title="Dán liên kết mời" onClose={onClose}>
+      <form onSubmit={open} noValidate>
+        <Field
+          id="invite-link"
+          label="Liên kết mời"
+          icon="mail"
+          autoComplete="off"
+          autoCapitalize="none"
+          value={text}
+          error={error}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(null);
+          }}
+        />
+        <div className="dialog-actions">
+          <DialogClose className="btn secondary">Hủy</DialogClose>
+          <button className="btn primary" type="submit">
+            Mở
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
 
 export function Home() {
   const { user } = useAuth();
   const month = monthOf(localToday());
   const summary = useApi<Summary>(`/api/summary?month=${month}`);
+  const [pasting, setPasting] = useState(false);
   const sheetsRes = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${month}`);
   if (!user) return null;
 
@@ -19,7 +59,9 @@ export function Home() {
   const hasSheets = sheets.length > 0;
   const total = hasSheets ? (ready?.month.totals.VND ?? 0) : 0;
 
-  const addHref = hasSheets ? `/sheets/${sheets[0]!.id}/expenses/new` : "/sheets/new";
+  // The newest sheet the user may add to; a viewer adds nothing (spec 009).
+  const target = sheets.find((s) => s.role !== "viewer");
+  const addHref = target ? `/sheets/${target.id}/expenses/new` : "/sheets/new";
   const unsettled = sheets.filter((s) => !s.settled);
   const settleHref = unsettled.length === 1 ? `/sheets/${encodeURIComponent(unsettled[0]!.id)}/settle` : "/settle";
 
@@ -126,10 +168,15 @@ export function Home() {
                 <Icon name="plus" />
                 Tạo sổ
               </Link>
+              <button className="btn outline" type="button" onClick={() => setPasting(true)}>
+                <Icon name="mail" />
+                Tôi có lời mời
+              </button>
             </section>
           )}
         </>
       )}
+      {pasting ? <PasteInvite onClose={() => setPasting(false)} /> : null}
       <BottomNav current="home" />
     </main>
   );

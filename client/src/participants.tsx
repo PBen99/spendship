@@ -7,10 +7,10 @@ import { Link } from "./router";
 const OWNER_COLOR = "#5b5bd6";
 const COLORS = ["#0f7b6c", "#b2472f", "#8a3fa0"];
 
-/** How a person reads as a subject: "Bạn" for the owner, the name otherwise, "" when unknown. */
-export function payerName(p: Pick<Participant, "isOwner" | "name"> | undefined): string {
+/** How a person reads as a subject: "Bạn" for the viewer, the name otherwise, "" when unknown. */
+export function payerName(p: Pick<Participant, "isMe" | "name"> | undefined): string {
   if (!p) return "";
-  return p.isOwner ? "Bạn" : p.name;
+  return p.isMe ? "Bạn" : p.name;
 }
 
 /** Initials on a coloured disc; index 0 is the owner, the others cycle through the palette. */

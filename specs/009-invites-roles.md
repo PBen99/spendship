@@ -1,6 +1,6 @@
 # 009 – Invites and roles
 
-Status: draft
+Status: in progress
 
 ## Goal
 Until now only the owner can open a shared sheet: the other participants are names (spec 005),
@@ -92,9 +92,12 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   "Số dư của bạn · ‹vai trò›", "Bạn trả" on their own expenses, "phần của bạn". A viewer gets no
   "Thêm" action, no floating add button, and no "Sửa" or "Hủy khoản chi" on the expense detail.
 - **Drafts** are seen only by the user who created them, in every sheet (the owner included).
-  Before this spec every draft was the owner's, so nothing changes for existing data.
-- **Expense detail:** "Người tạo" shows the creator ("Bạn" or their participant name). Each
-  History line ends with who made the change: "· Bạn" or "· ‹tên›".
+  Before this spec every draft was the owner's, so nothing changes for existing data. For the same
+  reason only the creator can turn an expense back into a draft: others do not see "Chuyển về nháp"
+  on a Ready or Void expense.
+- **Expense detail:** "Người tạo" shows the creator ("Bạn" or their participant name). Once someone
+  other than the viewer created or changed the expense, each History line ends with who made it:
+  "· Bạn" or "· ‹tên›" (so private sheets look as before).
 - **Sheet options (⋯):** the owner keeps "Sửa sổ" and "Thành viên"; a member gets "Thành viên"
   and "Rời sổ".
 - **"Thành viên" for a member:** the same list, read-only: no add field, no role choice, no
@@ -108,11 +111,11 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   "Người chỉnh sửa" / "Người xem". A change applies at once to the member's next request.
 - "Xóa" on a member opens the remove page of specs 005/007 with one more choice on top:
   "Chỉ thu hồi quyền truy cập" ("‹tên› không mở được sổ nữa. Tên, khoản chi và số dư vẫn ở lại."),
-  the default for members. It turns the member back into a name-only participant who can be
-  invited again. The existing "Giữ ‹tên›…" and "Chuyển phần của ‹tên›…" choices also end the
+  the default for members, with the button "Thu hồi quyền truy cập". It turns the member back into a
+  name-only participant who can be invited again. The existing "Giữ ‹tên›…" and "Chuyển phần của ‹tên›…" choices also end the
   member's access.
-- **"Rời sổ" (member):** "Rời ‹sổ›?" / "Bạn sẽ không mở được sổ này nữa. Tên ‹tên›, các khoản chi
-  và số dư vẫn ở lại trong sổ." with "Rời sổ" and "Ở lại". The participant becomes name-only again
+- **"Rời sổ" (member):** "Rời ‹sổ›?" / "Bạn sẽ không mở được sổ này nữa. Tên của bạn, các khoản
+  chi và số dư vẫn ở lại trong sổ." with "Rời sổ" and "Ở lại". The participant becomes name-only again
   and the app goes to Home.
 - Deleting a sheet (spec 015) deletes it for every member. When the sheet has members besides the
   owner, the confirmation adds "‹N› thành viên có tài khoản sẽ không mở được sổ này nữa."
@@ -143,6 +146,7 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   |---|---|---|---|
   | Open the sheet, its expenses, members, balances, payments, Statistics | ✓ | ✓ | ✓ |
   | Add, edit, void any Ready expense; own drafts | ✓ | ✓ | – |
+  | Turn an expense they created back into a draft | ✓ | ✓ | – |
   | Record a payment they receive; send "Tôi đã trả" to a member | ✓ | ✓ | ✓ |
   | Record any payment; undo any payment | ✓ | – | – |
   | Undo a payment they recorded | ✓ | ✓ | ✓ |
@@ -228,7 +232,7 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
 - [ ] Private sheets and sheets without members behave exactly as before.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations above.
-- [ ] Typecheck, tests and build pass.
+- [x] Typecheck, tests and build pass.
 
 ## Out of scope
 - Inviting by username, searching for users, the username tip on Home.
@@ -240,21 +244,21 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
 - Per-expense rights (e.g. only the creator may edit).
 
 ## Tasks
-- [ ] Copy: add the "Invites and roles (spec 009)" section to `ui-copy-vi.md`.
-- [ ] Migration: `participants.role` with the owner backfill and the unique index, `invites`,
+- [x] Copy: add the "Invites and roles (spec 009)" section to `ui-copy-vi.md`.
+- [x] Migration: `participants.role` with the owner backfill and the unique index, `invites`,
       the receiver and sender on `payment_claims`.
-- [ ] Server: one access helper (in sheet, role) used by every sheet, expense, participant,
+- [x] Server: one access helper (in sheet, role) used by every sheet, expense, participant,
       balance, payment, claim and stats route instead of `owner_id`; drafts by creator; status
       guard on expense status changes; tests for `404` / `403` per role.
-- [ ] Server: invite endpoints, claim, end access, leave, role change; tests including the race on
+- [x] Server: invite endpoints, claim, end access, leave, role change; tests including the race on
       a spot and the usable-invite rules.
-- [ ] Server: payments recorded by the receiver, member claims, member payment info for "Mã QR";
+- [x] Server: payments recorded by the receiver, member claims, member payment info for "Mã QR";
       tests including the guest response-body check.
-- [ ] Client: return-to after sign-in / sign-up / Google; the `/join/:token` page and its states;
+- [x] Client: return-to after sign-in / sign-up / Google; the `/join/:token` page and its states;
       "Tôi có lời mời".
-- [ ] Client: "Thành viên" sections, invite dialog, role choice, "Chỉ thu hồi quyền truy cập";
+- [x] Client: "Thành viên" sections, invite dialog, role choice, "Chỉ thu hồi quyền truy cập";
       the member's read-only view; "Rời sổ"; the delete-sheet text.
-- [ ] Client: member view of Home, "Sổ", the sheet page, expense detail and History; role-based
+- [x] Client: member view of Home, "Sổ", the sheet page, expense detail and History; role-based
       controls; "Thanh toán" for members (record, "Tôi đã trả", "Chờ xác nhận", "Mã QR").
 - [ ] Manual check of every acceptance criterion on the deployed site with two accounts, light and
       dark; set `Status: done`.

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { METHOD_LABELS, type Transfer } from "@shared/balances";
 import { localToday, shortDate, updatedTime } from "@shared/dates";
 import { formatMoney } from "@shared/money";
-import type { Balance, Balances, Claim, Payment, PaymentInfo, Sheet } from "@shared/types";
+import type { Account, Balance, Balances, Claim, Payment, PaymentInfo, Sheet } from "@shared/types";
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, useApi } from "../api";
 import { balanceTone, pairTitle, signedMoney, transferTone, useSettleView, type People } from "../balances";
@@ -66,12 +66,13 @@ function SettleBody({
   const today = localToday();
 
   const [open, setOpen] = useState<string | null>(null);
-  const [qr, setQr] = useState<Transfer | null>(null);
+  const [qr, setQr] = useState<{ t: Transfer; account: Account | PaymentInfo } | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [undo, setUndo] = useState<Payment | null>(null);
-  const claimsRes = useApi<{ claims: Claim[] }>(`/api/sheets/${encodeURIComponent(id)}/claims`);
+  const claimsRes = useApi<{ claims: Claim[]; sent: Claim[] }>(`/api/sheets/${encodeURIComponent(id)}/claims`);
   const [dismiss, setDismiss] = useState<Claim | null>(null);
-  const ownerId = balances.balances.find((b) => b.participant.isOwner)?.participant.id ?? "";
+  const [claiming, setClaiming] = useState<Transfer | null>(null);
+  const isOwner = sheet.role === "owner";
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -105,7 +106,24 @@ function SettleBody({
     }
   }
 
+  /** "Tôi đã trả ‹tên›" (spec 009): tells the receiver, who records the payment. */
+  async function claimConfirmed(t: Transfer) {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await api(`/api/sheets/${encodeURIComponent(id)}/claims`, { method: "POST", body: { toParticipantId: t.to, amount: t.amount } });
+      setClaiming(null);
+      claimsRes.reload();
+    } catch (err) {
+      setClaiming(null);
+      if (!guard(err)) setFailed(failureText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const claims = claimsRes.data?.claims ?? [];
+  const sent = claimsRes.data?.sent ?? [];
   const history = showAll ? balances.payments : balances.payments.slice(0, HISTORY_SIZE);
 
   return (
@@ -115,9 +133,13 @@ function SettleBody({
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">Thanh toán</h1>
-        <Link className="icon-btn" href={`${base}/settle/share`} aria-label="Chia sẻ tóm tắt">
-          <Icon name="share" />
-        </Link>
+        {isOwner ? (
+          <Link className="icon-btn" href={`${base}/settle/share`} aria-label="Chia sẻ tóm tắt">
+            <Icon name="share" />
+          </Link>
+        ) : (
+          <span />
+        )}
       </div>
       <p className="page-sub">
         {sheet.name} · {transfers.length > 0 ? `${transfers.length} khoản cần chuyển` : "đã thanh toán xong"}
@@ -133,7 +155,7 @@ function SettleBody({
             {claims.map((cl) => {
               const who = people.get(cl.participantId)?.participant;
               const name = who?.name ?? "";
-              const pay = `${base}/settle/pay?from=${encodeURIComponent(cl.participantId)}&to=${encodeURIComponent(ownerId)}&claim=${encodeURIComponent(cl.id)}`;
+              const pay = `${base}/settle/pay?from=${encodeURIComponent(cl.participantId)}&to=${encodeURIComponent(cl.to)}&claim=${encodeURIComponent(cl.id)}`;
               return (
                 <li key={cl.id} className="claim">
                   <Avatar name={name} index={who?.position ?? 1} size={40} />
@@ -171,9 +193,18 @@ function SettleBody({
           {transfers.map((t) => {
             const key = `${t.from}-${t.to}`;
             const from = people.get(t.from)!.participant;
+            const to = people.get(t.to)!.participant;
             const tone = transferTone(people, t);
             const expanded = open === key;
-            const toOwner = tone === "positive";
+            const toMe = tone === "positive";
+            const fromMe = tone === "negative";
+            // "Mã QR": the viewer's own account when they receive, the receiver's when the viewer pays a member.
+            const account = toMe ? info : fromMe && to.member ? (balances.accounts[t.to] ?? null) : null;
+            // The owner records any payment, a member the ones they receive (spec 009).
+            const canRecord = isOwner || toMe;
+            // A member who pays another member tells them; a name-only receiver's payment is the owner's to record.
+            const canClaim = fromMe && to.member && !isOwner;
+            const claim = sent.find((cl) => cl.to === t.to);
             return (
               <li key={key} className="transfer">
                 <div className="transfer-head">
@@ -201,18 +232,29 @@ function SettleBody({
                   >
                     Chi tiết
                   </button>
-                  {toOwner && info ? (
-                    <button type="button" className="btn secondary small" onClick={() => setQr(t)}>
+                  {account ? (
+                    <button type="button" className="btn secondary small" onClick={() => setQr({ t, account })}>
                       Mã QR
                     </button>
                   ) : null}
-                  <Link
-                    className="btn primary small"
-                    href={`${base}/settle/pay?from=${encodeURIComponent(t.from)}&to=${encodeURIComponent(t.to)}`}
-                  >
-                    Đánh dấu đã trả
-                  </Link>
+                  {canRecord ? (
+                    <Link
+                      className="btn primary small"
+                      href={`${base}/settle/pay?from=${encodeURIComponent(t.from)}&to=${encodeURIComponent(t.to)}`}
+                    >
+                      Đánh dấu đã trả
+                    </Link>
+                  ) : canClaim && !claim ? (
+                    <button type="button" className="btn primary small" onClick={() => setClaiming(t)}>
+                      Tôi đã trả {to.name}
+                    </button>
+                  ) : null}
                 </div>
+                {canClaim && claim ? (
+                  <p className="member-sub claim-sent">
+                    Đã báo trả {formatMoney(claim.amount)} · chờ {to.name} xác nhận.
+                  </p>
+                ) : null}
               </li>
             );
           })}
@@ -285,21 +327,21 @@ function SettleBody({
         </section>
       ) : null}
 
-      {qr && info ? (
-        <Dialog title="Mã QR" text={`${pairTitle(people, qr, "trả")} ${formatMoney(qr.amount)}`} onClose={() => setQr(null)}>
+      {qr ? (
+        <Dialog title="Mã QR" text={`${pairTitle(people, qr.t, "trả")} ${formatMoney(qr.t.amount)}`} onClose={() => setQr(null)}>
           <div className="qr-dialog">
             <QrCode
               payload={vietqrPayload({
-                bin: info.bankBin,
-                accountNumber: info.accountNumber,
-                amount: qr.amount,
-                note: `${sheet.name} ${people.get(qr.from)?.participant.name ?? ""}`,
+                bin: qr.account.bankBin,
+                accountNumber: qr.account.accountNumber,
+                amount: qr.t.amount,
+                note: `${sheet.name} ${people.get(qr.t.from)?.participant.name ?? ""}`,
               })}
               label="Mã QR thanh toán"
               size={220}
             />
             <span className="member-sub">
-              {info.bankName} {maskAccount(info.accountNumber)}
+              {qr.account.bankName} {maskAccount(qr.account.accountNumber)}
             </span>
           </div>
           <div className="dialog-actions">
@@ -319,6 +361,20 @@ function SettleBody({
           }}
           onClose={() => setPayment(null)}
         />
+      ) : null}
+
+      {claiming ? (
+        <Dialog
+          title={`Báo đã trả ${formatMoney(claiming.amount)} cho ${people.get(claiming.to)?.participant.name ?? ""}?`}
+          onClose={() => setClaiming(null)}
+        >
+          <div className="dialog-actions">
+            <DialogClose className="btn secondary">Chưa</DialogClose>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => claimConfirmed(claiming)}>
+              Đã trả
+            </button>
+          </div>
+        </Dialog>
       ) : null}
 
       {dismiss ? (
@@ -349,7 +405,7 @@ function SettleBody({
 }
 
 function BalanceDetail({ b }: { b: Balance }) {
-  const name = b.participant.isOwner ? "bạn" : b.participant.name;
+  const name = b.participant.isMe ? "bạn" : b.participant.name;
   return (
     <div className="detail-card">
       <div className="detail-row">
@@ -405,9 +461,11 @@ function PaymentDialog({
     >
       {p.note ? <p className="payment-note">{p.note}</p> : null}
       <div className="dialog-actions">
-        <button type="button" className="btn secondary danger" onClick={onUndo}>
-          Hoàn tác thanh toán
-        </button>
+        {p.canUndo ? (
+          <button type="button" className="btn secondary danger" onClick={onUndo}>
+            Hoàn tác thanh toán
+          </button>
+        ) : null}
         <DialogClose className="btn primary">Đóng</DialogClose>
       </div>
     </Dialog>

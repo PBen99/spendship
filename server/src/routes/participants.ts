@@ -4,14 +4,18 @@ import { notFound, readJson } from "../lib/json";
 import { str } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
-import type { Participant } from "../shared/types";
+import type { Participant, Role } from "../shared/types";
+import { sheetFor, sheetOrder } from "./access";
 import { POSITION, balanceOf, participantBalances } from "./balance-queries";
-import { loadOwnedSheet, touchSheet } from "./sheets";
+import { touchSheet } from "./sheets";
 
 type ParticipantRow = {
   id: string;
   name: string;
   user_id: string | null;
+  role: Role | null;
+  username: string | null;
+  invited: number;
   removed_at: number | null;
   created_at: number;
   expense_count: number;
@@ -23,11 +27,15 @@ export const participants = new Hono<AppEnv>();
 
 participants.use("/participants/*", requireUser);
 
-function toParticipant(r: ParticipantRow, balance: number): Participant {
+function toParticipant(r: ParticipantRow, balance: number, me: string): Participant {
   return {
     id: r.id,
     name: r.name,
-    isOwner: r.user_id !== null,
+    isOwner: r.role === "owner",
+    isMe: r.user_id === me,
+    role: r.role,
+    username: r.username,
+    invited: r.invited === 1,
     removed: r.removed_at !== null,
     expenseCount: r.expense_count,
     paymentCount: r.payment_count,
@@ -46,26 +54,28 @@ const EXPENSES = `(SELECT COUNT(*) FROM expenses e
 const PAYMENTS = "(SELECT COUNT(*) FROM payments m WHERE m.from_participant = p.id OR m.to_participant = p.id)";
 
 participants.get("/sheets/:id/participants", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "read");
+  if (sheet instanceof Response) return sheet;
   const [{ results }, rows] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT p.id, p.name, p.user_id, p.removed_at, p.created_at, ${POSITION} AS position,
-              ${EXPENSES} AS expense_count, ${PAYMENTS} AS payment_count
-         FROM participants p WHERE p.sheet_id = ?
-        ORDER BY p.removed_at IS NOT NULL, p.user_id IS NULL, p.created_at, p.rowid`,
+      `SELECT p.id, p.name, p.user_id, p.role, u.username, p.removed_at, p.created_at, ${POSITION} AS position,
+              ${EXPENSES} AS expense_count, ${PAYMENTS} AS payment_count,
+              EXISTS (SELECT 1 FROM invites i WHERE i.participant_id = p.id AND i.used_at IS NULL
+                         AND i.cancelled_at IS NULL AND i.expires_at > ?) AS invited
+         FROM participants p LEFT JOIN users u ON u.id = p.user_id WHERE p.sheet_id = ?
+        ORDER BY p.removed_at IS NOT NULL, ${sheetOrder("p")}`,
     )
-      .bind(sheet.id)
+      .bind(Date.now(), sheet.id)
       .all<ParticipantRow>(),
     participantBalances(c.env.DB, "s.id = ?", [sheet.id]),
   ]);
   const balances = new Map(rows.map((r) => [r.id, balanceOf(r)]));
-  return c.json({ participants: results.map((r) => toParticipant(r, balances.get(r.id) ?? 0)) });
+  return c.json({ participants: results.map((r) => toParticipant(r, balances.get(r.id) ?? 0, c.var.user.id)) });
 });
 
 participants.post("/sheets/:id/participants", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "owner");
+  if (sheet instanceof Response) return sheet;
   const body = await readJson(c);
   const name = str(body.name).trim();
   const { results } = await c.env.DB.prepare("SELECT name FROM participants WHERE sheet_id = ? AND removed_at IS NULL")
@@ -86,34 +96,74 @@ participants.post("/sheets/:id/participants", async (c) => {
     ),
     touchSheet(c.env.DB, sheet.id, now),
   ]);
-  const participant: Participant = { id, name, isOwner: false, removed: false, expenseCount: 0, paymentCount: 0, position, balance: 0 };
+  const participant: Participant = {
+    id,
+    name,
+    isOwner: false,
+    isMe: false,
+    role: null,
+    username: null,
+    invited: false,
+    removed: false,
+    expenseCount: 0,
+    paymentCount: 0,
+    position,
+    balance: 0,
+  };
   return c.json({ participant }, 201);
 });
 
-/** A participant of a sheet owned by the signed-in user; `use_count` counts the expenses and payments they are in. */
-async function loadOwnedParticipant(c: AppContext, id: string) {
-  return c.env.DB.prepare(
-    `SELECT p.id, p.sheet_id, p.user_id, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS use_count
-       FROM participants p JOIN sheets s ON s.id = p.sheet_id
-      WHERE p.id = ? AND s.owner_id = ?`,
+/**
+ * A participant of a sheet the signed-in user owns; `use_count` counts the expenses and payments they
+ * are in. A member of the sheet who is not the owner gets 403, anyone else 404.
+ */
+async function ownedParticipant(c: AppContext, id: string) {
+  const p = await c.env.DB.prepare(
+    `SELECT p.id, p.sheet_id, p.user_id, p.role, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS use_count
+       FROM participants p WHERE p.id = ?`,
   )
-    .bind(id, c.var.user.id)
-    .first<{ id: string; sheet_id: string; user_id: string | null; removed_at: number | null; use_count: number }>();
+    .bind(id)
+    .first<{ id: string; sheet_id: string; user_id: string | null; role: Role | null; removed_at: number | null; use_count: number }>();
+  if (!p) return notFound(c);
+  const sheet = await sheetFor(c, p.sheet_id, "owner");
+  return sheet instanceof Response ? sheet : p;
 }
 
+/** Ends a member's access: the participant becomes name-only again (spec 009). */
+export const UNLINK = "UPDATE participants SET user_id = NULL, role = NULL WHERE id = ?";
+
+participants.patch("/participants/:id", async (c) => {
+  const p = await ownedParticipant(c, c.req.param("id"));
+  if (p instanceof Response) return p;
+  const { role } = await readJson(c);
+  if (role !== "editor" && role !== "viewer") return c.json({ error: "bad_request" }, 400);
+  if (p.role !== "editor" && p.role !== "viewer") return c.json({ error: "not_member" }, 409);
+  await c.env.DB.prepare("UPDATE participants SET role = ? WHERE id = ?").bind(role, p.id).run();
+  return c.body(null, 204);
+});
+
 participants.delete("/participants/:id", async (c) => {
-  const p = await loadOwnedParticipant(c, c.req.param("id"));
-  if (!p) return notFound(c);
-  if (p.user_id !== null) return c.json({ error: "owner" }, 409);
+  const p = await ownedParticipant(c, c.req.param("id"));
+  if (p instanceof Response) return p;
+  if (p.role === "owner") return c.json({ error: "owner" }, 409);
   const db = c.env.DB;
   const now = Date.now();
   const moveTo = c.req.query("moveTo");
+
+  // "Chỉ thu hồi quyền truy cập": the person stays, without an account.
+  if (c.req.query("access") === "only") {
+    if (p.user_id === null) return c.json({ error: "not_member" }, 409);
+    await db.batch([db.prepare(UNLINK).bind(p.id), touchSheet(db, p.sheet_id, now)]);
+    return c.body(null, 204);
+  }
 
   if (moveTo === undefined) {
     await db.batch([
       p.use_count === 0
         ? db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id)
-        : db.prepare("UPDATE participants SET removed_at = ? WHERE id = ?").bind(now, p.id),
+        : db.prepare("UPDATE participants SET removed_at = ?, user_id = NULL, role = NULL WHERE id = ?").bind(now, p.id),
+      // A removed person can no longer be invited.
+      db.prepare("UPDATE invites SET cancelled_at = ? WHERE participant_id = ? AND used_at IS NULL AND cancelled_at IS NULL").bind(now, p.id),
       touchSheet(db, p.sheet_id, now),
     ]);
     return c.body(null, 204);

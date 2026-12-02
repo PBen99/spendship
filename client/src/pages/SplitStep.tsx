@@ -83,8 +83,8 @@ export function SplitStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey]);
 
-  const ownerId = people.find((p) => p.isOwner)?.id;
-  const label = (p: Participant) => (p.isOwner ? `${p.name} (bạn)` : p.name);
+  const ownerId = people.find((p) => p.isMe)?.id;
+  const label = (p: Participant) => (p.isMe ? `${p.name} (bạn)` : p.name);
   const indexOf = (p: Participant) => people.indexOf(p);
 
   function pick(next: "equal" | "exact") {

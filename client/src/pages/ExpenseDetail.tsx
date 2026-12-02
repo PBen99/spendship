@@ -39,8 +39,14 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   const e = data.expense;
   const muted = e.status === "void";
   const { secondary, primary } = ACTIONS[e.status];
+  // Viewers only look; only the creator may turn an expense back into a draft (spec 009).
+  const canEdit = e.role !== "viewer";
+  const showPrimary = primary.to !== "draft" || e.createdBy.isMe;
   const shown = e.split.shares.filter((s) => s.amount > 0);
-  const sharedSplit = e.sheetMembers > 1 || e.split.shares.some((s) => !s.isOwner);
+  const sharedSplit = e.sheetMembers > 1 || e.split.shares.some((s) => !s.isMe);
+  // Who made each change is told only once someone else is involved.
+  const someoneElse = !e.createdBy.isMe || e.history.some((h) => !h.by.isMe);
+  const who = (w: { name: string; isMe: boolean }) => (w.isMe ? "Bạn" : w.name);
   const leftover = e.amount !== null && !e.balanced ? e.amount - e.split.shares.reduce((n, s) => n + s.amount, 0) : 0;
   const backHref = `/sheets/${encodeURIComponent(e.sheetId)}?month=${monthOf(e.spentOn)}`;
 
@@ -104,7 +110,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">Khoản chi</h1>
-        {muted ? (
+        {muted || !canEdit ? (
           <span />
         ) : (
           <Link className="icon-btn" href={`/expenses/${encodeURIComponent(id)}/edit`} aria-label="Sửa khoản chi">
@@ -128,10 +134,10 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
           <span>Danh mục</span>
           <span>{e.category ? CATEGORY_LABELS[e.category] : "—"}</span>
         </div>
-        {e.sheetMembers > 1 || (e.payer && !e.payer.isOwner) ? (
+        {e.sheetMembers > 1 || (e.payer && !e.payer.isMe) ? (
           <div className="detail-row">
             <span>Người trả</span>
-            <span>{e.payer ? (e.payer.isOwner ? "Bạn" : e.payer.name) : "—"}</span>
+            <span>{e.payer ? who(e.payer) : "—"}</span>
           </div>
         ) : null}
         <div className="detail-row">
@@ -144,7 +150,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
         </div>
         <div className="detail-row">
           <span>Người tạo</span>
-          <span>Bạn</span>
+          <span>{who(e.createdBy)}</span>
         </div>
         <div className="detail-row">
           <span>Ghi chú</span>
@@ -160,7 +166,7 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
             </p>
             {shown.map((s) => (
               <div className="detail-row" key={s.participantId}>
-                <span>{s.isOwner ? "Bạn" : s.name}</span>
+                <span>{who(s)}</span>
                 <span>{formatMoney(s.amount)}</span>
               </div>
             ))}
@@ -172,24 +178,31 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
       <ul className="history">
         {e.history.map((h, i) => (
           <li key={i}>
-            <span>{historyText(h.kind, h.detail)}</span>
+            <span>
+              {historyText(h.kind, h.detail)}
+              {someoneElse ? ` · ${who(h.by)}` : ""}
+            </span>
             <span>{eventTime(h.at)}</span>
           </li>
         ))}
       </ul>
-      <div className="form-actions" style={{ marginTop: "auto" }}>
-        <button
-          className="btn secondary danger"
-          type="button"
-          disabled={busy}
-          onClick={() => run(secondary)}
-        >
-          {secondary.label}
-        </button>
-        <button className="btn primary" type="button" disabled={busy} onClick={() => run(primary)}>
-          {primary.label}
-        </button>
-      </div>
+      {canEdit ? (
+        <div className="form-actions" style={{ marginTop: "auto" }}>
+          <button
+            className="btn secondary danger"
+            type="button"
+            disabled={busy}
+            onClick={() => run(secondary)}
+          >
+            {secondary.label}
+          </button>
+          {showPrimary ? (
+            <button className="btn primary" type="button" disabled={busy} onClick={() => run(primary)}>
+              {primary.label}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {confirming ? (
         <ConfirmDialog
           title="Xóa vĩnh viễn khoản chi này?"

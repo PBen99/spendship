@@ -34,7 +34,8 @@ class Statement {
   }
 
   runSync() {
-    this.db.prepare(this.sql).run(...this.params);
+    const info = this.db.prepare(this.sql).run(...this.params);
+    return { success: true as const, meta: { changes: Number(info.changes) } };
   }
 }
 
@@ -52,14 +53,15 @@ export class SqliteD1 {
 
   async batch(statements: Statement[]) {
     this.db.exec("BEGIN");
+    const results = [];
     try {
-      for (const s of statements) s.runSync();
+      for (const s of statements) results.push(s.runSync());
       this.db.exec("COMMIT");
     } catch (err) {
       this.db.exec("ROLLBACK");
       throw err;
     }
-    return statements.map(() => ({ success: true }));
+    return results;
   }
 
   async exec(sql: string) {

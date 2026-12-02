@@ -18,7 +18,8 @@ import type { Category } from "../shared/expense";
 import type { Currency } from "../shared/money";
 import { PAYER_MESSAGE } from "../shared/participants";
 import { SPLIT_MESSAGES, isBalanced, parseSplit, sameSplit, type SplitMethod } from "../shared/splits";
-import type { Expense, ExpenseDetail, ExpenseEvent } from "../shared/types";
+import type { Expense, ExpenseDetail, ExpenseEvent, Who } from "../shared/types";
+import { canEdit, forbidden, loadSheet, sheetFor, sheetOrder, type SheetAccess } from "./access";
 import {
   SHARE_COLUMNS,
   loadSplitContext,
@@ -27,7 +28,7 @@ import {
   splitWrites,
   type ShareColumns,
 } from "./expense-splits";
-import { loadOwnedSheet, ownerParticipant, touchSheet } from "./sheets";
+import { ownerParticipant, touchSheet } from "./sheets";
 
 type ExpenseRow = {
   id: string;
@@ -41,6 +42,7 @@ type ExpenseRow = {
   note: string | null;
   paid_by: string | null;
   split_method: SplitMethod;
+  created_by: string;
   created_at: number;
   updated_at: number;
 } & ShareColumns;
@@ -51,6 +53,8 @@ expenses.use("/expenses", requireUser);
 expenses.use("/expenses/*", requireUser);
 
 const invalidTransition = (c: AppContext) => c.json({ error: "invalid_transition" }, 409);
+/** Someone else changed the status first (spec 009): the same answer as an invalid transition. */
+const lostRace = invalidTransition;
 const badPayer = (c: AppContext) => c.json({ errors: { paidBy: PAYER_MESSAGE } }, 400);
 
 const toExpense = (r: ExpenseRow): Expense => ({
@@ -93,14 +97,22 @@ const rowFields = (f: ExpenseFields) => ({
   paid_by: f.paidBy,
 });
 
-/** The expense (with its sheet name) when its sheet belongs to the signed-in user. */
-async function loadOwnedExpense(c: AppContext, id: string) {
-  return c.env.DB.prepare(
-    `SELECT e.*, s.name AS sheet_name, ${SHARE_COLUMNS} FROM expenses e JOIN sheets s ON s.id = e.sheet_id
-      WHERE e.id = ? AND s.owner_id = ?`,
-  )
-    .bind(id, c.var.user.id)
-    .first<ExpenseRow & { sheet_name: string }>();
+/** Drafts are seen only by the user who created them (spec 009). */
+const MY_DRAFTS = "(e.status <> 'draft' OR e.created_by = ?)";
+
+/**
+ * The expense with its sheet when the signed-in user is in that sheet and may see it (another user's
+ * draft is hidden), and their role allows `need`; otherwise the answer to send (404 or 403).
+ */
+async function expenseFor(c: AppContext, id: string, need: "read" | "edit") {
+  const userId = c.var.user.id;
+  const row = await c.env.DB.prepare(`SELECT e.*, ${SHARE_COLUMNS} FROM expenses e WHERE e.id = ? AND ${MY_DRAFTS}`)
+    .bind(userId, id, userId)
+    .first<ExpenseRow>();
+  const sheet = row ? await loadSheet(c, row.sheet_id) : null;
+  if (!row || !sheet) return c.json({ error: "not_found" }, 404);
+  if (need === "edit" && !canEdit(sheet.role)) return forbidden(c);
+  return { row, sheet };
 }
 
 /**
@@ -122,33 +134,52 @@ function insertEvent(db: D1Database, expenseId: string, userId: string, kind: Ev
     .bind(expenseId, userId, kind, detail, at);
 }
 
-function updateExpense(db: D1Database, id: string, status: Status, f: ExpenseFields, now: number) {
+/**
+ * A history line written only when the guarded write before it in the batch went through, i.e. the
+ * expense now has `status` and was updated at `at` (spec 009: several people write to one sheet).
+ */
+function eventIfWritten(db: D1Database, expenseId: string, userId: string, kind: EventKind, detail: string | null, at: number, status: Status) {
+  return db
+    .prepare(
+      `INSERT INTO expense_events (expense_id, user_id, kind, detail, at)
+       SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS (SELECT 1 FROM expenses WHERE id = ?1 AND status = ?6 AND updated_at = ?5)`,
+    )
+    .bind(expenseId, userId, kind, detail, at, status);
+}
+
+/** Writes the fields and status, only while the expense still has the status it was read with. */
+function updateExpense(db: D1Database, id: string, from: Status, status: Status, f: ExpenseFields, now: number) {
   return db
     .prepare(
       `UPDATE expenses SET status = ?, amount = ?, currency = ?, item = ?, category = ?, spent_on = ?, note = ?, paid_by = ?,
-          updated_at = ? WHERE id = ?`,
+          updated_at = ? WHERE id = ? AND status = ?`,
     )
-    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, id);
+    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, id, from);
 }
+
+/** Rows changed by the first statement of a batch. */
+const firstChanges = (results: D1Result[]) => results[0]?.meta.changes ?? 0;
 
 expenses.get("/sheets/:id/expenses", async (c) => {
   const month = c.req.query("month");
   if (month !== undefined && !isMonth(month)) return badMonth(c);
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "read");
+  if (sheet instanceof Response) return sheet;
   const range = month ? monthRange(month) : [];
+  const userId = c.var.user.id;
   const { results } = await c.env.DB.prepare(
-    `SELECT e.*, ${SHARE_COLUMNS} FROM expenses e WHERE e.sheet_id = ?${month ? " AND e.spent_on >= ? AND e.spent_on < ?" : ""}
+    `SELECT e.*, ${SHARE_COLUMNS} FROM expenses e
+      WHERE e.sheet_id = ? AND ${MY_DRAFTS}${month ? " AND e.spent_on >= ? AND e.spent_on < ?" : ""}
       ORDER BY e.spent_on DESC, e.created_at DESC`,
   )
-    .bind(sheet.id, ...range)
+    .bind(userId, sheet.id, userId, ...range)
     .all<ExpenseRow>();
   return c.json({ expenses: results.map(toExpense) });
 });
 
 expenses.post("/sheets/:id/expenses", async (c) => {
-  const sheet = await loadOwnedSheet(c, c.req.param("id"));
-  if (!sheet) return notFound(c);
+  const sheet = await sheetFor(c, c.req.param("id"), "edit");
+  if (sheet instanceof Response) return sheet;
   const body = await readJson(c);
   const status = body.status;
   if (status !== "draft" && status !== "ready") return c.json({ errors: { status: "Chọn nháp hoặc đã chốt." } }, 400);
@@ -179,7 +210,8 @@ expenses.post("/sheets/:id/expenses", async (c) => {
     note: f.note,
     paid_by: f.paidBy,
     split_method: plan.method,
-    ...shareColumns(ctx.ownerId, plan.shares),
+    ...shareColumns(sheet.me, plan.shares),
+    created_by: c.var.user.id,
     created_at: now,
     updated_at: now,
   };
@@ -197,43 +229,74 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   return c.json({ expense: toExpense(row) }, 201);
 });
 
+/**
+ * Names users as the viewer sees them in a sheet: "Bạn" for the viewer, the participant name of a
+ * member, and the account's display name for someone who has left the sheet.
+ */
+async function namesIn(db: D1Database, sheet: SheetAccess, viewer: string, users: readonly string[]): Promise<(id: string) => Who> {
+  const ids = [...new Set(users)];
+  const names = new Map<string, string>();
+  if (ids.length > 0) {
+    const marks = ids.map(() => "?").join(", ");
+    const { results } = await db
+      .prepare(
+        `SELECT u.id, COALESCE((SELECT p.name FROM participants p WHERE p.sheet_id = ? AND p.user_id = u.id), u.display_name) AS name
+           FROM users u WHERE u.id IN (${marks})`,
+      )
+      .bind(sheet.id, ...ids)
+      .all<{ id: string; name: string }>();
+    for (const r of results) names.set(r.id, r.name);
+  }
+  return (id) => ({ name: names.get(id) ?? "", isMe: id === viewer });
+}
+
 expenses.get("/expenses/:id", async (c) => {
-  const row = await loadOwnedExpense(c, c.req.param("id"));
-  if (!row) return notFound(c);
+  const found = await expenseFor(c, c.req.param("id"), "read");
+  if (found instanceof Response) return found;
+  const { row, sheet } = found;
   const db = c.env.DB;
+  const userId = c.var.user.id;
   const [{ results }, payer, members, shares] = await Promise.all([
     db
-      .prepare("SELECT kind, detail, at FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC")
+      .prepare("SELECT kind, detail, at, user_id FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC")
       .bind(row.id)
-      .all<ExpenseEvent>(),
+      .all<Omit<ExpenseEvent, "by"> & { user_id: string }>(),
     row.paid_by === null
       ? null
-      : db.prepare("SELECT name, user_id FROM participants WHERE id = ?").bind(row.paid_by).first<{ name: string; user_id: string | null }>(),
+      : db
+          .prepare("SELECT name, user_id, role FROM participants WHERE id = ?")
+          .bind(row.paid_by)
+          .first<{ name: string; user_id: string | null; role: string | null }>(),
     db
       .prepare("SELECT COUNT(*) AS n FROM participants WHERE sheet_id = ? AND removed_at IS NULL")
       .bind(row.sheet_id)
       .first<number>("n"),
     db
       .prepare(
-        `SELECT x.participant_id AS participantId, p.name AS name, p.user_id AS user_id, p.removed_at AS removed_at, x.amount AS amount
+        `SELECT x.participant_id AS participantId, p.name AS name, p.user_id AS user_id, p.role AS role,
+                p.removed_at AS removed_at, x.amount AS amount
            FROM expense_shares x JOIN participants p ON p.id = x.participant_id
-          WHERE x.expense_id = ? ORDER BY p.user_id IS NULL, p.created_at, p.rowid`,
+          WHERE x.expense_id = ? ORDER BY ${sheetOrder("p")}`,
       )
       .bind(row.id)
-      .all<{ participantId: string; name: string; user_id: string | null; removed_at: number | null; amount: number }>(),
+      .all<{ participantId: string; name: string; user_id: string | null; role: string | null; removed_at: number | null; amount: number }>(),
   ]);
+  const who = await namesIn(db, sheet, userId, [row.created_by, ...results.map((e) => e.user_id)]);
   const detail: ExpenseDetail = {
     ...toExpense(row),
-    sheetName: row.sheet_name,
-    payer: payer ? { name: payer.name, isOwner: payer.user_id !== null } : null,
+    sheetName: sheet.name,
+    role: sheet.role,
+    payer: payer ? { name: payer.name, isOwner: payer.role === "owner", isMe: payer.user_id === userId } : null,
+    createdBy: who(row.created_by),
     sheetMembers: members ?? 0,
-    history: results,
+    history: results.map(({ user_id, ...e }) => ({ ...e, by: who(user_id) })),
     split: {
       method: row.split_method,
       shares: shares.results.map((s) => ({
         participantId: s.participantId,
         name: s.name,
-        isOwner: s.user_id !== null,
+        isOwner: s.role === "owner",
+        isMe: s.user_id === userId,
         removed: s.removed_at !== null,
         amount: s.amount,
       })),
@@ -243,8 +306,9 @@ expenses.get("/expenses/:id", async (c) => {
 });
 
 expenses.patch("/expenses/:id", async (c) => {
-  const row = await loadOwnedExpense(c, c.req.param("id"));
-  if (!row) return notFound(c);
+  const found = await expenseFor(c, c.req.param("id"), "edit");
+  if (found instanceof Response) return found;
+  const { row, sheet } = found;
   const body = await readJson(c);
   if (body.status !== undefined && body.status !== "ready") return invalidTransition(c);
   const toReady = body.status === "ready";
@@ -276,25 +340,28 @@ expenses.patch("/expenses/:id", async (c) => {
   const wrote = changed.length > 0 || statusChanged || splitChanged;
   if (wrote) {
     const userId = c.var.user.id;
-    const writes = [updateExpense(db, row.id, target, f, now), ...splitWrites(db, row.id, plan.method, plan.shares)];
-    if (changed.length > 0) writes.push(insertEvent(db, row.id, userId, "edited", changed.join(","), now));
-    if (statusChanged) writes.push(insertEvent(db, row.id, userId, transitionKind(row.status, target), null, now));
+    const writes = [updateExpense(db, row.id, row.status, target, f, now), ...splitWrites(db, row.id, plan.method, plan.shares)];
+    if (changed.length > 0) writes.push(eventIfWritten(db, row.id, userId, "edited", changed.join(","), now, target));
+    if (statusChanged) writes.push(eventIfWritten(db, row.id, userId, transitionKind(row.status, target), null, now, target));
     writes.push(touchSheet(db, row.sheet_id, now));
-    await db.batch(writes);
+    if (firstChanges(await db.batch(writes)) === 0) return lostRace(c);
   }
   const updated: ExpenseRow = wrote
-    ? { ...row, status: target, ...rowFields(f), split_method: plan.method, ...shareColumns(ctx.ownerId, plan.shares), updated_at: now }
+    ? { ...row, status: target, ...rowFields(f), split_method: plan.method, ...shareColumns(sheet.me, plan.shares), updated_at: now }
     : row;
   return c.json({ expense: toExpense(updated) });
 });
 
 expenses.post("/expenses/:id/status", async (c) => {
-  const row = await loadOwnedExpense(c, c.req.param("id"));
-  if (!row) return notFound(c);
+  const found = await expenseFor(c, c.req.param("id"), "edit");
+  if (found instanceof Response) return found;
+  const { row } = found;
   const body = await readJson(c);
   const to = body.to;
   if (typeof to !== "string" || !(TRANSITIONS[row.status] as readonly string[]).includes(to)) return invalidTransition(c);
   const next = to as Status;
+  // Drafts are seen only by their creator, so only they may turn an expense back into one (spec 009).
+  if (next === "draft" && row.created_by !== c.var.user.id) return forbidden(c);
   if (next === "ready") {
     const missing = missingForReady(fieldsOf(row));
     if (missing.length > 0) {
@@ -304,17 +371,19 @@ expenses.post("/expenses/:id/status", async (c) => {
   }
   const now = Date.now();
   const db = c.env.DB;
-  await db.batch([
-    db.prepare("UPDATE expenses SET status = ?, updated_at = ? WHERE id = ?").bind(next, now, row.id),
-    insertEvent(db, row.id, c.var.user.id, transitionKind(row.status, next), null, now),
+  const results = await db.batch([
+    db.prepare("UPDATE expenses SET status = ?, updated_at = ? WHERE id = ? AND status = ?").bind(next, now, row.id, row.status),
+    eventIfWritten(db, row.id, c.var.user.id, transitionKind(row.status, next), null, now, next),
     touchSheet(db, row.sheet_id, now),
   ]);
+  if (firstChanges(results) === 0) return lostRace(c);
   return c.json({ expense: toExpense({ ...row, status: next, updated_at: now }) });
 });
 
 expenses.delete("/expenses/:id", async (c) => {
-  const row = await loadOwnedExpense(c, c.req.param("id"));
-  if (!row) return notFound(c);
+  const found = await expenseFor(c, c.req.param("id"), "edit");
+  if (found instanceof Response) return found;
+  const { row } = found;
   if (row.status !== "void") return invalidTransition(c);
   const db = c.env.DB;
   await db.batch([

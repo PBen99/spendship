@@ -2,11 +2,12 @@ import { useState } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shared/expense";
 import { formatMoney, sumReady } from "@shared/money";
-import type { Balances, Expense, Participant, Sheet } from "@shared/types";
-import { useApi } from "../api";
+import { ROLE_LABELS } from "@shared/invites";
+import type { Balances, Expense, Participant, Role, Sheet } from "@shared/types";
+import { api, failureText, useApi } from "../api";
 import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
 import { CategoryIcon } from "../categoryIcons";
-import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
+import { Alert, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, NotFound, useDismiss, useSessionGuard } from "../components";
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
@@ -25,15 +26,39 @@ function rowSub(e: Expense, payer: string): string {
   return payer ? sub : sub.charAt(0).toUpperCase() + sub.slice(1);
 }
 
-/** "⋯" menu of the sheet: "Sửa sổ" and "Thành viên". */
-function SheetOptions({ id }: { id: string }) {
+/** "⋯" menu of the sheet: "Sửa sổ" and "Thành viên" for the owner; "Thành viên" and "Rời sổ" for a member (spec 009). */
+function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const guard = useSessionGuard();
   const ref = useDismiss(open, () => setOpen(false));
   const base = `/sheets/${encodeURIComponent(id)}`;
-  const items = [
-    { label: "Sửa sổ", icon: "edit", href: `${base}/edit` },
-    { label: "Thành viên", icon: "user", href: `${base}/people` },
-  ] as const;
+  const member = sheet !== undefined && sheet.role !== "owner";
+  const items = member
+    ? ([
+        { label: "Thành viên", icon: "user", href: `${base}/people` },
+        { label: "Rời sổ", icon: "close", href: null },
+      ] as const)
+    : ([
+        { label: "Sửa sổ", icon: "edit", href: `${base}/edit` },
+        { label: "Thành viên", icon: "user", href: `${base}/people` },
+      ] as const);
+
+  async function leave() {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await api(`/api/sheets/${encodeURIComponent(id)}/leave`, { method: "POST" });
+      navigate("/", { replace: true });
+    } catch (err) {
+      setLeaving(false);
+      setBusy(false);
+      if (!guard(err)) setFailed(failureText(err));
+    }
+  }
+
   return (
     <div className="menu-wrap" ref={ref}>
       <button
@@ -50,12 +75,13 @@ function SheetOptions({ id }: { id: string }) {
         <div className="menu end" role="menu">
           {items.map((it) => (
             <button
-              key={it.href}
+              key={it.label}
               type="button"
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                navigate(it.href);
+                if (it.href) navigate(it.href);
+                else setLeaving(true);
               }}
             >
               <Icon name={it.icon} />
@@ -63,6 +89,18 @@ function SheetOptions({ id }: { id: string }) {
             </button>
           ))}
         </div>
+      ) : null}
+      {failed ? <Alert>{failed}</Alert> : null}
+      {leaving && sheet ? (
+        <ConfirmDialog
+          title={`Rời ${sheet.name}?`}
+          text="Bạn sẽ không mở được sổ này nữa. Tên của bạn, các khoản chi và số dư vẫn ở lại trong sổ."
+          confirmLabel="Rời sổ"
+          cancelLabel="Ở lại"
+          busy={busy}
+          onConfirm={leave}
+          onCancel={() => setLeaving(false)}
+        />
       ) : null}
     </div>
   );
@@ -96,13 +134,13 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
   );
 }
 
-/** Shared sheet header (spec 007): the owner's balance, the people, the all-time total and the actions. */
+/** Shared sheet header (spec 007): the viewer's balance, the people, the all-time total and the actions. */
 function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: string[] }) {
   const base = `/sheets/${encodeURIComponent(id)}`;
   const balancesRes = useApi<Balances>(`/api/sheets/${encodeURIComponent(id)}/balances`);
   const n = sheet.myBalance;
   const actions = [
-    { label: "Thêm", icon: "plus", href: `${base}/expenses/new` },
+    ...(sheet.role === "viewer" ? [] : [{ label: "Thêm", icon: "plus", href: `${base}/expenses/new` } as const]),
     { label: "Thành viên", icon: "user", href: `${base}/people` },
     { label: "Thanh toán", icon: "check", href: `${base}/settle` },
     { label: "Thống kê", icon: "stats", href: `/stats?sheet=${encodeURIComponent(id)}` },
@@ -111,7 +149,7 @@ function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: st
     <>
       <section className="balance-card" aria-label="Số dư của bạn">
         <div className="balance-card-head">
-          <span>Số dư của bạn · Chủ sổ</span>
+          <span>Số dư của bạn · {ROLE_LABELS[sheet.role]}</span>
           {names.length > 0 ? <AvatarStack names={names} href={`${base}/people`} label="Thành viên" /> : null}
         </div>
         <div className={`balance-amount ${balanceTone(n)}`}>
@@ -123,7 +161,7 @@ function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: st
           <b>{balancesRes.data ? <AnimatedMoney id={`trip-total:${sheet.id}`} value={balancesRes.data.total} /> : "—"}</b>
         </div>
       </section>
-      <nav className="quick-actions four" aria-label={sheet.name}>
+      <nav className={`quick-actions${actions.length === 4 ? " four" : ""}`} aria-label={sheet.name}>
         {actions.map((a) => (
           <Link key={a.label} href={a.href}>
             <span>
@@ -149,10 +187,16 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   // The sheet is refetched per month; keep its last known member count meanwhile so the avatars do not
   // flicker and the participants request (whose path depends on `shared`) is not dropped and redone.
   const loaded = sheetRes.data?.sheet;
-  const [known, setKnown] = useState<{ id: string; members: number; settled: boolean } | null>(null);
-  if (loaded && (known?.id !== loaded.id || known.members !== loaded.members || known.settled !== loaded.settled)) {
-    setKnown({ id: loaded.id, members: loaded.members, settled: loaded.settled });
+  const [known, setKnown] = useState<{ id: string; members: number; settled: boolean; role: Role } | null>(null);
+  if (
+    loaded &&
+    (known?.id !== loaded.id || known.members !== loaded.members || known.settled !== loaded.settled || known.role !== loaded.role)
+  ) {
+    setKnown({ id: loaded.id, members: loaded.members, settled: loaded.settled, role: loaded.role });
   }
+  // A viewer adds nothing (spec 009); until the role is known, nothing to add is offered.
+  const role = loaded?.role ?? (known?.id === id ? known.role : null);
+  const canAdd = role !== null && role !== "viewer";
   const members = loaded?.members ?? (known?.id === id ? known.members : 0);
   const settled = loaded?.settled ?? (known?.id === id ? known.settled : true);
   const shared = members > 1;
@@ -268,11 +312,15 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
               <Icon name="note" size={32} />
             </span>
             <h2 id="sheet-empty">Chưa có khoản chi nào</h2>
-            <p>Thêm khoản chi đầu tiên của bạn.</p>
-            <Link className="btn primary inline" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ marginTop: 10 }}>
-              <Icon name="plus" />
-              Thêm khoản chi đầu tiên
-            </Link>
+            {canAdd ? (
+              <>
+                <p>Thêm khoản chi đầu tiên của bạn.</p>
+                <Link className="btn primary inline" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ marginTop: 10 }}>
+                  <Icon name="plus" />
+                  Thêm khoản chi đầu tiên
+                </Link>
+              </>
+            ) : null}
           </section>
         ) : rows.length === 0 ? (
           <p className="center-text">{all.length === 0 && !filtering ? `Không có khoản chi nào trong ${monthName(month)}.` : "Không có khoản chi phù hợp."}</p>
@@ -295,13 +343,13 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   }
 
   return (
-    <main className={`screen with-nav${showEmpty ? "" : " with-fab"}`}>
+    <main className={`screen with-nav${showEmpty || !canAdd ? "" : " with-fab"}`}>
       <div className="topbar">
         <Link className="icon-btn" href="/sheets" aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
         <h1 className="page-title">{sheet?.name ?? ""}</h1>
-        <SheetOptions id={id} />
+        <SheetOptions id={id} sheet={sheet} />
       </div>
       {withBalances && sheet ? (
         <BalanceCard id={id} sheet={sheet} names={people.filter((p) => !p.removed).map((p) => p.name)} />
@@ -313,7 +361,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         />
       ) : null}
       {body}
-      {showEmpty ? null : (
+      {showEmpty || !canAdd ? null : (
         <Link className="fab" href={`/sheets/${encodeURIComponent(id)}/expenses/new`}>
           <Icon name="plus" />
           Thêm khoản chi

@@ -5,6 +5,7 @@ import { auth } from "./routes/auth";
 import { balances } from "./routes/balances";
 import { buddy } from "./routes/buddy";
 import { google } from "./routes/google";
+import { invites } from "./routes/invites";
 import { links } from "./routes/links";
 import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
@@ -35,5 +36,6 @@ app.route("/api", paymentInfo);
 app.route("/api", buddy);
 app.route("/api", links);
 app.route("/api", view);
+app.route("/api", invites);
 
 export default app;
