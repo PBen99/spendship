@@ -5,11 +5,13 @@ import { auth } from "./routes/auth";
 import { balances } from "./routes/balances";
 import { buddy } from "./routes/buddy";
 import { google } from "./routes/google";
+import { links } from "./routes/links";
 import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
 import { paymentInfo } from "./routes/payment-info";
 import { sheets } from "./routes/sheets";
 import { stats } from "./routes/stats";
+import { view } from "./routes/view";
 
 export type { Bindings } from "./env";
 
@@ -31,5 +33,7 @@ app.route("/api", participants);
 app.route("/api", balances);
 app.route("/api", paymentInfo);
 app.route("/api", buddy);
+app.route("/api", links);
+app.route("/api", view);
 
 export default app;

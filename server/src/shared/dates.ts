@@ -71,6 +71,17 @@ export function longDate(date: string): string {
   return `${p.long}, ${p.day}/${p.month}/${p.year}`;
 }
 
+/** "hôm nay 9:12", "hôm qua 18:20", "3/11 18:20": when something last changed, in local time. */
+export function updatedTime(ms: number, now: Date = new Date()): string {
+  const d = new Date(ms);
+  const time = `${d.getHours()}:${pad(d.getMinutes())}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (localToday(d) === localToday(now)) return `hôm nay ${time}`;
+  if (localToday(d) === localToday(yesterday)) return `hôm qua ${time}`;
+  return `${d.getDate()}/${d.getMonth() + 1} ${time}`;
+}
+
 export function eventTime(ms: number, now: Date = new Date()): string {
   const d = new Date(ms);
   const time = `${d.getHours()}:${pad(d.getMinutes())}`;
