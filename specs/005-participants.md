@@ -1,6 +1,6 @@
 # 005 – Participants (name only)
 
-Status: in progress
+Status: done
 
 ## Goal
 A trip, a household or a dinner involves several people, and the sheet owner wants to record who
@@ -67,20 +67,20 @@ invite optional, Remove a participant, Shared sheet, Add shared expense).
   its expenses; anything else answers `404`. Writes go through the `Origin` check.
 
 ## Acceptance criteria
-- [ ] Creating a sheet with names in "Ai tham gia?" creates a shared sheet whose members page lists
+- [x] Creating a sheet with names in "Ai tham gia?" creates a shared sheet whose members page lists
       the owner and those names; creating it with nobody added gives a private sheet as before.
-- [ ] Adding an empty, over-long or duplicate name (any case) shows the message and adds nothing,
+- [x] Adding an empty, over-long or duplicate name (any case) shows the message and adds nothing,
       on "Sổ mới" and on "Thành viên"; a 21st participant is refused.
-- [ ] The sheets list and Home show "Chung · ‹N› thành viên" for shared sheets and "Riêng tư" for
+- [x] The sheets list and Home show "Chung · ‹N› thành viên" for shared sheets and "Riêng tư" for
       private ones; the shared sheet page shows the avatars and "‹người trả› trả" on each row.
-- [ ] A shared expense records the chosen payer; it shows on the row, the detail and in History
+- [x] A shared expense records the chosen payer; it shows on the row, the detail and in History
       when changed; a payer from another sheet or a removed participant is refused by the API.
-- [ ] Removing someone who paid nothing deletes them after confirmation; "Giữ" hides them from new
+- [x] Removing someone who paid nothing deletes them after confirmation; "Giữ" hides them from new
       expenses and keeps old ones unchanged; "Chuyển cho" moves all their expenses to the chosen
       person and removes them; the owner cannot be removed.
-- [ ] Private sheets, their expenses, totals and statistics behave exactly as in specs 002 and 003.
-- [ ] Another user's sheet or participant id answers `404` for reading and every change.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
+- [x] Private sheets, their expenses, totals and statistics behave exactly as in specs 002 and 003.
+- [x] Another user's sheet or participant id answers `404` for reading and every change.
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations below.
 
 ### Design deviations
@@ -148,7 +148,7 @@ Endpoints (session required, owner only, `404` otherwise):
 - [x] Client: payer chips on the expense form, "‹người trả› trả" on rows, "Người trả" on the
       detail, History text.
 - [x] Glossary: this spec's terms in `specs/ui-copy-vi.md`.
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 
 ## Open questions

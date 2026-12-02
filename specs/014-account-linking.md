@@ -1,6 +1,6 @@
 # 014 – Link Google and password sign-in
 
-Status: in progress
+Status: done
 
 ## Goal
 One person, one account: a user can sign in either with their password or with Google, once
@@ -37,16 +37,16 @@ the "Đổi mật khẩu" page (set a password).
   already has a (different) Google account.
 
 ## Acceptance criteria
-- [ ] Linking from the Google sign-in prompt needs the account's password; afterwards both
+- [x] Linking from the Google sign-in prompt needs the account's password; afterwards both
       sign-in methods reach the same account.
-- [ ] A wrong password on the prompt counts towards the sign-in pause; during the pause the prompt
+- [x] A wrong password on the prompt counts towards the sign-in pause; during the pause the prompt
       refuses even the right password.
-- [ ] Linking from Settings works while signed in; a Google account already linked to another
+- [x] Linking from Settings works while signed in; a Google account already linked to another
       user is refused and nothing changes.
-- [ ] A Google-only user can add a password and then sign in with it; a user who already has a
+- [x] A Google-only user can add a password and then sign in with it; a user who already has a
       password cannot use "Đặt mật khẩu" to skip the current-password check.
-- [ ] No path links accounts by matching email alone.
-- [ ] Settings shows the right sub-line and rows for password-only, Google-only and linked users.
+- [x] No path links accounts by matching email alone.
+- [x] Settings shows the right sub-line and rows for password-only, Google-only and linked users.
 
 ## Out of scope
 - Unlinking a method, more than one Google account per user, other providers.
@@ -75,5 +75,5 @@ the "Đổi mật khẩu" page (set a password).
 - [x] Server: link on Google sign-in with password confirmation; link from Settings; set-password
       endpoint; `hasGoogle`; tests.
 - [x] Client: "Liên kết Google" page, Settings rows and messages, "Đặt mật khẩu" page.
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.

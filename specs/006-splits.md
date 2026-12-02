@@ -1,6 +1,6 @@
 # 006 – Splitting
 
-Status: draft
+Status: done
 
 ## Goal
 On a shared sheet one person pays, but the expense belongs to several people. This spec lets the
@@ -87,28 +87,28 @@ from row `005`, Add shared expense and Shared sheet for the parts 005 left out.
 - Access is unchanged: owner only, `404` otherwise, writes through the `Origin` check.
 
 ## Acceptance criteria
-- [ ] On a shared sheet a new expense goes "Tiếp: chia tiền" → "Chia tiền" → "Lưu cách chia" and
+- [x] On a shared sheet a new expense goes "Tiếp: chia tiền" → "Chia tiền" → "Lưu cách chia" and
       is saved Ready with the chosen split; "Lưu nháp" at step 1 saves a Draft split equally
       between all active participants.
-- [ ] "Chia đều" of 100.000 ₫ between 3 people gives 33.334 / 33.333 / 33.333 ₫, the extra đồng to
+- [x] "Chia đều" of 100.000 ₫ between 3 people gives 33.334 / 33.333 / 33.333 ₫, the extra đồng to
       the first chosen person in sheet order, and shows the leftover note; choosing nobody blocks
       saving.
-- [ ] "Chia theo mục" blocks "Lưu cách chia" while parts are under or over the amount and shows the
+- [x] "Chia theo mục" blocks "Lưu cách chia" while parts are under or over the amount and shows the
       matching message; "Gán phần còn lại cho tôi" balances it; the API refuses an unbalanced
       split for a Ready expense and "Chốt khoản chi" on an unbalanced Draft.
-- [ ] Changing the amount re-divides an equal split and leaves an exact split unbalanced until it is
+- [x] Changing the amount re-divides an equal split and leaves an exact split unbalanced until it is
       fixed; an unbalanced Draft shows "chưa chia đủ" on its row and the difference on its detail.
-- [ ] Shared sheet rows show "‹payer› trả · ‹n› người" and "phần của bạn ‹x›"; the detail shows
+- [x] Shared sheet rows show "‹payer› trả · ‹n› người" and "phần của bạn ‹x›"; the detail shows
       "Cách chia" and History shows "Đã sửa cách chia" when the split changes.
-- [ ] Home month card and Statistics count only the owner's part of shared expenses and skip
+- [x] Home month card and Statistics count only the owner's part of shared expenses and skip
       expenses where the owner has no part; the sheet total and sheets list still show whole
       amounts; private sheets show exactly what they showed before.
-- [ ] Removing a participant with parts: "Giữ" keeps their parts; "Chuyển cho" adds them to the
+- [x] Removing a participant with parts: "Giữ" keeps their parts; "Chuyển cho" adds them to the
       chosen person's parts (equal splits that already had that person become exact); the parts
       of every affected expense stay balanced.
-- [ ] A split naming a participant of another sheet, or a removed participant not already in that
+- [x] A split naming a participant of another sheet, or a removed participant not already in that
       expense, is refused; another user's expense answers `404`.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations below.
 
 ### Design deviations
@@ -172,7 +172,7 @@ Endpoints (session required, owner only, `404` otherwise):
       messages, "Gán phần còn lại cho tôi").
 - [x] Client: shared rows ("‹n› người", "phần của bạn", "chưa chia đủ"), "Cách chia" on the
       detail, History text, the Statistics note, the remove page text.
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 
 ## Open questions

@@ -1,6 +1,6 @@
 # 015 – Motion
 
-Status: in progress
+Status: done
 
 ## Goal
 The app changes screens and states abruptly, which makes it feel less polished than a native app.
@@ -40,8 +40,8 @@ slowing anyone down.
 - [x] Changing the month on a sheet does not animate the page, but the month total counts to the new
       value.
 - [x] A confirmation dialog animates in, and animates out when cancelled or dismissed with Escape.
-- [ ] Pressing a button or a row gives visible press feedback.
-- [ ] List rows fade in on first display and not again when the tab regains focus.
+- [x] Pressing a button or a row gives visible press feedback.
+- [x] List rows fade in on first display and not again when the tab regains focus.
 - [x] With "reduce motion" on, no animation runs and amounts show their final value at once.
 - [x] Typecheck and build pass; no new dependency.
 

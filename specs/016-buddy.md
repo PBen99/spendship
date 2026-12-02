@@ -1,6 +1,6 @@
 # 016 – Buddy
 
-Status: in progress
+Status: done
 
 ## Goal
 Logging expenses is a chore. A small optional companion, "Trợ lý vui vẻ", floats over the app like
@@ -127,19 +127,19 @@ moments (opening a sheet, an expense or Statistics, saving an edit).
 ## Acceptance criteria
 
 Part A
-- [ ] Settings shows "Trợ lý vui vẻ" with its sub-line; it is off on a fresh device; switching it on
+- [x] Settings shows "Trợ lý vui vẻ" with its sub-line; it is off on a fresh device; switching it on
       shows the button with the greeting, switching it off hides it, and the choice survives a reload.
-- [ ] With storage blocked, Settings still works and the button stays hidden.
-- [ ] The button can be dragged anywhere on a phone and with a mouse, snaps to the nearest side,
+- [x] With storage blocked, Settings still works and the button stays hidden.
+- [x] The button can be dragged anywhere on a phone and with a mouse, snaps to the nearest side,
       never rests under the bottom navigation or on the "add" button, and keeps its place after a
       reload and a rotation.
-- [ ] Dragging the button never scrolls the page and never counts as a tap.
-- [ ] Saving a new "Đã chốt" expense shows a comment that fits its category and amount band;
-      saving a draft, editing an expense or recording a payment shows nothing.
-- [ ] Tapping the button shows the last comment again, or the greeting; tapping it again while
+- [x] Dragging the button never scrolls the page and never counts as a tap.
+- [x] Saving a new "Đã chốt" expense shows a comment that fits its category and amount band;
+      saving a draft or recording a payment shows nothing (saving an edit gets part C's short comment).
+- [x] Tapping the button shows the last comment again, or the greeting; tapping it again while
       the bubble is open closes it.
-- [ ] The bubble closes after 8 seconds, on tap, and on drag; a screen reader reads the comment.
-- [ ] With reduced motion on, nothing glides, bounces or animates.
+- [x] The bubble closes after 8 seconds, on tap, and on drag; a screen reader reads the comment.
+- [x] With reduced motion on, nothing glides, bounces or animates.
 - [x] Every category has at least three lines per amount band, plus five general lines (unit test).
 
 Part B
@@ -185,7 +185,7 @@ Part A
       bubble (live region, timers, reduced motion), mounted once for signed-in pages.
 - [x] Client: after a successful create with status "Đã chốt" in `ExpenseForm`, ask the buddy for a
       comment (part A: from the list).
-- [ ] Manual check on a phone in light and dark theme.
+- [x] Manual check on a phone in light and dark theme.
 
 Part B
 - [x] `ai` binding in `wrangler.jsonc` and `AI` in `env.ts`; migration for the daily count table.
@@ -193,7 +193,7 @@ Part B
       list fallback), with tests using a mocked binding.
 - [x] Client: call the endpoint, "Đang nghĩ…" state, list fallback when the request fails.
 - [x] Pick the model by trying a dozen sample expenses; record the choice in the code.
-- [ ] Manual check on a phone; set `Status: done`.
+- [x] Manual check on a phone; set `Status: done`.
 
 Part C
 - [x] Personalities in `buddy-lines.ts` (name, description, greeting, band and moment lines) with
@@ -204,4 +204,4 @@ Part C
       and code; tests.
 - [x] Client: comments on sheet, expense, Statistics (2 s on the page) and saved edits, with the
       random 10–20 s wait.
-- [ ] Manual check on a phone, each personality, light and dark theme.
+- [x] Manual check on a phone, each personality, light and dark theme.

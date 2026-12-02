@@ -1,6 +1,6 @@
 # 007 – Balances and settling up
 
-Status: in progress
+Status: done
 
 ## Goal
 Once a shared sheet records who paid (005) and who shares each expense (006), the people on it
@@ -143,37 +143,37 @@ balance parts those specs left out.
   info is readable and writable only by its user.
 
 ## Acceptance criteria
-- [ ] With Ready expenses on a shared sheet, "Số dư từng người" shows each person's balance and the
+- [x] With Ready expenses on a shared sheet, "Số dư từng người" shows each person's balance and the
       balances add up to 0; Drafts and Void expenses do not change them; another sheet's
       expenses and payments never do.
-- [ ] The suggested transfers bring every balance to 0 with the fewest transfers (balances
+- [x] The suggested transfers bring every balance to 0 with the fewest transfers (balances
       +4 / +3 / −3 / −2 / −2 give 3 transfers, where paying the largest debt first gives 4) and
       are the same on every load.
-- [ ] The shared sheet card, Home and the sheets list show the owner's balance with the right sign
+- [x] The shared sheet card, Home and the sheets list show the owner's balance with the right sign
       and label; a shared sheet at 0 and every private sheet show the month total as before.
-- [ ] Recording a full payment removes that transfer; a partial one leaves the rest and shows the
+- [x] Recording a full payment removes that transfer; a partial one leaves the rest and shows the
       "Thanh toán một phần" help; more than allowed, 0 or a bad amount is refused by the form and
       by the API.
-- [ ] Undoing a payment from "Lịch sử" restores the balances; editing or voiding an expense after a
+- [x] Undoing a payment from "Lịch sử" restores the balances; editing or voiding an expense after a
       payment recomputes them and the transfers.
-- [ ] Payment info can be added, changed and removed; bad input shows the field messages; the
+- [x] Payment info can be added, changed and removed; bad input shows the field messages; the
       QR code scans in a Vietnamese banking app to the right bank, account and (on "Mã QR") amount
       and note.
-- [ ] "Chia sẻ tóm tắt" produces the text above, with or without the bank line and QR, and copies
+- [x] "Chia sẻ tóm tắt" produces the text above, with or without the bank line and QR, and copies
       it; "Chia sẻ…" shows only where the browser supports sharing.
-- [ ] "Thành viên" and "Xóa ‹tên›?" show each person's balance; "Chuyển phần của ‹tên›…" moves
+- [x] "Thành viên" and "Xóa ‹tên›?" show each person's balance; "Chuyển phần của ‹tên›…" moves
       their parts and payments and balances are recomputed; "Giữ" keeps their balance on
       "Thanh toán".
-- [ ] Home shows "Thanh toán" only when a shared sheet is not settled, going straight to the sheet
+- [x] Home shows "Thanh toán" only when a shared sheet is not settled, going straight to the sheet
       or to "Chọn sổ".
-- [ ] Totals and Statistics are unchanged by payments; private sheets behave exactly as before.
-- [ ] Another user's sheet, payment or payment info answers `404`; a payment to the same person or
+- [x] Totals and Statistics are unchanged by payments; private sheets behave exactly as before.
+- [x] Another user's sheet, payment or payment info answers `404`; a payment to the same person or
       with a participant of another sheet is refused; balances of people removed with "Giữ" stay
       on "Thanh toán" even after the sheet becomes private again.
-- [ ] After a change made in another tab, coming back to a tab showing "Thanh toán", a sheet or
+- [x] After a change made in another tab, coming back to a tab showing "Thanh toán", a sheet or
       Home shows the new numbers without reloading; coming back while offline keeps the page as
       it was; the expense edit and payment info forms keep what was typed.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations below.
 
 ### Design deviations
@@ -266,7 +266,7 @@ Endpoints (session required, owner only, `404` otherwise):
 - [x] Client: "Chia sẻ tóm tắt"; balance text on "Thành viên" and the remove page.
 - [x] Client: `useApi` fetches again in the background when the tab comes back (at most every
       5 s, keeping the old data on failure).
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark, including
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark, including
       scanning a QR code with a banking app; set `Status: done`.
 
 ## Open questions

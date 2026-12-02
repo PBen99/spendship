@@ -1,6 +1,6 @@
 # 012 – Settings
 
-Status: in progress
+Status: done
 
 ## Goal
 Account actions are hidden in a menu on the Home avatar, and the app always follows the device's
@@ -46,12 +46,12 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
 ## Acceptance criteria
 - [x] The bottom navigation shows "Trang chủ", "Sổ", "Thống kê", "Cài đặt" on every tab page, and
       "Cài đặt" is marked current on `/settings`.
-- [ ] Settings shows the account card with the right sub-line for a password and a Google account.
+- [x] Settings shows the account card with the right sub-line for a password and a Google account.
 - [x] Tapping "Giao diện" cycles Sáng → Tối → Theo hệ thống; the whole app switches at once, and
       the choice survives a reload on the same device.
 - [x] With "Theo hệ thống", switching the device between light and dark switches the app.
-- [ ] Reloading with "Tối" stored shows no light flash.
-- [ ] With storage blocked, Settings still works and the theme falls back to "Theo hệ thống".
+- [x] Reloading with "Tối" stored shows no light flash.
+- [x] With storage blocked, Settings still works and the theme falls back to "Theo hệ thống".
 - [x] "Đổi mật khẩu" is shown only to password accounts. A wrong current password is refused and
       counts towards the sign-in pause; a correct one changes the password, keeps this session and
       ends every other session of the user (their old cookies no longer work).
@@ -59,7 +59,7 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
       longer than 200 characters, and a request from another origin.
 - [x] "Thông tin thanh toán" and "Đăng xuất" work from Settings; the Home avatar opens Settings and
       no longer shows a menu.
-- [ ] Settings matches `Settings.dc.html` in layout and copy, in light and dark theme, apart from
+- [x] Settings matches `Settings.dc.html` in layout and copy, in light and dark theme, apart from
       the deviations above.
 - [x] Typecheck, tests and build pass.
 
@@ -80,4 +80,4 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
       pause, ends the user's other sessions), with tests.
 - [x] Client: `/settings` page, `/settings/password` page, "Cài đặt" in `BottomNav`, routes and
       levels in `App.tsx`, back target for `/payment-info`, Home avatar as a link.
-- [ ] Manual check in light, dark and system themes on a phone; set `Status: done`.
+- [x] Manual check in light, dark and system themes on a phone; set `Status: done`.

@@ -1,6 +1,6 @@
 # 002 – Personal sheets & expenses
 
-Status: in progress
+Status: done
 
 ## Goal
 A signed-in user can keep their own spending: create private sheets, add expenses to them, see
@@ -104,32 +104,32 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 - Sheets are never deleted in this spec (deleting a sheet is spec 015). An expense is deleted only from Void, after confirmation.
 
 ## Acceptance criteria
-- [ ] A user with no sheets sees the empty Home; after creating a sheet with a name they land on
+- [x] A user with no sheets sees the empty Home; after creating a sheet with a name they land on
       its empty page, and it appears on Home and in the sheets list.
-- [ ] Creating or renaming a sheet with an empty or over-long name shows a message next to the
+- [x] Creating or renaming a sheet with an empty or over-long name shows a message next to the
       field and saves nothing.
-- [ ] "Lưu khoản chi" with a missing amount, item or category saves nothing and shows the message
+- [x] "Lưu khoản chi" with a missing amount, item or category saves nothing and shows the message
       for each field plus the summary; "Lưu nháp" with the same input saves a Draft.
-- [ ] `48.000` and `48000` are both stored as `48000` and shown as "48.000 ₫"; `1,5`, `1.5` and `0`
+- [x] `48.000` and `48000` are both stored as `48000` and shown as "48.000 ₫"; `1,5`, `1.5` and `0`
       are refused; the API refuses any currency other than VND.
-- [ ] Only Ready expenses count: adding a Draft or voiding a Ready expense leaves (or makes) the
+- [x] Only Ready expenses count: adding a Draft or voiding a Ready expense leaves (or makes) the
       Home card, the sheets list and the sheet total equal to the sum of Ready expenses only.
-- [ ] Every transition in the status table works from the detail page, an incomplete expense
+- [x] Every transition in the status table works from the detail page, an incomplete expense
       cannot become Ready (also refused by the API), and a Void expense cannot be edited.
-- [ ] "Xóa vĩnh viễn" on a Void expense asks for confirmation; "Giữ lại" changes nothing,
+- [x] "Xóa vĩnh viễn" on a Void expense asks for confirmation; "Giữ lại" changes nothing,
       "Xóa" removes the expense and its history; the API refuses to delete a Draft or Ready
       expense and another user's expense.
-- [ ] Each create, edit and status change adds the matching History line with date and time;
+- [x] Each create, edit and status change adds the matching History line with date and time;
       an edit names the changed fields.
-- [ ] The sheet detail groups expenses by day, steps between months, and the category chips and
+- [x] The sheet detail groups expenses by day, steps between months, and the category chips and
       search filter both the list and the total.
-- [ ] The Home card shows the month total, the Ready count and the change against last month as
+- [x] The Home card shows the month total, the Ready count and the change against last month as
       described; "—" when last month has nothing to compare.
-- [ ] Another user's sheet or expense id answers `404` for reading and for every change.
-- [ ] Every screen and every message is in Vietnamese as in `specs/ui-copy-vi.md` and matches its
+- [x] Another user's sheet or expense id answers `404` for reading and for every change.
+- [x] Every screen and every message is in Vietnamese as in `specs/ui-copy-vi.md` and matches its
       `design/canvas` counterpart in layout and copy, in light and dark theme, except the
       deviations listed below.
-- [ ] The new tables are created by a new D1 migration, applied locally and in the deploy
+- [x] The new tables are created by a new D1 migration, applied locally and in the deploy
       pipeline as in spec 001.
 
 ### Design deviations
@@ -206,7 +206,7 @@ Endpoints (all require a session; `month` is `YYYY-MM`). Totals keep the per-cur
       Vietnamese per `specs/ui-copy-vi.md`, currency choices removed, tests updated.
 - [x] Void expenses: "Xóa vĩnh viễn" with confirmation and `DELETE /api/expenses/:id`; Void
       only goes back to Draft (no Void → Ready); tests.
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 
 ## Open questions
