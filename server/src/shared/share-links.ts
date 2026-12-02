@@ -23,20 +23,13 @@ export function expiresAt(choice: Expiry, now: number): number | null {
   return now + (choice === "7d" ? 7 : 30) * DAY_MS;
 }
 
-export type LinkTimes = { expires_at: number | null; expires_settled: number; revoked_at: number | null };
+export type LinkTimes = { expiry: Expiry; expires_at: number | null; revoked_at: number | null };
 
-/** A link works while it is not revoked, not past its time, and (for the settled choice) the sheet still has debts. */
+/** A link works while it is not revoked, not past its time, and (for "settled") the sheet still has debts. */
 export function linkActive(link: LinkTimes, now: number, settled: boolean): boolean {
   if (link.revoked_at !== null) return false;
   if (link.expires_at !== null && now >= link.expires_at) return false;
-  return !(link.expires_settled === 1 && settled);
-}
-
-const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-/** Epoch ms of 00:00 in Vietnam (UTC+7) on the day of `now`. */
-export function vietnamDayStart(now: number): number {
-  return Math.floor((now + VIETNAM_OFFSET_MS) / DAY_MS) * DAY_MS - VIETNAM_OFFSET_MS;
+  return !(link.expiry === "settled" && settled);
 }
 
 /** "Tôi đã trả" claims per sheet per Vietnam day. */
@@ -47,10 +40,5 @@ export const CLAIM_MESSAGES = {
   nothing: (owner: string) => `Bạn không có khoản nào cần trả cho ${owner}.`,
 };
 
-/** 128 random bits, base64url (22 characters). */
-export function newToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
+/** A link token: 128 random bits, base64url (22 characters). */
 export const isToken = (v: string): boolean => /^[A-Za-z0-9_-]{22}$/.test(v);

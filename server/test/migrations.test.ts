@@ -107,7 +107,7 @@ describe("0007_share_links", () => {
     db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Trip', 'VND', 1, 1)`);
     db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES
       ('a', 's1', 'Linh Tran', 'u1', 1), ('b', 's1', 'An', NULL, 2)`);
-    db.exec(`INSERT INTO share_links (token, sheet_id, created_at, expires_at) VALUES ('t1', 's1', 1, 100)`);
+    db.exec(`INSERT INTO share_links (token, sheet_id, created_at, expiry, expires_at) VALUES ('t1', 's1', 1, '7d', 100)`);
 
     const claim = db.prepare(
       `INSERT INTO payment_claims (id, sheet_id, participant_id, amount, created_at, closed_at, closed_how)

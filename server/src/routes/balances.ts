@@ -5,6 +5,7 @@ import { requireUser } from "../middleware/require-user";
 import { PAYMENT_MESSAGES, paymentLimit, validatePaymentBody, type PaymentMethod } from "../shared/balances";
 import type { Balance, Balances, Payment } from "../shared/types";
 import { balanceOf, participantBalances, type BalanceRow } from "./balance-queries";
+import { closeClaims } from "./links";
 import { loadOwnedSheet, touchSheet } from "./sheets";
 
 type PaymentRow = {
@@ -78,22 +79,23 @@ balances.post("/sheets/:id/payments", async (c) => {
   const p = parsed.value;
 
   const db = c.env.DB;
-  const rows = await participantBalances(db, "s.id = ?", [sheet.id]);
+  // Confirming a "Tôi đã trả" claim (spec 008): it must be open on this sheet, from this payer to the owner.
+  const claimId = typeof body.claimId === "string" ? body.claimId : null;
+  const [rows, claim] = await Promise.all([
+    participantBalances(db, "s.id = ?", [sheet.id]),
+    claimId === null
+      ? null
+      : db
+          .prepare("SELECT participant_id FROM payment_claims WHERE id = ? AND sheet_id = ? AND closed_at IS NULL")
+          .bind(claimId, sheet.id)
+          .first<{ participant_id: string }>(),
+  ]);
   const from = rows.find((r) => r.id === p.from);
   const to = rows.find((r) => r.id === p.to);
   if (!from || !to) return c.json({ errors: { to: PAYMENT_MESSAGES.person } }, 400);
   const limit = paymentLimit(balanceOf(from), balanceOf(to));
   if (p.amount > limit) return c.json({ errors: { amount: PAYMENT_MESSAGES.over(limit) } }, 400);
-
-  // Confirming a "Tôi đã trả" claim (spec 008): it must be open on this sheet, from this payer to the owner.
-  const claimId = typeof body.claimId === "string" ? body.claimId : null;
-  if (claimId !== null) {
-    const claim = await db
-      .prepare("SELECT participant_id FROM payment_claims WHERE id = ? AND sheet_id = ? AND closed_at IS NULL")
-      .bind(claimId, sheet.id)
-      .first<{ participant_id: string }>();
-    if (!claim || claim.participant_id !== p.from || to.user_id === null) return notFound(c);
-  }
+  if (claimId !== null && (!claim || claim.participant_id !== p.from || to.user_id === null)) return notFound(c);
 
   const now = Date.now();
   const row: PaymentRow = {
@@ -116,7 +118,7 @@ balances.post("/sheets/:id/payments", async (c) => {
     touchSheet(db, sheet.id, now),
     ...(claimId === null
       ? []
-      : [db.prepare("UPDATE payment_claims SET closed_at = ?, closed_how = 'confirmed' WHERE id = ?").bind(now, claimId)]),
+      : [db.prepare(closeClaims("confirmed", "id = ?")).bind(now, claimId)]),
   ]);
   return c.json({ payment: toPayment(row) }, 201);
 });

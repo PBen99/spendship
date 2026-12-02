@@ -2,8 +2,8 @@ import { useState, type FormEvent } from "react";
 import { PAYMENT_MESSAGES, paymentLimit, type PaymentMethod } from "@shared/balances";
 import { localToday } from "@shared/dates";
 import { formatAmount, formatMoney, parseAmount } from "@shared/money";
-import type { Balance, Balances, Sheet } from "@shared/types";
-import { api, failureText, fieldErrors, type FieldErrors } from "../api";
+import type { Balance, Balances, Claim, Sheet } from "@shared/types";
+import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { pairTitle, useSettleView, type People } from "../balances";
 import { Alert, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar } from "../participants";
@@ -16,12 +16,15 @@ type Params = Record<string, string>;
 export function RecordPayment({ params }: { params: Params }) {
   const id = params.id!;
   const { search } = useLocation();
+  const claimId = search.get("claim");
   const { data, error, notFound, reload } = useSettleData(id, false);
+  // Opened from "Xác nhận" on a claim (spec 008): the claim's amount and date prefill the form.
+  const claimsRes = useApi<{ claims: Claim[] }>(claimId ? `/api/sheets/${encodeURIComponent(id)}/claims` : null);
   if (notFound) return <NotFound />;
-  if (error) return <LoadError error={error} reload={reload} />;
-  if (!data) return <Loading full />;
-  // Opened from "Xác nhận" on a claim (spec 008): its id, amount and date prefill the form.
-  const claim = search.get("claim") ? { id: search.get("claim")!, amount: Number(search.get("amount")), date: search.get("date") ?? "" } : null;
+  const failure = error ?? claimsRes.error;
+  if (failure) return <LoadError error={failure} reload={reload} />;
+  if (!data || (claimId && !claimsRes.data)) return <Loading full />;
+  const claim = claimsRes.data?.claims.find((cl) => cl.id === claimId) ?? null;
   return (
     <RecordBody
       id={id}
@@ -34,7 +37,7 @@ export function RecordPayment({ params }: { params: Params }) {
   );
 }
 
-type ClaimPrefill = { id: string; amount: number; date: string } | null;
+type ClaimPrefill = Claim | null;
 
 function RecordBody({
   id,
@@ -83,10 +86,10 @@ function RecordForm({
   const back = `/sheets/${encodeURIComponent(id)}/settle`;
   const guard = useSessionGuard();
 
-  const claimed = claim && Number.isInteger(claim.amount) && claim.amount > 0 ? claim.amount : null;
-  const [amountText, setAmountText] = useState(claimed ? formatAmount(claimed) : owed > 0 ? formatAmount(owed) : "");
+  const prefill = claim?.amount ?? owed;
+  const [amountText, setAmountText] = useState(prefill > 0 ? formatAmount(prefill) : "");
   const [method, setMethod] = useState<PaymentMethod>("bank");
-  const [paidOn, setPaidOn] = useState(claim && /^\d{4}-\d{2}-\d{2}$/.test(claim.date) ? claim.date : localToday());
+  const [paidOn, setPaidOn] = useState(localToday(claim ? new Date(claim.createdAt) : new Date()));
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failed, setFailed] = useState<string | null>(null);

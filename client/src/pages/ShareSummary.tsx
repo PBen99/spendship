@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Transfer } from "@shared/balances";
+import { localToday, shortDate } from "@shared/dates";
 import { formatMoney } from "@shared/money";
 import { EXPIRY_CHOICES, EXPIRY_LABELS, type Expiry } from "@shared/share-links";
 import type { Balances, PaymentInfo, ShareLink, Sheet } from "@shared/types";
@@ -77,14 +78,15 @@ function ShareBody({
   const [link, setLink] = useState(initialLink);
   // The QR switch also decides whether the guest page shows the bank details (spec 008).
   const [withQr, setWithQr] = useState(initialLink?.showPayment ?? true);
-  const [withLink, setWithLink] = useState(initialLink !== null);
+  // Off only removes the summary line; the link keeps working until it is revoked.
+  const [includeLink, setIncludeLink] = useState(true);
   const [revoking, setRevoking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
   const linkPath = `/api/sheets/${encodeURIComponent(id)}/link`;
-  const linkUrl = link && withLink ? `${location.origin}/view/${link.token}` : null;
+  const linkUrl = link && includeLink ? `${location.origin}/view/${link.token}` : null;
   const qrOn = withQr && info !== null;
   const text = summaryText(sheet.name, balances.total, transfers, people, ownerName, qrOn ? info : null, linkUrl);
 
@@ -109,7 +111,7 @@ function ShareBody({
   }
 
   function toggleLink(on: boolean) {
-    setWithLink(on);
+    setIncludeLink(on);
     if (on && !link) void change(() => api(linkPath, { method: "POST", body: { showPayment: withQr } }));
   }
 
@@ -117,7 +119,6 @@ function ShareBody({
     setRevoking(false);
     void change(async () => {
       await api(linkPath, { method: "DELETE" });
-      setWithLink(false);
       return { link: null };
     });
   }
@@ -182,7 +183,7 @@ function ShareBody({
           type="checkbox"
           role="switch"
           aria-label="Kèm liên kết chỉ xem"
-          checked={withLink && link !== null}
+          checked={linkUrl !== null}
           disabled={busy}
           onChange={(e) => toggleLink(e.target.checked)}
         />
@@ -224,18 +225,9 @@ function ShareBody({
   );
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The choice that matches a link: "settled", or the shorter time that still covers its expiry. */
-function expiryOf(link: ShareLink): Expiry {
-  if (link.expiresSettled || link.expiresAt === null) return "settled";
-  return link.expiresAt - Date.now() <= 7 * DAY_MS ? "7d" : "30d";
-}
-
 function expiryText(link: ShareLink): string {
   if (link.expiresAt === null) return "Hết hạn khi sổ đã thanh toán xong";
-  const d = new Date(link.expiresAt);
-  return `Hết hạn ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+  return `Hết hạn ${shortDate(localToday(new Date(link.expiresAt)), localToday())}`;
 }
 
 /** Expiry, preview and revoke for the sheet's active link (spec 008). */
@@ -252,12 +244,12 @@ function LinkControls({
   onExpiry: (expiry: Expiry) => void;
   onRevoke: () => void;
 }) {
-  const choices = EXPIRY_CHOICES.filter((c) => c !== "settled" || !settled || link.expiresSettled);
+  const choices = EXPIRY_CHOICES.filter((c) => c !== "settled" || !settled || link.expiry === "settled");
   return (
     <section className="link-controls" aria-label="Liên kết chỉ xem">
       <div className="field">
         <label htmlFor="link-expiry">Liên kết hết hạn</label>
-        <select id="link-expiry" value={expiryOf(link)} disabled={busy} onChange={(e) => onExpiry(e.target.value as Expiry)}>
+        <select id="link-expiry" value={link.expiry} disabled={busy} onChange={(e) => onExpiry(e.target.value as Expiry)}>
           {choices.map((c) => (
             <option key={c} value={c}>
               {EXPIRY_LABELS[c]}

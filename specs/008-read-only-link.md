@@ -85,13 +85,13 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
 - The shared sheet card and Home show nothing extra (notifications are spec 010).
 
 ### Rules
-- `share_links`: token (primary key), sheet id (`ON DELETE CASCADE`), created at, expires at
-  (null for "khi sổ đã thanh toán xong"), expires when settled (boolean), show payment info
-  (boolean), revoked at. The token is stored as it is, because the owner must be able to copy the
+- `share_links`: token (primary key), sheet id (`ON DELETE CASCADE`), created at, the expiry choice
+  (`7d` / `30d` / `settled`), expires at (null for `settled`), show payment info (boolean), revoked
+  at. The token is stored as it is, because the owner must be able to copy the
   link again; it only grants what the guest page shows.
 - `payment_claims`: id, sheet id (`ON DELETE CASCADE`), participant id, amount, created at,
-  closed at, how it closed (`confirmed` / `dismissed` / `settled`). At most one open claim per
-  participant.
+  closed at, how it closed (`confirmed` / `dismissed` / `settled` / `replaced`). At most one open
+  claim per participant; a new claim closes the open one as `replaced`.
 - A link is active when it is not revoked, not past its expiry, and, for "khi sổ đã thanh toán
   xong", the sheet is not settled. The first time a settle-type link is found settled it is
   marked revoked, so it stays dead if the sheet becomes unsettled again.

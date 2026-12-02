@@ -253,7 +253,7 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 ## Read-only link (spec 008)
 - "Chia sẻ tóm tắt": switch "Kèm liên kết chỉ xem" / "Mở được mà không cần tài khoản"; summary line
   "Xem mọi khoản chi: ‹URL›"; "Liên kết hết hạn" with "sau 7 ngày", "sau 30 ngày", "khi sổ đã thanh
-  toán xong"; "Hết hạn 3/12/2026" / "Hết hạn khi sổ đã thanh toán xong"; "Xem trước những gì họ
+  toán xong"; "Hết hạn 3/12" (another year "Hết hạn 1/1/2027") / "Hết hạn khi sổ đã thanh toán xong"; "Xem trước những gì họ
   thấy"; "Thu hồi liên kết", confirm "Thu hồi liên kết?" / "Ai có liên kết sẽ không mở được sổ
   nữa." with "Thu hồi" and "Giữ lại".
 - "Thành viên": "Xem trước liên kết".

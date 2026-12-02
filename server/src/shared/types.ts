@@ -1,3 +1,4 @@
+import type { Expiry } from "./share-links";
 import type { Category, EventKind, Status } from "./expense";
 import type { PaymentMethod } from "./balances";
 import type { SplitMethod } from "./splits";
@@ -95,7 +96,7 @@ export type Balances = { total: number; balances: Balance[]; payments: Payment[]
 export type PaymentInfo = { bankBin: string; bankName: string; accountNumber: string; accountName: string };
 
 /** A sheet's active read-only link (spec 008). */
-export type ShareLink = { token: string; expiresAt: number | null; expiresSettled: boolean; showPayment: boolean };
+export type ShareLink = { token: string; expiry: Expiry; expiresAt: number | null; showPayment: boolean };
 
 /** An open "Tôi đã trả" claim (spec 008). */
 export type Claim = { id: string; participantId: string; amount: number; createdAt: number };
@@ -106,9 +107,9 @@ export type GuestView = {
   /** Every participant except removed ones who are even, owner included, in sheet order. */
   people: { id: string; name: string; isOwner: boolean; balance: number }[];
   /** Ready expenses, newest first, with each participant's part. */
-  expenses: { id: string; item: string; paidBy: string | null; spentOn: string; parts: Record<string, number> }[];
+  expenses: { id: string; item: string; paidBy: string | null; parts: Record<string, number> }[];
   /** The owner's bank account, only while the summary's QR switch is on. */
-  payment: { bankBin: string; bankName: string; accountNumber: string; accountName: string } | null;
+  payment: { bankBin: string; bankName: string; accountNumber: string } | null;
   /** Open claims by participant id. */
   claims: Record<string, { amount: number; createdAt: number }>;
 };

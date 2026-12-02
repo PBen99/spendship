@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ORIGIN, makeClient, signedIn, type Client } from "./client";
+import { ORIGIN, insertExpense, makeClient, signedIn, type Client } from "./client";
 import { freshDb } from "./d1-sqlite";
 import { openLink, trip } from "./links.test";
 
@@ -25,16 +25,6 @@ async function page(c: Client, token: string) {
 const claim = (c: Client, token: string, participantId: string, amount: unknown) =>
   c.post(`/api/view/${token}/claims`, { participantId, amount });
 
-/** Writes an expense straight into the database, for statuses the API makes awkward to reach. */
-function rawExpense(c: Client, sheet: string, status: string, item: string) {
-  c.sqlite.db
-    .prepare(
-      `INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, item, category, spent_on, created_at, updated_at)
-       SELECT ?, s.id, s.owner_id, ?, 1000, 'VND', ?, 'food', '2026-11-12', 1, 1 FROM sheets s WHERE s.id = ?`,
-    )
-    .run(crypto.randomUUID(), status, item, sheet);
-}
-
 afterEach(() => vi.useRealTimers());
 
 describe("read-only link, guest side (spec 008)", () => {
@@ -52,14 +42,14 @@ describe("read-only link, guest side (spec 008)", () => {
     ]);
     expect(json!.expenses.map((e: Json) => e.item)).toEqual(["Taxi", "Phòng"]);
     expect(json!.expenses[0].parts).toEqual({ [an]: 30000, [huy]: 30000 });
-    expect(json!.payment).toMatchObject({ bankName: "Vietcombank", accountNumber: "0123456789" });
+    expect(json!.payment).toEqual({ bankBin: "970436", bankName: "Vietcombank", accountNumber: "0123456789" });
     expect(json!.claims).toEqual({});
   });
 
   it("never sends notes, accounts, drafts, voided expenses, or bank details with the QR switch off", async () => {
     const { client: owner, guest, token, sheet } = await setup({ showPayment: false });
-    rawExpense(owner, sheet, "draft", "Nháp bí mật");
-    rawExpense(owner, sheet, "void", "Đã hủy bí mật");
+    insertExpense(owner, sheet, { status: "draft", amount: 1000, item: "Nháp bí mật" });
+    insertExpense(owner, sheet, { status: "void", amount: 1000, item: "Đã hủy bí mật" });
     const res = await guest.get(`/api/view/${token}`);
     const text = await res.text();
     for (const secret of ["secret note", "linh.tran", "0123456789", "Nháp bí mật", "Đã hủy bí mật", "user"]) {

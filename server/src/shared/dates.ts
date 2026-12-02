@@ -6,6 +6,20 @@ const WEEKDAYS_LONG = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Th
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Vietnam is UTC+7 all year (no daylight saving). */
+export const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** The date in Vietnam of an instant, as YYYY-MM-DD. */
+export function vietnamDay(ms: number): string {
+  return new Date(ms + VIETNAM_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** Epoch ms of 00:00 in Vietnam on the day of `ms`. */
+export function vietnamDayStart(ms: number): number {
+  return Math.floor((ms + VIETNAM_OFFSET_MS) / DAY_MS) * DAY_MS - VIETNAM_OFFSET_MS;
+}
+
 export function isDate(s: unknown): s is string {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   if (s < "2000-01-01" || s > "2100-12-31") return false;

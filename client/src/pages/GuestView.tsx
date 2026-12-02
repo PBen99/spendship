@@ -7,7 +7,8 @@ import { formatMoney } from "@shared/money";
 import type { GuestView as View } from "@shared/types";
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
 import { ApiError, api, failureText, fieldErrors, useApi } from "../api";
-import { Alert, Dialog, DialogClose, Loading } from "../components";
+import { balanceTone } from "../balances";
+import { Alert, Dialog, DialogClose, LoadError, Loading } from "../components";
 import { Avatar } from "../participants";
 import { QrCode } from "../qr";
 import { Link, useLocation } from "../router";
@@ -43,20 +44,12 @@ function useNoIndex() {
   }, []);
 }
 
-export function GuestView({ token }: { token: string }) {
+export function GuestView({ params }: { params: Record<string, string> }) {
+  const token = params.token!;
   useNoIndex();
   const res = useApi<View>(`/api/view/${encodeURIComponent(token)}`);
   if (res.error instanceof ApiError && res.error.status === 404) return <InvalidLink />;
-  if (res.error) {
-    return (
-      <main className="screen center">
-        <p className="center-text">{failureText(res.error)}</p>
-        <button className="btn secondary inline" type="button" onClick={res.reload}>
-          Thử lại
-        </button>
-      </main>
-    );
-  }
+  if (res.error) return <LoadError error={res.error} reload={res.reload} />;
   if (!res.data) return <Loading full />;
   return <GuestBody token={token} view={res.data} reload={res.reload} />;
 }
@@ -167,15 +160,9 @@ function PersonPart({
   const pays = transfers.filter((t) => t.from === person.id);
   const gets = transfers.filter((t) => t.to === person.id);
   const toOwner = pays.find((t) => t.to === owner.id) ?? null;
-  const total = (list: readonly Transfer[]) => list.reduce((s, t) => s + t.amount, 0);
   const mine = view.expenses.filter((e) => e.parts[person.id] !== undefined);
 
-  let label: string;
-  let amount: number | null;
-  if (pays.length === 1) [label, amount] = [`Bạn nợ ${nameOf(pays[0]!.to)}`, pays[0]!.amount];
-  else if (pays.length > 1) [label, amount] = ["Bạn nợ tổng cộng", total(pays)];
-  else if (gets.length > 0) [label, amount] = ["Bạn sẽ nhận", total(gets)];
-  else [label, amount] = ["Bạn không nợ ai", null];
+  const { label, amount } = headline(pays, gets, nameOf);
 
   // Lines under the amount: other people to ask, or who pays this person.
   const lines = [
@@ -188,9 +175,13 @@ function PersonPart({
 
   return (
     <>
-      <section className={`guest-owes ${pays.length > 0 ? "owes" : gets.length > 0 ? "gets" : ""}`} aria-live="polite">
+      <section className="guest-owes" aria-live="polite">
         <span className="guest-owes-label">{label}</span>
-        {amount !== null ? <b className="guest-owes-amount">{formatMoney(amount)}</b> : <span>Sổ này đã cân bằng với bạn.</span>}
+        {amount !== 0 ? (
+          <b className={`guest-owes-amount ${balanceTone(amount)}`}>{formatMoney(Math.abs(amount))}</b>
+        ) : (
+          <span>Sổ này đã cân bằng với bạn.</span>
+        )}
         {lines.map((l) => (
           <span key={l} className="member-sub">
             {l}
@@ -239,6 +230,19 @@ function PersonPart({
       </section>
     </>
   );
+}
+
+/** The card's title and signed amount (negative when paying), from the person's transfers. */
+function headline(
+  pays: readonly Transfer[],
+  gets: readonly Transfer[],
+  nameOf: (id: string) => string,
+): { label: string; amount: number } {
+  const total = (list: readonly Transfer[]) => list.reduce((s, t) => s + t.amount, 0);
+  if (pays.length === 1) return { label: `Bạn nợ ${nameOf(pays[0]!.to)}`, amount: -pays[0]!.amount };
+  if (pays.length > 1) return { label: "Bạn nợ tổng cộng", amount: -total(pays) };
+  if (gets.length > 0) return { label: "Bạn sẽ nhận", amount: total(gets) };
+  return { label: "Bạn không nợ ai", amount: 0 };
 }
 
 function ClaimButton({

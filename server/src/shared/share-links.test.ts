@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { updatedTime } from "./dates";
-import { expiresAt, isToken, linkActive, newToken, vietnamDayStart } from "./share-links";
+import { updatedTime, vietnamDayStart } from "./dates";
+import { expiresAt, isToken, linkActive } from "./share-links";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -12,11 +12,11 @@ describe("read-only links (spec 008)", () => {
   });
 
   it("knows when a link works", () => {
-    const open = { expires_at: 2000, expires_settled: 0, revoked_at: null };
+    const open = { expiry: "7d" as const, expires_at: 2000, revoked_at: null };
     expect(linkActive(open, 1999, false)).toBe(true);
     expect(linkActive(open, 2000, false)).toBe(false);
     expect(linkActive({ ...open, revoked_at: 5 }, 10, false)).toBe(false);
-    const settle = { expires_at: null, expires_settled: 1, revoked_at: null };
+    const settle = { expiry: "settled" as const, expires_at: null, revoked_at: null };
     expect(linkActive(settle, 10, false)).toBe(true);
     expect(linkActive(settle, 10, true)).toBe(false);
   });
@@ -26,10 +26,8 @@ describe("read-only links (spec 008)", () => {
     expect(vietnamDayStart(Date.UTC(2026, 11, 1, 17, 0))).toBe(Date.UTC(2026, 11, 1, 17, 0));
   });
 
-  it("makes unguessable url-safe tokens", () => {
-    const a = newToken();
-    expect(isToken(a)).toBe(true);
-    expect(newToken()).not.toBe(a);
+  it("recognises link tokens", () => {
+    expect(isToken("W1tzIHdCdqutWslgKIUkjA")).toBe(true);
     expect(isToken("short")).toBe(false);
     expect(isToken("a".repeat(21) + "/")).toBe(false);
   });

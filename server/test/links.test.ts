@@ -30,7 +30,7 @@ describe("read-only link, owner side (spec 008)", () => {
 
     const first = await openLink(client, sheet);
     expect(first.status).toBe(201);
-    expect(first.link).toMatchObject({ expiresSettled: false, showPayment: true });
+    expect(first.link).toMatchObject({ expiry: "30d", showPayment: true });
     expect(first.link.token).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(first.link.expiresAt - Date.now()).toBeGreaterThan(29 * DAY);
 
@@ -38,7 +38,7 @@ describe("read-only link, owner side (spec 008)", () => {
     expect(again).toEqual({ status: 200, link: first.link });
 
     const patched = await client.patch(`/api/sheets/${sheet}/link`, { expiry: "settled", showPayment: false });
-    expect(((await patched.json()) as Json).link).toMatchObject({ token: first.link.token, expiresAt: null, expiresSettled: true, showPayment: false });
+    expect(((await patched.json()) as Json).link).toMatchObject({ token: first.link.token, expiry: "settled", expiresAt: null, showPayment: false });
     expect((await client.patch(`/api/sheets/${sheet}/link`, { expiry: "1y" })).status).toBe(400);
 
     expect((await client.delete(`/api/sheets/${sheet}/link`)).status).toBe(204);

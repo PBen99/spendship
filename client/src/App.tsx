@@ -23,6 +23,11 @@ import { SheetList } from "./pages/SheetList";
 import { Stats } from "./pages/Stats";
 import { Redirect, matchRoute, setPageLevels, useLocation } from "./router";
 
+type Params = Record<string, string>;
+
+/** Pages that work signed in or out, without waiting for the session (spec 008). */
+const PUBLIC_PAGES: [string, ComponentType<{ params: Params }>][] = [["/view/:token", GuestView]];
+
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin": SignIn,
   "/signup": SignUp,
@@ -30,7 +35,6 @@ const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin/link-google": LinkGoogle,
 };
 
-type Params = Record<string, string>;
 
 // Matched in order, so "/sheets/new" wins over "/sheets/:id" once that route exists. The number is the
 // page's level for transitions (spec 015): tabs are 0, and each page one deeper than where it is opened.
@@ -69,9 +73,10 @@ function Routes() {
   const { user, loading } = useAuth();
   const { path } = useLocation();
 
-  // A read-only link works signed in or out, without waiting for the session (spec 008).
-  const view = matchRoute(path, "/view/:token");
-  if (view) return <GuestView token={view.token!} />;
+  for (const [pattern, Page] of PUBLIC_PAGES) {
+    const params = matchRoute(path, pattern);
+    if (params) return <Page params={params} />;
+  }
 
   if (loading) return <div className="screen center">Đang tải…</div>;
 

@@ -1,7 +1,7 @@
 // "Trợ lý vui vẻ" part B (spec 016): the prompt for an AI comment on a new expense, and the checks on the reply.
 // The note ("ghi chú") and member names never reach the model: the prompt is built from the fields below only.
 import { BUDDY_ITEM_MAX, BUDDY_MAX_LENGTH, DEFAULT_PERSONA, PERSONA_IDS, type PersonaId } from "../shared/buddy-lines";
-import { weekdayName } from "../shared/dates";
+import { VIETNAM_OFFSET_MS, weekdayName } from "../shared/dates";
 import { CATEGORY_LABELS, type Category } from "../shared/expense";
 import { formatMoney } from "../shared/money";
 
@@ -23,13 +23,6 @@ export type PromptExpense = {
   spentOn: string;
   createdAt: number;
 };
-
-const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-/** The date in Vietnam (UTC+7, no daylight saving) as YYYY-MM-DD. */
-export function vietnamDay(ms: number): string {
-  return new Date(ms + VIETNAM_OFFSET_MS).toISOString().slice(0, 10);
-}
 
 function timeOfDay(ms: number): string {
   const hour = new Date(ms + VIETNAM_OFFSET_MS).getUTCHours();

@@ -133,7 +133,7 @@ function SettleBody({
             {claims.map((cl) => {
               const who = people.get(cl.participantId)?.participant;
               const name = who?.name ?? "";
-              const pay = `${base}/settle/pay?from=${encodeURIComponent(cl.participantId)}&to=${encodeURIComponent(ownerId)}&claim=${encodeURIComponent(cl.id)}&amount=${cl.amount}&date=${localToday(new Date(cl.createdAt))}`;
+              const pay = `${base}/settle/pay?from=${encodeURIComponent(cl.participantId)}&to=${encodeURIComponent(ownerId)}&claim=${encodeURIComponent(cl.id)}`;
               return (
                 <li key={cl.id} className="claim">
                   <Avatar name={name} index={who?.position ?? 1} size={40} />

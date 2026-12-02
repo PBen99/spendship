@@ -5,8 +5,8 @@ CREATE TABLE share_links (
   token           TEXT PRIMARY KEY,
   sheet_id        TEXT NOT NULL REFERENCES sheets(id) ON DELETE CASCADE,
   created_at      INTEGER NOT NULL,
-  expires_at      INTEGER,                      -- NULL when the link ends once the sheet is settled
-  expires_settled INTEGER NOT NULL DEFAULT 0,
+  expiry          TEXT NOT NULL CHECK (expiry IN ('7d', '30d', 'settled')),  -- the owner's choice
+  expires_at      INTEGER,                      -- NULL for 'settled': the link ends once the sheet is settled
   show_payment    INTEGER NOT NULL DEFAULT 1,   -- the summary's "Kèm mã QR thanh toán" switch
   revoked_at      INTEGER
 );

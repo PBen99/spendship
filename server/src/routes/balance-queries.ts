@@ -42,6 +42,12 @@ export async function participantBalances(db: D1Database, sheetWhere: string, bi
   return results;
 }
 
+/** The owner's row: the participant linked to an account. */
+export const ownerOf = (rows: readonly BalanceRow[]) => rows.find((r) => r.user_id !== null);
+
+/** Every balance of one sheet's rows is 0. */
+export const isSettled = (rows: readonly BalanceRow[]) => rows.every((r) => balanceOf(r) === 0);
+
 export type SheetBalance = { myBalance: number; settled: boolean };
 export const EVEN: SheetBalance = { myBalance: 0, settled: true };
 
