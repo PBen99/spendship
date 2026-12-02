@@ -1,6 +1,6 @@
 # 008 – Read-only link
 
-Status: in progress
+Status: done
 
 ## Goal
 People in a shared sheet usually have no Spendship account (spec 005), so today they only see
@@ -125,21 +125,21 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
   "Xem trước liên kết".
 
 ## Acceptance criteria
-- [ ] Turning on "Kèm liên kết chỉ xem" creates one link and adds "Xem mọi khoản chi: ‹URL›" to
+- [x] Turning on "Kèm liên kết chỉ xem" creates one link and adds "Xem mọi khoản chi: ‹URL›" to
       the summary; reopening the summary shows the same link; turning the switch off keeps the
       link working.
-- [ ] The link opens signed out and signed in, on a phone and a computer, in light and dark theme.
-- [ ] Picking a name shows that person's card and expenses; the choice survives a reload;
+- [x] The link opens signed out and signed in, on a phone and a computer, in light and dark theme.
+- [x] Picking a name shows that person's card and expenses; the choice survives a reload;
       "Xem trước liên kết" opens the page with that person picked.
-- [ ] Amounts on the guest page equal the suggested transfers and parts on "Thanh toán" and the
+- [x] Amounts on the guest page equal the suggested transfers and parts on "Thanh toán" and the
       sheet; drafts and voided expenses never appear.
-- [ ] Bank details and the QR show only with payment info and the QR switch on; turning the
+- [x] Bank details and the QR show only with payment info and the QR switch on; turning the
       switch off hides them on the guest page after a refresh.
-- [ ] "Tôi đã trả" creates one open claim; the owner sees it under "Chờ xác nhận"; "Xác nhận"
+- [x] "Tôi đã trả" creates one open claim; the owner sees it under "Chờ xác nhận"; "Xác nhận"
       records the payment and closes the claim; "Bỏ qua" closes it and the guest can claim again.
 - [x] A claim for someone who cannot pay the owner anything answers `409`, an amount above the
       limit `400`; the 21st claim of a day on one sheet answers `429`.
-- [ ] "Sau 7 ngày" / "sau 30 ngày" stop the link at that time; "khi sổ đã thanh toán xong" stops
+- [x] "Sau 7 ngày" / "sau 30 ngày" stop the link at that time; "khi sổ đã thanh toán xong" stops
       it once balances are settled and it stays stopped; "Thu hồi liên kết" stops it at once and a
       new link has a new address.
 - [x] An unknown, expired or revoked token shows the same message and the API answers `404`.
@@ -167,5 +167,5 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
 - [x] Client: the guest page at `/view/:token` (public route, person choice in storage, card,
       payment hint, claim, expense list, invalid-link page).
 - [x] Client: "Chờ xác nhận" on "Thanh toán", prefilled "Ghi nhận thanh toán", "Bỏ qua".
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
