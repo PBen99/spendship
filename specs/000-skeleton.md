@@ -1,6 +1,6 @@
 # 000 – Skeleton
 
-Status: in progress
+Status: done
 
 ## Goal
 A deployable end-to-end skeleton: an installable React PWA and a TypeScript API backed by
@@ -15,14 +15,14 @@ D1, shipped to Cloudflare by a GitHub Actions pipeline. No business features yet
 - A commit pushed straight to `main` (not through a merged pull request) is never deployed.
 
 ## Acceptance criteria
-- [ ] `GET /api/health` returns `{ "status": "ok", "db": true }` when D1 answers.
-- [ ] `npm run typecheck`, `npm test` and `npm run build` pass locally and in CI.
-- [ ] The deployed site serves the SPA for unknown paths and never serves the SPA for `/api/*`.
-- [ ] Lighthouse reports the deployed site as installable.
-- [ ] Merging a pull request that changes code into `main` deploys to Cloudflare without manual steps.
-- [ ] Merging a pull request that only changes `specs/`, `design/` or `*.md` files runs no deploy.
-- [ ] A direct push to `main` runs `check` but skips `deploy`.
-- [ ] Two merges close together deploy one after the other, never at the same time.
+- [x] `GET /api/health` returns `{ "status": "ok", "db": true }` when D1 answers.
+- [x] `npm run typecheck`, `npm test` and `npm run build` pass locally and in CI.
+- [x] The deployed site serves the SPA for unknown paths and never serves the SPA for `/api/*`.
+- [x] Lighthouse reports the deployed site as installable.
+- [x] Merging a pull request that changes code into `main` deploys to Cloudflare without manual steps.
+- [x] Merging a pull request that only changes `specs/`, `design/` or `*.md` files runs no deploy.
+- [x] A direct push to `main` runs `check` but skips `deploy`.
+- [x] Two merges close together deploy one after the other, never at the same time.
 
 ## Out of scope
 - Real data model, authentication, offline support, custom domain.
@@ -39,4 +39,4 @@ D1, shipped to Cloudflare by a GitHub Actions pipeline. No business features yet
 - [x] Protect `main`: require a pull request and a passing `check` before merging.
 - [x] Deploy only merged pull requests that change code (`paths-ignore` for specs, design and
       Markdown; a gate job that looks up the merged pull request for the pushed commit).
-- [ ] Replace the placeholder icons in `client/public/` (`pwa-192.png`, `pwa-512.png`).
+- [x] Replace the placeholder icons in `client/public/` (`pwa-192.png`, `pwa-512.png`).

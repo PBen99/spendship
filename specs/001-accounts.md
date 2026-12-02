@@ -1,6 +1,6 @@
 # 001 – Accounts & sign-in
 
-Status: in progress
+Status: done
 
 ## Goal
 People need their own account before they can keep sheets. This spec lets someone create an
@@ -47,30 +47,30 @@ belong to spec 013 and are not built here.
   every sign-in. Requests that change data must come from the app's own origin (`Origin` check).
 
 ## Acceptance criteria
-- [ ] Signing up with valid data creates the account, signs the user in and shows the home page,
+- [x] Signing up with valid data creates the account, signs the user in and shows the home page,
       with or without an email; several accounts may have no email.
-- [ ] Sign up rejects a taken username, a taken email, a malformed email, an invalid username and
+- [x] Sign up rejects a taken username, a taken email, a malformed email, an invalid username and
       a password under 8 characters, each with a message next to the field.
-- [ ] Sign up does not send anything while "Nhập lại mật khẩu" differs from "Mật khẩu"; it shows
+- [x] Sign up does not send anything while "Nhập lại mật khẩu" differs from "Mật khẩu"; it shows
       "Mật khẩu nhập lại không khớp." next to the second field. The check is on the page only; the
       API takes the password once.
-- [ ] Signing in with the right username and password reaches the home page; the username may be
+- [x] Signing in with the right username and password reaches the home page; the username may be
       typed in any case.
-- [ ] A wrong password shows the generic error with the tries left, and no message or error
+- [x] A wrong password shows the generic error with the tries left, and no message or error
       state on the username or password field; the 5th failure pauses the
       username for 5 minutes, and a correct password during the pause is still refused.
-- [ ] A first-time Google sign-in asks for a username; a later one goes straight to home.
-- [ ] Google sign-in with an email that belongs to a password account is refused with an
+- [x] A first-time Google sign-in asks for a username; a later one goes straight to home.
+- [x] Google sign-in with an email that belongs to a password account is refused with an
       explanation, and no account is changed.
-- [ ] Sign out ends the session; the old session cookie no longer works.
-- [ ] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
+- [x] Sign out ends the session; the old session cookie no longer works.
+- [x] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
       tokens are stored only as hashes; a state-changing request from another origin is refused.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
       dark theme, except that: the forgot-password link is not shown until spec 013; Sign in ·
       wrong password does not mark the password field or show a hint under it; fixed
       help lines under fields are left out (only error and availability messages appear there);
       the phone status bar is not drawn; Sign out sits on the placeholder home until Settings exists.
-- [ ] Database changes are applied by D1 migrations, locally and in the deploy pipeline before
+- [x] Database changes are applied by D1 migrations, locally and in the deploy pipeline before
       the new Worker goes live.
 
 ## Out of scope
@@ -100,4 +100,4 @@ belong to spec 013 and are not built here.
       first-time username page, refusal when the email belongs to a password account.
 - [x] Vietnamese UI: every screen and server message of this spec uses the wording in
       `specs/ui-copy-vi.md` (the app is Vietnamese-only).
-- [ ] Manual check of every acceptance criterion on the deployed site; set `Status: done`.
+- [x] Manual check of every acceptance criterion on the deployed site; set `Status: done`.

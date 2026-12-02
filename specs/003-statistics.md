@@ -1,6 +1,6 @@
 # 003 – Statistics
 
-Status: in progress
+Status: done
 
 ## Goal
 The user wants to see where their money went in a month: how much they spent in total and how
@@ -69,20 +69,20 @@ liệu).
 - No new tables; statistics are computed from `expenses` on each request.
 
 ## Acceptance criteria
-- [ ] The "Thống kê" tab and the Home quick action open the current month for all sheets.
-- [ ] The total equals the sum of Ready expenses of that month and scope, and equals the matching
+- [x] The "Thống kê" tab and the Home quick action open the current month for all sheets.
+- [x] The total equals the sum of Ready expenses of that month and scope, and equals the matching
       total on Home (all sheets) or on the sheet detail (one sheet).
-- [ ] Draft and Void expenses never appear in the total, the chart or the list.
-- [ ] The list is sorted by amount, shows each category's amount, and the bars and chart segments
+- [x] Draft and Void expenses never appear in the total, the chart or the list.
+- [x] The list is sorted by amount, shows each category's amount, and the bars and chart segments
       are proportional to the shares; the centre shows the largest category and its rounded share.
-- [ ] Picking a month chip or a sheet updates every number; both survive Back and reload.
-- [ ] With one sheet chosen, tapping a category row opens that sheet on the same month with only
+- [x] Picking a month chip or a sheet updates every number; both survive Back and reload.
+- [x] With one sheet chosen, tapping a category row opens that sheet on the same month with only
       that category's expenses listed; with "Tất cả sổ" the rows are not links.
-- [ ] An empty month shows the empty state; the draft hint appears only when that month has
+- [x] An empty month shows the empty state; the draft hint appears only when that month has
       drafts, with the right count and sum, and links to the draft when there is exactly one.
-- [ ] Another user's sheet id in the URL or API answers `404` ("Không tìm thấy" in the app); a
+- [x] Another user's sheet id in the URL or API answers `404` ("Không tìm thấy" in the app); a
       missing or malformed month answers `400` from the API.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations below.
 
 ### Design deviations
@@ -126,7 +126,7 @@ No migration.
       with bars and links, note, load error.
 - [x] Client: empty state with the draft hint and "Thêm khoản chi".
 - [x] Glossary: this spec's terms are in `specs/ui-copy-vi.md`.
-- [ ] Manual check of every acceptance criterion on the deployed site, light and dark; set
+- [x] Manual check of every acceptance criterion on the deployed site, light and dark; set
       `Status: done`.
 
 ## Open questions
