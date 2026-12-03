@@ -334,10 +334,8 @@ a.cat-row:hover { background: var(--surface-2); }
 .member-list .member { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
 .member-name { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
 .member-sub { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
-.member-link { display: inline-block; margin-top: 4px; font-size: .76rem; font-weight: 600; color: var(--primary-text); text-decoration: none; }
 .member-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
 .member-badge.owner { padding: 6px 10px; font-size: .75rem; background: var(--primary-soft); color: var(--primary-text); }
-.member-remove { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0 4px; border: 0; background: transparent; font-weight: 600; font-size: .8rem; color: var(--negative); cursor: pointer; }
 .remove-head { display: flex; align-items: center; gap: 12px; }
 .remove-head > div { min-width: 0; }
 .remove-head h1 { margin: 0; font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -561,8 +559,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .join-card li svg { color: var(--positive); }
 .claim-sent { margin: 8px 0 0; }
 .member-head { margin: 4px 0 0; font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: none; }
-.member-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.member-actions .member-remove { grid-column: auto; }
+.member-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .member-badge.invited { background: var(--warning-soft); color: var(--warning); }
 .member-role { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .8rem; font-weight: 600; }
 .people-hint { margin: 0; font-size: .78rem; color: var(--muted); }

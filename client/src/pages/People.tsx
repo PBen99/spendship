@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatMoney } from "@shared/money";
 import { INVITE_ROLES, ROLE_HINTS, ROLE_LABELS, type InviteRole } from "@shared/invites";
-import type { Invite, Participant, ShareLink, Sheet } from "@shared/types";
+import type { Invite, Participant, Sheet } from "@shared/types";
 import { ApiError, FAILED, api, failureText, fieldErrors, useApi } from "../api";
 import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, NameAdder } from "../participants";
@@ -26,9 +26,6 @@ export function People({ params }: { params: Params }) {
   const sheetRes = useApi<{ sheet: Sheet }>(`/api/sheets/${encodeURIComponent(id)}`);
   const peopleRes = useParticipants(id);
   const isOwner = sheetRes.data?.sheet.role === "owner";
-  // Only for "Xem trước liên kết" (spec 008), which only the owner has; the page works without it.
-  const linkRes = useApi<{ link: ShareLink | null }>(isOwner ? `/api/sheets/${encodeURIComponent(id)}/link` : null);
-  const token = linkRes.data?.link?.token ?? null;
   const guard = useSessionGuard();
   const [draft, setDraft] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
@@ -166,7 +163,7 @@ export function People({ params }: { params: Params }) {
             )}
             {isOwner && p.role !== "owner" ? (
               <div className="member-actions">
-                <button type="button" className="member-remove" aria-label={`Xóa ${p.name}`} onClick={() => remove(p)}>
+                <button type="button" className="btn secondary small danger" aria-label={`Xóa ${p.name}`} onClick={() => remove(p)}>
                   Xóa
                 </button>
               </div>
@@ -188,14 +185,9 @@ export function People({ params }: { params: Params }) {
                 <span className={`member-badge${p.invited ? " invited" : ""}`}>{p.invited ? "Đã gửi lời mời" : "Chỉ có tên"}</span>
                 {isOwner ? (
                   <div className="member-actions">
-                    <button type="button" className="member-remove" aria-label={`Xóa ${p.name}`} onClick={() => remove(p)}>
+                    <button type="button" className="btn secondary small danger" aria-label={`Xóa ${p.name}`} onClick={() => remove(p)}>
                       Xóa
                     </button>
-                    {token ? (
-                      <Link className="member-link" href={`/view/${token}?as=${encodeURIComponent(p.id)}`}>
-                        Xem trước liên kết
-                      </Link>
-                    ) : null}
                     <button type="button" className="btn secondary small" onClick={() => setInviting(p)}>
                       Gửi liên kết mời
                     </button>
