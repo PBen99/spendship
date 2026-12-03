@@ -104,10 +104,11 @@ scolds and gets harsher once the month's spending passes 10.000.000 ₫.
 | **Chillba** | "Daddy chill 😎🌴" | anh (sometimes "daddy") / em | a Shiba in sunglasses, cool but relaxed, short slow sentences, never alarmed, a little English ("chill", "vibe", "relax") |
 | **Sassy** | "Chuỵ sẽ ở đây và đánh phấn cùng cưng 💅💄" | chuỵ / cưng | a glamorous big sister, spends freely and cheers the user on ("chơi tới luôn cưng"), praises their taste, nails and make-up, never scolds |
 
-- **Faces.** Original 2D drawings in one flat style (dark outline, flat fills, one shadow), kept in
-  `client/src/assets/buddy/`: Hớn Hở a beaming face with hands on cheeks; Chillba a Shiba with pixel
-  sunglasses; Sassy eyes closed with long lashes, glossy lips, a pink bow and both hands showing long
-  purple nails.
+- **Faces.** Glossy images supplied by the owner, kept in `client/src/assets/buddy/` as WebP, 256 px,
+  transparent background: Hớn Hở a beaming face with big shiny eyes and hands on cheeks
+  (`honho.webp`); Chillba a Shiba in black pixel sunglasses (`chillba.webp`); Sassy eyes closed with
+  long lashes, glossy pink lips, a pink bow and both hands in white sleeves showing long black nails
+  (`sassy.webp`).
 - **Fixed lines per personality.** Hớn Hở uses part A's category lines (saying "tôi"); Chillba and
   Sassy have at least three lines per amount band plus three general lines. The endpoint takes
   `persona` (`"honho" | "chillba" | "sassy" | "meday"`, anything else means Hớn Hở) and uses it for the prompt
@@ -129,7 +130,7 @@ scolds and gets harsher once the month's spending passes 10.000.000 ₫.
 | **Mẹ đây** | "Mẹ sẽ ở đây và đánh con 🩴💢" | mẹ / con | a hot-tempered Vietnamese mum who loves her child and watches every đồng: the more is spent, the angrier she gets, threatening with the feather duster ("chổi lông gà") and the slipper ("dép"); the threat is a joke, never carried out, and she never insults |
 
 - **Face:** frowning brows, an open scolding mouth, hair in rollers, an anger mark, one hand raising a
-  plastic slipper; same flat style as the others.
+  plastic slipper; a glossy image like the others (`meday.webp`).
 - **Her temper follows the expense** (fixed lines per amount band, as for Chillba and Sassy): "nhỏ" a
   glare and a pardon, "vừa" nagging, "lớn" losing her temper and looking for the feather duster,
   "rất lớn" shouting.
@@ -241,7 +242,7 @@ Part B
 Part C
 - [x] Personalities in `buddy-lines.ts` (name, description, greeting, band and moment lines) with
       unit tests; Hớn Hở's category lines say "tôi".
-- [x] Faces drawn as SVG in `client/src/assets/buddy/`; the button and Settings use them.
+- [x] Faces in `client/src/assets/buddy/` (WebP); the button and Settings use them.
 - [x] Settings: the "Nhân cách" radio group; `buddy.ts` keeps the choice in storage.
 - [x] Server: `persona` in the endpoint, one prompt per personality, reply filter for links, markup
       and code; tests.
