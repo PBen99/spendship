@@ -34,7 +34,7 @@ function storeChoice(token: string, id: string) {
 }
 
 /** Search engines are asked not to list the page while it is open. */
-function useNoIndex() {
+export function useNoIndex() {
   useEffect(() => {
     const meta = document.createElement("meta");
     meta.name = "robots";

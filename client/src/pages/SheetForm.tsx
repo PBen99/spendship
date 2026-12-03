@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { checkSheetName } from "@shared/expense";
 import { checkParticipantName } from "@shared/participants";
-import type { Sheet } from "@shared/types";
+import type { Participant, Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
 import { Alert, ConfirmDialog, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, NameAdder } from "../participants";
-import { Link, navigate } from "../router";
+import { Link, Redirect, navigate } from "../router";
 
 export function SheetForm({ params }: { params: Record<string, string> }) {
   const id = params.id;
@@ -15,6 +15,8 @@ export function SheetForm({ params }: { params: Record<string, string> }) {
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
+  // Only the owner edits or deletes a sheet (spec 009).
+  if (data.sheet.role !== "owner") return <Redirect to={`/sheets/${encodeURIComponent(id)}`} />;
   return <FormBody sheet={data.sheet} />;
 }
 
@@ -29,6 +31,9 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
   const guard = useSessionGuard();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // Members with an account lose the sheet too; the delete confirmation says how many (spec 009).
+  const peopleRes = useApi<{ participants: Participant[] }>(sheet ? `/api/sheets/${encodeURIComponent(sheet.id)}/participants` : null);
+  const accounts = (peopleRes.data?.participants ?? []).filter((p) => p.role !== null && p.role !== "owner").length;
   const back = sheet ? `/sheets/${sheet.id}` : "/sheets";
 
   async function submit(e: FormEvent) {
@@ -133,7 +138,9 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
       {sheet && confirming ? (
         <ConfirmDialog
           title={`Xóa sổ ${sheet.name}?`}
-          text="Mọi khoản chi, thành viên và thanh toán trong sổ sẽ bị xóa và không thể khôi phục."
+          text={`Mọi khoản chi, thành viên và thanh toán trong sổ sẽ bị xóa và không thể khôi phục.${
+            accounts > 0 ? ` ${accounts} thành viên có tài khoản sẽ không mở được sổ này nữa.` : ""
+          }`}
           confirmLabel="Xóa"
           cancelLabel="Giữ lại"
           busy={busy}
@@ -167,7 +174,7 @@ function People({
         <h2>Ai tham gia?</h2>
         <span>{people.length + 1} thành viên</span>
       </div>
-      <p className="lead">Chỉ cần tên. Không ai cần có tài khoản.</p>
+      <p className="lead">Chỉ cần tên. Không ai cần có tài khoản. Bạn có thể gửi liên kết mời sau nếu ai đó muốn xem sổ.</p>
       <ul className="people">
         <li className="person owner">
           <Avatar name={owner} index={0} />

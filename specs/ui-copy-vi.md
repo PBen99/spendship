@@ -274,6 +274,44 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - API: too many claims "Đã báo trả quá nhiều lần hôm nay. Hãy thử lại vào ngày mai."; nothing to
   pay "Bạn không có khoản nào cần trả cho Linh."
 
+## Invites and roles (spec 009)
+- Roles: "Chủ sổ", "Người chỉnh sửa" ("Thêm, sửa và hủy khoản chi."), "Người xem" ("Chỉ xem sổ và
+  báo đã trả.").
+- "Thành viên": headings "Có tài khoản · 2" and "Chỉ có tên · 2"; owner row "Linh Tran (bạn)" with
+  username and "Chủ sổ"; member row with username and the choice "Vai trò của An"; badges "Chỉ có
+  tên" / "Đã gửi lời mời"; buttons "Xóa", "Xem trước liên kết", "Gửi liên kết mời"; hint "Thành viên
+  chỉ có tên không mở được sổ. Hãy gửi bản tóm tắt từ Thanh toán, hoặc liên kết mời để họ nhận lại
+  chỗ của mình."
+- Invite dialog: title "Mời Huy"; "Liên kết này chỉ dùng được một lần và hết hạn sau 14 ngày.";
+  "Sao chép liên kết" (then "Đã sao chép ✓"), "Chia sẻ…", "Hủy lời mời", "Đóng"; shared text "Linh
+  Tran mời bạn vào sổ “Chuyến Đà Nẵng” trên Spendship: ‹URL›"; confirm "Hủy lời mời?" / "Liên kết đã
+  gửi sẽ không dùng được nữa." with "Hủy lời mời" and "Giữ lại".
+- Claim page: "Tham gia Chuyến Đà Nẵng"; signed out "Linh Tran mời bạn vào sổ này. Đăng nhập hoặc tạo
+  tài khoản để nhận lại chỗ của bạn." with "Đăng nhập" and "Tạo tài khoản"; signed in "Đăng nhập với
+  tên" / "Huy Le · huy.le"; lead "Linh Tran đã theo dõi sổ này và thêm bạn theo tên. Hãy chọn tên của
+  bạn để nhận lại chỗ đó."; tag "Lời mời gửi cho bạn"; card "Khi bạn tham gia với tên Huy" with "3
+  khoản chi và số dư của Huy được chuyển vào tài khoản của bạn", "Từ nay bạn tự xác nhận các khoản
+  thanh toán của mình", "Vai trò: Người chỉnh sửa, do Linh Tran đặt. Bạn có thể thêm khoản chi." (or
+  "Bạn có thể xem sổ và báo đã trả."); button "Đúng, tôi là Huy"; "Tôi không có trong danh sách" →
+  "Hãy nhờ Linh Tran thêm tên bạn vào sổ rồi gửi lại liên kết mời."
+- Claim page states: "Lời mời không còn dùng được" / "Lời mời đã hết hạn, đã được dùng hoặc đã bị
+  hủy. Hãy hỏi người gửi để lấy liên kết mới."; "Đây là lời mời bạn gửi cho Huy." and "Bạn đã ở trong
+  sổ này." with "Mở sổ"; "Huy vừa được nhận hoặc đã bị xóa. Hãy chọn lại."; "Mọi chỗ trong sổ này
+  đều đã có người nhận." with "Về trang chủ".
+- Home · no sheets: "Tôi có lời mời" opens "Dán liên kết mời" (field "Liên kết mời", "Hủy", "Mở";
+  error "Đây không phải liên kết mời Spendship.").
+- Member views: sheet row "Chung · 3 thành viên · của Linh Tran"; balance card "Số dư của bạn ·
+  Người chỉnh sửa"; sheet menu "Rời sổ", confirm "Rời Chuyến Đà Nẵng?" / "Bạn sẽ không mở được sổ
+  này nữa. Tên của bạn, các khoản chi và số dư vẫn ở lại trong sổ." with "Rời sổ" and "Ở lại";
+  History lines end with "· Bạn" / "· Huy" once someone else changed the expense.
+- Remove page for a member: "Chỉ thu hồi quyền truy cập" / "Huy không mở được sổ nữa. Tên, khoản chi
+  và số dư vẫn ở lại.", button "Thu hồi quyền truy cập".
+- "Thanh toán" for members: "Tôi đã trả Huy", confirm "Báo đã trả 300.000 ₫ cho Huy?" with "Đã trả"
+  and "Chưa", then "Đã báo trả 300.000 ₫ · chờ Huy xác nhận."
+- Delete sheet with members: "2 thành viên có tài khoản sẽ không mở được sổ này nữa."
+- "Sổ mới" intro: "Chỉ cần tên. Không ai cần có tài khoản. Bạn có thể gửi liên kết mời sau nếu ai đó
+  muốn xem sổ."
+
 ## Settings (spec 012)
 - Page title and tab: "Cài đặt". Sections: "Chung", "Tài khoản".
 - Account card sub-line: "‹tên người dùng› · tài khoản cục bộ" / "‹tên người dùng› · tài khoản Google".

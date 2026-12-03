@@ -7,6 +7,8 @@ import { LinkGoogle } from "./pages/LinkGoogle";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
 import { GuestView } from "./pages/GuestView";
+import { Join } from "./pages/Join";
+import { waitingReturn } from "./join";
 import { Home } from "./pages/Home";
 import { PaymentInfo } from "./pages/PaymentInfo";
 import { People, RemovePerson } from "./pages/People";
@@ -26,7 +28,11 @@ import { Redirect, matchRoute, setPageLevels, useLocation } from "./router";
 type Params = Record<string, string>;
 
 /** Pages that work signed in or out, without waiting for the session (spec 008). */
-const PUBLIC_PAGES: [string, ComponentType<{ params: Params }>][] = [["/view/:token", GuestView]];
+const PUBLIC_PAGES: [string, ComponentType<{ params: Params }>][] = [
+  ["/view/:token", GuestView],
+  // Spec 009: shows the sheet signed out, the claim signed in.
+  ["/join/:token", Join],
+];
 
 const SIGNED_OUT_PAGES: Record<string, ComponentType> = {
   "/signin": SignIn,
@@ -84,6 +90,9 @@ function Routes() {
     const Page = SIGNED_OUT_PAGES[path];
     return Page ? <Page /> : <Redirect to="/signin" />;
   }
+  // Every sign-in and sign-up lands on Home; an invite opened before signing in takes over (spec 009).
+  const waiting = path === "/" ? waitingReturn() : null;
+  if (waiting) return <Redirect to={waiting} />;
   for (const [pattern, Page] of SIGNED_IN_PAGES) {
     const params = matchRoute(path, pattern);
     if (params) {

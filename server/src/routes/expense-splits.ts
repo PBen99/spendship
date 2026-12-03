@@ -1,10 +1,14 @@
 import { resolveSplit, splitEqually, type Share, type SplitInput, type SplitMethod } from "../shared/splits";
+import { sheetOrder } from "./access";
 import { ownerParticipant } from "./sheets";
 
-/** Selected next to `e.*`: the owner's part, how many people have a part, and the sum of the parts. */
+/**
+ * Selected next to `e.*`: the signed-in user's part, how many people have a part, and the sum of the
+ * parts. Its one parameter is the user's id, so it is bound before the query's other values.
+ */
 export const SHARE_COLUMNS = `
   (SELECT x.amount FROM expense_shares x JOIN participants p ON p.id = x.participant_id
-    WHERE x.expense_id = e.id AND p.user_id IS NOT NULL) AS my_share,
+    WHERE x.expense_id = e.id AND p.user_id = ?) AS my_share,
   (SELECT COUNT(*) FROM expense_shares x WHERE x.expense_id = e.id AND x.amount > 0) AS share_count,
   (SELECT COALESCE(SUM(x.amount), 0) FROM expense_shares x WHERE x.expense_id = e.id) AS share_sum`;
 
@@ -25,7 +29,7 @@ export async function loadSplitContext(db: D1Database, sheetId: string, expenseI
   const ownerId = await ownerParticipant(db, sheetId);
   const [people, stored, method] = await Promise.all([
     db
-      .prepare("SELECT id, removed_at FROM participants WHERE sheet_id = ? ORDER BY user_id IS NULL, created_at, rowid")
+      .prepare(`SELECT p.id, p.removed_at FROM participants p WHERE p.sheet_id = ? ORDER BY ${sheetOrder("p")}`)
       .bind(sheetId)
       .all<{ id: string; removed_at: number | null }>(),
     expenseId === null
@@ -34,7 +38,7 @@ export async function loadSplitContext(db: D1Database, sheetId: string, expenseI
           .prepare(
             `SELECT x.participant_id AS participantId, x.amount AS amount FROM expense_shares x
                JOIN participants p ON p.id = x.participant_id
-              WHERE x.expense_id = ? ORDER BY p.user_id IS NULL, p.created_at, p.rowid`,
+              WHERE x.expense_id = ? ORDER BY ${sheetOrder("p")}`,
           )
           .bind(expenseId)
           .all<Share>(),
@@ -88,10 +92,10 @@ export function splitWrites(db: D1Database, expenseId: string, method: SplitMeth
   ];
 }
 
-/** The share columns a read would return after writing `shares`. */
-export function shareColumns(ownerId: string, shares: readonly Share[]): ShareColumns {
+/** The share columns a read by participant `me` would return after writing `shares`. */
+export function shareColumns(me: string, shares: readonly Share[]): ShareColumns {
   return {
-    my_share: shares.find((s) => s.participantId === ownerId)?.amount ?? null,
+    my_share: shares.find((s) => s.participantId === me)?.amount ?? null,
     share_count: shares.filter((s) => s.amount > 0).length,
     share_sum: shares.reduce((sum, s) => sum + s.amount, 0),
   };

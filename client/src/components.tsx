@@ -339,7 +339,7 @@ export function MonthCard({
   );
 }
 
-/** One row of a sheet list: name, its kind and this month's total, or the owner's balance when it is not 0 (spec 007). */
+/** One row of a sheet list: name, its kind (and owner, for a member) and this month's total, or the user's balance when it is not 0 (specs 007, 009). */
 export function SheetRow({ sheet, href }: { sheet: Sheet; href?: string }) {
   return (
     <Link className="sheet-row" href={href ?? `/sheets/${sheet.id}`}>
@@ -348,7 +348,10 @@ export function SheetRow({ sheet, href }: { sheet: Sheet; href?: string }) {
       </span>
       <div>
         <div className="sheet-name">{sheet.name}</div>
-        <div className="sheet-sub">{sheetKindLabel(sheet.members)}</div>
+        <div className="sheet-sub">
+          {sheetKindLabel(sheet.members)}
+          {sheet.role === "owner" ? "" : ` · của ${sheet.ownerName}`}
+        </div>
       </div>
       {sheet.myBalance !== 0 ? (
         <div className={`sheet-amount ${balanceTone(sheet.myBalance)}`}>

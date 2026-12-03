@@ -31,30 +31,30 @@ export type People = Map<string, Balance>;
 
 type Pair = { from: string; to: string };
 
-/** Money comes "in" to the owner, goes "out" from the owner, or moves between two others. */
+/** Money comes "in" to the viewer, goes "out" from the viewer, or moves between two others. */
 export function direction(people: People, t: Pair): "in" | "out" | "other" {
-  if (people.get(t.to)?.participant.isOwner) return "in";
-  if (people.get(t.from)?.participant.isOwner) return "out";
+  if (people.get(t.to)?.participant.isMe) return "in";
+  if (people.get(t.from)?.participant.isMe) return "out";
   return "other";
 }
 
 /** "Huy trả bạn" / "Bạn trả Huy" / "Mai trả An", with `verb` "trả" or "đã trả". */
 export function pairTitle(people: People, t: Pair, verb: string): string {
   const to = people.get(t.to)?.participant;
-  const object = to?.isOwner ? "bạn" : (to?.name ?? "");
+  const object = to?.isMe ? "bạn" : (to?.name ?? "");
   return `${payerName(people.get(t.from)?.participant)} ${verb} ${object}`;
 }
 
 const TONES = { in: "positive", out: "negative", other: "" } as const;
 const GROUP = { in: 0, out: 1, other: 2 } as const;
 
-/** Tone of a transfer from the owner's side. */
+/** Tone of a transfer from the viewer's side. */
 export function transferTone(people: People, t: Transfer): "positive" | "negative" | "" {
   return TONES[direction(people, t)];
 }
 
 /**
- * People and the fewest transfers for a sheet, computed once per balances response: the owner's
+ * People and the fewest transfers for a sheet, computed once per balances response: the viewer's
  * transfers in first, then out, then between others, each group largest first.
  */
 export function useSettleView(balances: Balances): { people: People; transfers: Transfer[] } {

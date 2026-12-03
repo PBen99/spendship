@@ -95,8 +95,8 @@ function RecordForm({
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const ownerReceives = to.participant.isOwner;
-  const emptyMessage = ownerReceives ? "Nhập số tiền bạn đã nhận." : "Nhập số tiền đã trả.";
+  const iReceive = to.participant.isMe;
+  const emptyMessage = iReceive ? "Nhập số tiền bạn đã nhận." : "Nhập số tiền đã trả.";
   const parsed = parseAmount(amountText);
 
   function amountProblem(): string | null {
@@ -162,7 +162,7 @@ function RecordForm({
       <form className="form" onSubmit={submit} noValidate>
         <Field
           id="rp-amount"
-          label={ownerReceives ? "Số tiền đã nhận (₫)" : "Số tiền đã trả (₫)"}
+          label={iReceive ? "Số tiền đã nhận (₫)" : "Số tiền đã trả (₫)"}
           inputMode="numeric"
           autoComplete="off"
           value={amountText}

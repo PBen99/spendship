@@ -231,7 +231,7 @@ describe("expenses API", () => {
       expect(paid.json.expense.paidBy).toBe(an);
       const d = await detail(client, paid.json.expense.id);
       expect(d).toMatchObject({ paidBy: an, payer: { name: "An", isOwner: false }, sheetMembers: 2 }); // Huy was removed above
-      expect((await detail(client, plain.json.expense.id)).payer).toEqual({ name: "Linh Tran", isOwner: true });
+      expect((await detail(client, plain.json.expense.id)).payer).toEqual({ name: "Linh Tran", isOwner: true, isMe: true });
       const listed = ((await (await client.get(`/api/sheets/${s}/expenses`)).json()) as Json).expenses as Json[];
       expect(listed.map((e) => e.paidBy).sort()).toEqual([an, owner].sort());
     });
@@ -253,7 +253,7 @@ describe("expenses API", () => {
       expect(((await res.json()) as Json).expense.paidBy).toBe(huy);
       const d = await detail(client, id);
       expect(d.paidBy).toBe(huy);
-      expect(d.payer).toEqual({ name: "Huy", isOwner: false });
+      expect(d.payer).toEqual({ name: "Huy", isOwner: false, isMe: false });
       expect(d.sheetMembers).toBe(2);
       expect(d.history[0]).toMatchObject({ kind: "edited", detail: "item" });
       const again = await client.patch(`/api/expenses/${id}`, { ...full, paidBy: huy });

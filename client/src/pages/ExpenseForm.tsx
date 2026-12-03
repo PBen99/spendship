@@ -73,9 +73,11 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
   const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
-  const sheet = data.sheets.find((s) => s.id === id);
+  // Viewers add nothing (spec 009): their sheets are neither a target nor in the sheet picker.
+  const editable = data.sheets.filter((s) => s.role !== "viewer");
+  const sheet = editable.find((s) => s.id === id);
   if (!sheet) return <NotFound />;
-  return <FormBody sheet={sheet} sheets={data.sheets} wantReady={false} wantSplit={false} />;
+  return <FormBody sheet={sheet} sheets={editable} wantReady={false} wantSplit={false} />;
 }
 
 export function EditExpense({ params }: { params: Record<string, string> }) {
@@ -88,7 +90,7 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   const wantReady = search.get("ready") === "1";
   const wantSplit = search.get("split") === "1";
   // A Void expense is not editable; it only goes back to draft or is deleted.
-  if (data.expense.status === "void") return <Redirect to={`/expenses/${id}`} />;
+  if (data.expense.status === "void" || data.expense.role === "viewer") return <Redirect to={`/expenses/${id}`} />;
   return <FormBody expense={data.expense} wantReady={wantReady} wantSplit={wantSplit} />;
 }
 
@@ -120,7 +122,7 @@ function FormBody({
   // The picked payer belongs to one sheet; switching the sheet picker falls back to that sheet's default.
   const [picked, setPicked] = useState<{ sheetId: string; id: string } | null>(null);
   const payer =
-    picked?.sheetId === sheetId ? picked.id : (expense?.paidBy ?? people.find((p) => p.isOwner)?.id ?? null);
+    picked?.sheetId === sheetId ? picked.id : (expense?.paidBy ?? people.find((p) => p.isMe)?.id ?? null);
 
   const [initial] = useState(() => toValues(expense));
   const [amount, setAmount] = useState(initial.amount);

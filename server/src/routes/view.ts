@@ -66,7 +66,11 @@ view.get("/view/:token", async (c) => {
         .bind(token)
         .all<{ expense_id: string; participant_id: string; amount: number }>(),
       db
-        .prepare(`SELECT participant_id, amount, created_at FROM payment_claims WHERE sheet_id = ${SHEET_OF_TOKEN} AND closed_at IS NULL`)
+        // Claims to the owner only: the guest page claims to nobody else (spec 009).
+        .prepare(
+          `SELECT c.participant_id, c.amount, c.created_at FROM payment_claims c JOIN participants o ON o.id = c.to_participant
+            WHERE c.sheet_id = ${SHEET_OF_TOKEN} AND c.closed_at IS NULL AND o.role = 'owner'`,
+        )
         .bind(token)
         .all<{ participant_id: string; amount: number; created_at: number }>(),
       // The owner's bank account, only while the summary's QR switch is on.
@@ -91,7 +95,7 @@ view.get("/view/:token", async (c) => {
     sheet: { name: link.sheet_name, ownerName: link.owner_name, activityAt: link.activity_at },
     people: rows
       .filter((r) => r.removed_at === null || balanceOf(r) !== 0)
-      .map((r) => ({ id: r.id, name: r.name, isOwner: r.user_id !== null, balance: balanceOf(r) })),
+      .map((r) => ({ id: r.id, name: r.name, isOwner: r.role === "owner", balance: balanceOf(r) })),
     expenses: expenses.results.map((e) => ({ id: e.id, item: e.item ?? "", paidBy: e.paid_by, parts: parts.get(e.id) ?? {} })),
     payment: info
       ? { bankBin: info.bank_bin, bankName: bankName(info.bank_bin) ?? info.bank_bin, accountNumber: info.account_number }
@@ -107,7 +111,7 @@ view.post("/view/:token/claims", async (c) => {
   const token = c.req.param("token");
   const opened = await openLink(db, token, now, () =>
     db
-      .prepare(`SELECT COUNT(*) AS n FROM payment_claims WHERE sheet_id = ${SHEET_OF_TOKEN} AND created_at >= ?`)
+      .prepare(`SELECT COUNT(*) AS n FROM payment_claims WHERE sheet_id = ${SHEET_OF_TOKEN} AND created_by IS NULL AND created_at >= ?`)
       .bind(token, vietnamDayStart(now))
       .first<number>("n"),
   );
@@ -115,7 +119,7 @@ view.post("/view/:token/claims", async (c) => {
   const { link, rows, extra: today } = opened;
 
   const { participantId, amount } = await readJson(c);
-  const person = rows.find((r) => r.id === participantId && r.user_id === null);
+  const person = rows.find((r) => r.id === participantId && r.role !== "owner");
   const owner = ownerOf(rows);
   if (!person || !owner) return notFound(c);
   const limit = paymentLimit(balanceOf(person), balanceOf(owner));
@@ -126,13 +130,13 @@ view.post("/view/:token/claims", async (c) => {
   if (amount > limit) return c.json({ errors: { amount: PAYMENT_MESSAGES.over(limit) } }, 400);
   if ((today ?? 0) >= CLAIM_LIMIT_PER_DAY) return c.json({ errors: { amount: CLAIM_MESSAGES.tooMany } }, 429);
 
-  // One open claim per person: a new one replaces the open one, which stays as a row for the daily count.
-  const claim: Claim = { id: crypto.randomUUID(), participantId: person.id, amount, createdAt: now };
+  // One open claim per person and receiver: a new one replaces the open one, which stays as a row for the daily count.
+  const claim: Claim = { id: crypto.randomUUID(), participantId: person.id, to: owner.id, amount, createdAt: now };
   await db.batch([
-    db.prepare(closeClaims("replaced", "participant_id = ?")).bind(now, person.id),
+    db.prepare(closeClaims("replaced", "participant_id = ? AND to_participant = ?")).bind(now, person.id, owner.id),
     db
-      .prepare("INSERT INTO payment_claims (id, sheet_id, participant_id, amount, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(claim.id, link.sheet_id, person.id, amount, now),
+      .prepare("INSERT INTO payment_claims (id, sheet_id, participant_id, to_participant, amount, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(claim.id, link.sheet_id, person.id, owner.id, amount, now),
   ]);
   return c.json({ claim }, 201);
 });
