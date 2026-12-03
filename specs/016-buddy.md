@@ -1,6 +1,6 @@
 # 016 – Buddy
 
-Status: in progress
+Status: done
 
 ## Goal
 Logging expenses is a chore. A small optional companion, "Trợ lý vui vẻ", floats over the app like
@@ -254,4 +254,4 @@ Part D
       the limit, "Sức khỏe"), the `{total}` placeholder, unit tests.
 - [x] Server: the month's total for the comment request, her prompt, the total in the prompt; tests.
 - [x] Client: her face as SVG; Settings and the button use it.
-- [ ] Manual check on a phone, light and dark theme, under and over the limit.
+- [x] Manual check on a phone, light and dark theme, under and over the limit.
