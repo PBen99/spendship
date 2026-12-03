@@ -1,6 +1,6 @@
 # 009 – Invites and roles
 
-Status: in progress
+Status: done
 
 ## Goal
 Until now only the owner can open a shared sheet: the other participants are names (spec 005),
@@ -221,33 +221,33 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   in the app without a browser link.
 
 ## Acceptance criteria
-- [ ] "Gửi liên kết mời" on a name-only participant creates one invite with the chosen role;
+- [x] "Gửi liên kết mời" on a name-only participant creates one invite with the chosen role;
       reopening the dialog shows the same link; "Hủy lời mời" makes it unusable; the badge reads
       "Đã gửi lời mời" while it is open.
-- [ ] Opening an invite signed out, then signing in, signing up or using Google, comes back to the
+- [x] Opening an invite signed out, then signing in, signing up or using Google, comes back to the
       claim page.
-- [ ] Claiming a spot links it to the account with the invite's role; the member sees the sheet on
+- [x] Claiming a spot links it to the account with the invite's role; the member sees the sheet on
       Home and "Sổ" with "· của ‹tên chủ sổ›", their own balance, and their part in the Home month
       card and Statistics; the invite cannot be used again.
-- [ ] A used, cancelled, expired or unknown invite shows the same message and the API answers
+- [x] A used, cancelled, expired or unknown invite shows the same message and the API answers
       `404`; the owner and an existing member see their own messages; claiming a spot taken
       meanwhile answers `409` and the page asks to pick again.
-- [ ] An editor adds, edits and voids expenses; a viewer has no add, edit or void controls and the
+- [x] An editor adds, edits and voids expenses; a viewer has no add, edit or void controls and the
       API answers `403` to those writes; non-members get `404` everywhere.
-- [ ] Drafts appear only to their creator; History and "Người tạo" show who did what.
-- [ ] Two members voiding the same expense at once: one succeeds, the other gets `409`, and only
+- [x] Drafts appear only to their creator; History and "Người tạo" show who did what.
+- [x] Two members voiding the same expense at once: one succeeds, the other gets `409`, and only
       one history line is written (test).
-- [ ] A member records a payment they receive and cannot record one between others; "Tôi đã trả"
+- [x] A member records a payment they receive and cannot record one between others; "Tôi đã trả"
       to a member creates a claim that the receiver confirms or dismisses; guest claims still go
       to the owner.
-- [ ] "Mã QR" shows a member's account only to members of a sheet they share; the guest API never
+- [x] "Mã QR" shows a member's account only to members of a sheet they share; the guest API never
       returns it (test on the response body).
-- [ ] Changing a role applies on the member's next request; "Chỉ thu hồi quyền truy cập" and
+- [x] Changing a role applies on the member's next request; "Chỉ thu hồi quyền truy cập" and
       "Rời sổ" turn the member back into a name-only participant with their expenses and balance
       unchanged, and the sheet disappears from their Home.
-- [ ] Deleting a sheet removes it for every member; the confirmation names the member count.
-- [ ] Private sheets and sheets without members behave exactly as before.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
+- [x] Deleting a sheet removes it for every member; the confirmation names the member count.
+- [x] Private sheets and sheets without members behave exactly as before.
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme, except the deviations above.
 - [x] Typecheck, tests and build pass.
 
@@ -277,7 +277,7 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
       the member's read-only view; "Rời sổ"; the delete-sheet text.
 - [x] Client: member view of Home, "Sổ", the sheet page, expense detail and History; role-based
       controls; "Thanh toán" for members (record, "Tôi đã trả", "Chờ xác nhận", "Mã QR").
-- [ ] Manual check of every acceptance criterion on the deployed site with two accounts, light and
+- [x] Manual check of every acceptance criterion on the deployed site with two accounts, light and
       dark; set `Status: done`.
 
 ## Open questions
