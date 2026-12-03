@@ -12,7 +12,7 @@ The interface is Vietnamese-only; screen and message wording follows `specs/ui-c
 
 Design reference: row `001` in `design/canvas/` (screens Sign in, Sign in · wrong password,
 Sign up, Google · pick a username). The Forgot password and Reset password screens in that row
-belong to spec 013 and are not built here.
+belonged to spec 013, which was dropped, and are not built.
 
 ## Behaviour
 - **Sign up with a password.** A visitor enters display name, username, password (twice, to
@@ -37,8 +37,7 @@ belong to spec 013 and are not built here.
   Input is lowercased before it is checked.
 - Email: optional (the field is labelled "Email (không bắt buộc)"). When given it must look like an
   email and be unique (case-insensitive); it is never shown to other users and not verified at
-  sign-up. Its only use is password reset (spec 013), so an account without email cannot recover
-  a forgotten password by itself.
+  sign-up. Password reset by email (spec 013) was dropped, so no feature sends mail to it.
 - Password: at least 8 characters. Stored only as a salted slow hash (PBKDF2-SHA256, the
   strongest iteration count Workers allow), never logged.
 - Display name: 1–50 characters, any script.
@@ -66,7 +65,7 @@ belong to spec 013 and are not built here.
 - [x] The session cookie has `HttpOnly`, `Secure` and `SameSite=Lax`; passwords and session
       tokens are stored only as hashes; a state-changing request from another origin is refused.
 - [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and
-      dark theme, except that: the forgot-password link is not shown until spec 013; Sign in ·
+      dark theme, except that: the forgot-password link is not shown (spec 013 was dropped); Sign in ·
       wrong password does not mark the password field or show a hint under it; fixed
       help lines under fields are left out (only error and availability messages appear there);
       the phone status bar is not drawn; Sign out sits on the placeholder home until Settings exists.
@@ -74,7 +73,7 @@ belong to spec 013 and are not built here.
       the new Worker goes live.
 
 ## Out of scope
-- Forgot / reset password by email: spec 013 (needs an email provider and a sending domain).
+- Forgot / reset password by email: spec 013, dropped.
 - Linking a Google login and a password login to one account: spec 014.
 - Changing username or email, deleting an account, two-factor sign-in, email verification.
 - Any sheet or expense feature; the home page is an empty placeholder.
