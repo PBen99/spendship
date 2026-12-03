@@ -1,6 +1,7 @@
 // "Trợ lý vui vẻ" (spec 016): the buddy's fixed lines, used by the client (part A, and offline in part B)
 // and by the server as the fallback for AI comments (part B). Reviewed as UI copy (ui-copy-vi.md).
-// `{item}` is the expense's "nội dung" (cut to 30 characters), `{amount}` its amount ("45.000 ₫").
+// `{item}` is the expense's "nội dung" (cut to 30 characters), `{amount}` its amount ("45.000 ₫"),
+// `{total}` this month's total (part D, only in lines for a month over the limit).
 import { formatMoney } from "./money";
 import type { Category } from "./expense";
 
@@ -231,12 +232,18 @@ export const BUDDY_LINES: Record<Category, Record<Band, readonly string[]>> = {
   },
 };
 
-export type BuddyExpense = { amount: number | null; item: string | null; category: Category | null };
+export type BuddyExpense = {
+  amount: number | null;
+  item: string | null;
+  category: Category | null;
+  /** This month's total with this expense in it (part D); missing or null when it is not known or does not apply. */
+  monthTotal?: number | null;
+};
 
 // Personalities the user picks from in Settings. Each has its own voice (how it calls itself and the
 // user), a greeting, a sub-line, and fixed lines for when the AI is not available. Hớn Hở is the default
 // and uses the category lines above; the others have lines per amount band.
-export const PERSONA_IDS = ["honho", "chillba", "sassy"] as const;
+export const PERSONA_IDS = ["honho", "chillba", "sassy", "meday"] as const;
 export type PersonaId = (typeof PERSONA_IDS)[number];
 export const DEFAULT_PERSONA: PersonaId = "honho";
 
@@ -257,6 +264,10 @@ export type Persona = {
   general: readonly string[];
   /** Short lines for the other moments; no placeholders. */
   events: Record<BuddyEvent, readonly string[]>;
+  /** Part D: lines for a month whose total is above `above`, instead of the band lines; they may use `{total}`. */
+  over?: { above: number; lines: readonly string[] };
+  /** Part D: categories with lines of their own, used whatever the amount or the month's total. */
+  gentle?: Partial<Record<Category, readonly string[]>>;
 };
 
 export const PERSONAS: Record<PersonaId, Persona> = {
@@ -403,12 +414,98 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       ],
     },
   },
+  meday: {
+    name: "Mẹ đây",
+    description: "Mẹ sẽ ở đây và đánh con 🩴💢",
+    greeting: "Tiêu gì thì khai hết ra đây, mẹ xem nào.",
+    bands: {
+      small: [
+        "{amount} thôi hả? Mẹ tạm tha, nhưng mẹ ghi sổ hết đấy.",
+        "{item} {amount}. Ít thì ít, mẹ vẫn đang nhìn con đó.",
+        "Khoản nhỏ, mẹ cho qua. Đừng thấy mẹ hiền mà làm tới.",
+      ],
+      medium: [
+        "{item} {amount}? Tiền chứ có phải lá mít đâu con!",
+        "Lại {amount} nữa. Mẹ bắt đầu đi tìm cái dép rồi đó.",
+        "{amount} cho {item}. Con ơi là con, tiền đâu phải nước lã!",
+      ],
+      large: [
+        "{amount}?! Chổi lông gà của mẹ đâu rồi nhỉ?",
+        "{item} {amount}. Mẹ đếm đến ba, con giải thích đi. Một…",
+        "Tiêu {amount} mà tay không run hả con? Tay mẹ đang run vì cầm dép nè.",
+      ],
+      huge: [
+        "{amount}?! Đứng im đó, mẹ đi lấy cây chổi lông gà!",
+        "{item} {amount}. Con tưởng mẹ in ra tiền hả con?",
+        "Trời đất ơi, {amount}! Dép mẹ cầm sẵn trên tay rồi nha.",
+      ],
+    },
+    general: [
+      "Ghi sổ rồi đó hả? Ghi thì ghi, mẹ vẫn chưa hết giận đâu.",
+      "{item} vào sổ. Mẹ nhớ hết, cuối tháng mẹ tính một thể.",
+      "Mẹ thấy {amount} rồi nha. Liệu mà tiêu cho đàng hoàng.",
+    ],
+    events: {
+      sheet: [
+        "Mở sổ ra rồi hả? Để mẹ soi từng dòng một.",
+        "Sổ sách đây rồi. Con ngồi im, mẹ kiểm tra.",
+        "Nhiều khoản quá ha. Để mẹ đeo kính vào đã.",
+        "Xem sổ là tốt. Xem xong bớt tiêu lại cho mẹ nhờ.",
+      ],
+      expense: [
+        "Khoản này hả? Mẹ nhớ, mẹ chưa quên đâu.",
+        "Soi lại cho kỹ đi, xem có đáng đồng tiền không.",
+        "Nhìn gì mà nhìn lâu vậy, thấy xót chưa con?",
+      ],
+      stats: [
+        "Biểu đồ đây rồi. Giờ thì hết chối với mẹ nha.",
+        "Nhìn cái vòng tròn đó đi, tiền của con chạy hết vào đấy.",
+        "Thống kê rõ rành rành. Mẹ đi tìm dép đây.",
+        "Mẹ không rành biểu đồ, nhưng đếm tiền thì mẹ giỏi lắm đó.",
+      ],
+      edit: [
+        "Sửa lại hả? Sửa số chứ có sửa được ví đâu con.",
+        "Chỉnh xong rồi đó. Đừng tưởng sửa là mẹ không thấy.",
+        "Sửa cho đúng là ngoan. Mẹ bớt giận được một chút.",
+      ],
+    },
+    over: {
+      above: 10_000_000,
+      lines: [
+        "Tháng này {total} rồi mà còn {item}?! Ra đây mẹ bảo!",
+        "{total} một tháng! Mẹ đếm đến ba là cất ví ngay. Một… hai…",
+        "Quá mười triệu rồi vẫn tiêu thêm {amount}? Chổi lông gà đâu, dép đâu, ra hết đây!",
+        "Tháng này con tiêu {total}. Mẹ hết nói nhẹ được rồi, đưa ví đây mẹ giữ!",
+        "Lại {amount} nữa, tổng {total} rồi đó! Ví con kêu cứu, mẹ nghe thấy tận đây!",
+        "{total} rồi con ơi! Từ giờ tới cuối tháng, mua gì cũng phải xin mẹ trước.",
+      ],
+    },
+    gentle: {
+      health: [
+        "{item} {amount}. Khoản này mẹ không mắng, ốm đau phải lo cho tới nơi.",
+        "Tiền thuốc men thì mẹ không tiếc. Uống đủ, ngủ sớm, nghe chưa con.",
+        "{amount} cho sức khỏe à? Thôi, lần này mẹ cất dép. Mau khỏe nha con.",
+      ],
+    },
+  },
 };
 
-/** The lines that fit an expense for a personality: its category (Hớn Hở) or band, plus the general ones. */
+/** Part D: the month's total is known and above the personality's limit. */
+export function isOverLimit(e: BuddyExpense, persona: PersonaId): boolean {
+  const over = PERSONAS[persona].over;
+  return over !== undefined && typeof e.monthTotal === "number" && e.monthTotal > over.above;
+}
+
+/**
+ * The lines that fit an expense for a personality: its category (Hớn Hở) or band, plus the general ones.
+ * Part D: a category the personality is gentle with, then a month over its limit, come first and stand alone.
+ */
 export function linesFor(e: BuddyExpense, persona: PersonaId): readonly string[] {
   const p = PERSONAS[persona];
   if (e.amount === null) return p.general;
+  const gentle = e.category === null ? undefined : p.gentle?.[e.category];
+  if (gentle) return gentle;
+  if (isOverLimit(e, persona)) return p.over!.lines;
   if (p.bands) return [...p.bands[bandOf(e.amount)], ...p.general];
   if (e.category === null) return p.general;
   return [...BUDDY_LINES[e.category][bandOf(e.amount)], ...p.general];
@@ -418,7 +515,8 @@ export function fillLine(template: string, e: BuddyExpense): string {
   const raw = (e.item ?? "").trim();
   const item = raw.length > BUDDY_ITEM_MAX ? `${raw.slice(0, BUDDY_ITEM_MAX - 1)}…` : raw || "Khoản này";
   const amount = e.amount === null ? "khoản này" : formatMoney(e.amount);
-  return template.replaceAll("{item}", item).replaceAll("{amount}", amount);
+  const total = typeof e.monthTotal === "number" ? formatMoney(e.monthTotal) : "ngần này";
+  return template.replaceAll("{item}", item).replaceAll("{amount}", amount).replaceAll("{total}", total);
 }
 
 /** A random line of `lines`, never `previous` when another one exists. */

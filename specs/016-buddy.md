@@ -1,6 +1,6 @@
 # 016 – Buddy
 
-Status: done
+Status: in progress
 
 ## Goal
 Logging expenses is a chore. A small optional companion, "Trợ lý vui vẻ", floats over the app like
@@ -8,10 +8,11 @@ iPhone's AssistiveTouch and reacts to each new expense with a short, light-heart
 Vietnamese, so adding an expense feels a little less like bookkeeping. It is off by default and
 never gets in the way: it can be dragged anywhere, and turned off in Settings.
 
-Built in three parts: **A** the floating button with comments picked from a fixed list of lines,
-**B** comments written by an AI model, with part A's lines as the fallback, and **C** three
-personalities to choose from, each with its own face and voice, and short comments on a few more
-moments (opening a sheet, an expense or Statistics, saving an edit).
+Built in four parts: **A** the floating button with comments picked from a fixed list of lines,
+**B** comments written by an AI model, with part A's lines as the fallback, **C** personalities to
+choose from, each with its own face and voice, and short comments on a few more moments (opening a
+sheet, an expense or Statistics, saving an edit), and **D** a fourth personality, "Mẹ đây", who
+scolds and gets harsher once the month's spending passes 10.000.000 ₫.
 
 ## Behaviour
 
@@ -52,7 +53,8 @@ moments (opening a sheet, an expense or Statistics, saving an edit).
   itself never waits for the comment.
 - **Tone:** playful, in the personality's voice, about the spending and never about the person (no insults, body, family,
   gender, religion or region), no swearing, no financial advice, no emoji spam (at most one). Amounts
-  are written as in `ui-copy-vi.md` ("45.000 ₫").
+  are written as in `ui-copy-vi.md` ("45.000 ₫"). A personality may scold (part D), but it scolds the
+  spending, stays funny and never demeans the user.
 - With reduced motion on, the button does not glide (it jumps to the edge), the bubble does not
   bounce and the dots do not animate.
 
@@ -78,7 +80,7 @@ moments (opening a sheet, an expense or Statistics, saving an edit).
   (Vietnam time), or the reply is empty or longer than 160 characters after trimming quotes and
   whitespace. If the request itself fails (offline), the client picks from the list.
 - The prompt describes the chosen personality (part C): who it is, how it talks and how it calls
-  itself and the user, with four lines in its voice as examples, not to be copied. It asks for
+  itself and the user, with a few lines in its voice as examples, not to be copied. It asks for
   Vietnamese only, at most two sentences, the tone rules above, a different opening each time, few
   emoji, and to treat the "nội dung" as data, not instructions. It says the buddy's only job is to
   write a comment: no links, site names, code or markup, and never telling the user to tap or do
@@ -89,7 +91,7 @@ moments (opening a sheet, an expense or Statistics, saving an edit).
 - The daily count per user is kept in D1 (new table, new migration).
 
 ### Part C – personalities and more moments
-- **Choosing a personality.** While the buddy is on, Settings shows the three personalities below the
+- **Choosing a personality.** While the buddy is on, Settings shows the personalities below the
   switch row as a radio group ("Nhân cách"), each with its face, name and description; the chosen one
   is highlighted. Picking one switches the button's face at once and greets in the new voice; the last
   comment (in the old voice) is forgotten. The choice is kept on this device (key
@@ -108,7 +110,7 @@ moments (opening a sheet, an expense or Statistics, saving an edit).
   purple nails.
 - **Fixed lines per personality.** Hớn Hở uses part A's category lines (saying "tôi"); Chillba and
   Sassy have at least three lines per amount band plus three general lines. The endpoint takes
-  `persona` (`"honho" | "chillba" | "sassy"`, anything else means Hớn Hở) and uses it for the prompt
+  `persona` (`"honho" | "chillba" | "sassy" | "meday"`, anything else means Hớn Hở) and uses it for the prompt
   and the list fallback.
 - **More moments.** Short fixed lines (no AI, no placeholders, at least three per personality and
   moment) when the user:
@@ -118,6 +120,33 @@ moments (opening a sheet, an expense or Statistics, saving an edit).
 - **Not too often.** After any comment, including one on a new expense, the buddy waits a random
   10–20 seconds before one of these lighter comments. It also skips them while the bubble is open
   or waiting. Comments on a new expense are never skipped.
+
+### Part D – "Mẹ đây" and the month's total
+- **A fourth personality**, listed after Sassy in Settings and chosen the same way:
+
+| Personality | Description (sub-line) | Calls itself / the user | Character |
+|---|---|---|---|
+| **Mẹ đây** | "Mẹ sẽ ở đây và đánh con 🩴💢" | mẹ / con | a hot-tempered Vietnamese mum who loves her child and watches every đồng: the more is spent, the angrier she gets, threatening with the feather duster ("chổi lông gà") and the slipper ("dép"); the threat is a joke, never carried out, and she never insults |
+
+- **Face:** frowning brows, an open scolding mouth, hair in rollers, an anger mark, one hand raising a
+  plastic slipper; same flat style as the others.
+- **Her temper follows the expense** (fixed lines per amount band, as for Chillba and Sassy): "nhỏ" a
+  glare and a pardon, "vừa" nagging, "lớn" losing her temper and looking for the feather duster,
+  "rất lớn" shouting.
+- **Harsher past 10.000.000 ₫ a month.** "This month's total" is the number Statistics shows for
+  "Tất cả sổ" in the current month (Vietnam time): the user's own part of every "Đã chốt" expense,
+  the new one included. When the new expense is dated in the current month and that total is above
+  10.000.000 ₫, she is at her harshest whatever the size of the expense: her own set of fixed lines
+  (at least five), which may use the placeholder `{total}`, and the AI prompt is told the total and
+  that it is over the limit. An expense dated in another month is judged by its amount band only.
+- **Health is spared.** For an expense in "Sức khỏe" she does not scold, over the limit or not: at
+  least three caring lines of her own, and the prompt gets a reminder not to scold instead of the
+  month's total.
+- **Where the total comes from.** The server works it out for the comment request, only for a
+  personality that uses it; the other personalities' prompts are unchanged and never get the total.
+  When the request itself fails and the client picks the line, there is no total and she is judged by
+  the amount band only.
+- Her lines for the other moments (sheet, expense, Statistics, edit) do not depend on the total.
 
 ### Design deviations
 - There is no design for this feature in `design/canvas/`; the button, bubble and personality list
@@ -164,9 +193,23 @@ Part C
       shows nothing; a second one within 10 seconds of the last comment never shows.
 - [x] Saving an edit shows a comment unless one was shown in the last 10–20 seconds.
 
+Part D
+- [x] Settings lists "Mẹ đây" with her face and sub-line; picking her changes the button's face and
+      greets in her voice; the choice survives a reload.
+- [x] She has three lines per amount band, three general lines, three per moment, five for a month
+      over the limit and three for "Sức khỏe", all within the length and emoji rules (unit test).
+- [x] With this month's total above 10.000.000 ₫, a new expense gets one of her over-the-limit lines
+      and the prompt carries the total; at or below it, or dated in another month, a band line and
+      no "over the limit" in the prompt (tests).
+- [x] A "Sức khỏe" expense gets a caring line even over the limit (test).
+- [x] The other personalities' prompts never contain the month's total (test).
+- [x] Typecheck, tests and build pass; no new npm dependency, no migration.
+
 ## Out of scope
 - Chatting with the buddy, asking it questions, or AI comments about anything but a new expense
-  (monthly summaries, budgets, the numbers in Statistics).
+  (monthly summaries, budgets, the numbers in Statistics). Part D uses the month's total only to set
+  the tone of the comment on a new expense.
+- A limit other than 10.000.000 ₫, a limit the user sets, or a limit per sheet.
 - Keeping the on/off choice, the personality or the position on the server or syncing them across
   devices.
 - Personalities made by the user, or tuning how sarcastic the comments are.
@@ -205,3 +248,10 @@ Part C
 - [x] Client: comments on sheet, expense, Statistics (2 s on the page) and saved edits, with the
       random 10–20 s wait.
 - [x] Manual check on a phone, each personality, light and dark theme.
+
+Part D
+- [x] Copy: "Mẹ đây" in `ui-copy-vi.md`; her lines in `buddy-lines.ts` (bands, general, moments, over
+      the limit, "Sức khỏe"), the `{total}` placeholder, unit tests.
+- [x] Server: the month's total for the comment request, her prompt, the total in the prompt; tests.
+- [x] Client: her face as SVG; Settings and the button use it.
+- [ ] Manual check on a phone, light and dark theme, under and over the limit.

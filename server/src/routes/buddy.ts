@@ -4,9 +4,9 @@ import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import { BUDDY_DAILY_LIMIT, BUDDY_MODEL, BUDDY_TIMEOUT_MS, buddyMessages, replyText, type PromptExpense } from "../lib/buddy-ai";
-import { vietnamDay } from "../shared/dates";
+import { monthOf, monthRange, vietnamDay } from "../shared/dates";
 import { requireUser } from "../middleware/require-user";
-import { DEFAULT_PERSONA, isPersona, pickLine, type PersonaId } from "../shared/buddy-lines";
+import { DEFAULT_PERSONA, PERSONAS, isPersona, pickLine, type PersonaId } from "../shared/buddy-lines";
 import { isCategory } from "../shared/expense";
 
 export type BuddyComment = { text: string; source: "ai" | "list" };
@@ -33,12 +33,31 @@ buddy.post("/buddy/comment", async (c) => {
     category: isCategory(row.category) ? row.category : null,
     spentOn: row.spent_on,
     createdAt: row.created_at,
+    monthTotal: PERSONAS[persona].over ? await monthTotal(c, row.spent_on) : null,
   };
   const text = await aiComment(c, expense, persona);
   const answer: BuddyComment =
     text === null ? { text: pickLine(expense, persona).text, source: "list" } : { text, source: "ai" };
   return c.json(answer);
 });
+
+/**
+ * Part D: what the user has spent this month (Vietnam time), the new expense included, or null for an
+ * expense dated in another month. The same number as Statistics for "Tất cả sổ" (spec 003): the user's
+ * own part of every "Đã chốt" expense.
+ */
+async function monthTotal(c: AppContext, spentOn: string): Promise<number | null> {
+  const month = monthOf(vietnamDay(Date.now()));
+  if (monthOf(spentOn) !== month) return null;
+  return c.env.DB.prepare(
+    `SELECT COALESCE(SUM(my.amount), 0) AS total FROM expenses e
+       JOIN expense_shares my ON my.expense_id = e.id
+       JOIN participants mp ON mp.id = my.participant_id AND mp.user_id = ?
+      WHERE e.status = 'ready' AND e.currency = 'VND' AND e.spent_on >= ? AND e.spent_on < ?`,
+  )
+    .bind(c.var.user.id, ...monthRange(month))
+    .first<number>("total");
+}
 
 /** The AI's comment, or null for the list. */
 async function aiComment(c: AppContext, expense: PromptExpense, persona: PersonaId): Promise<string | null> {
