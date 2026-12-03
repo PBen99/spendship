@@ -23,7 +23,9 @@ export function Join({ params }: { params: Record<string, string> }) {
     if (user) clearReturn();
   }, [user]);
   const res = useApi<InviteView>(loading ? null : `/api/invites/${encodeURIComponent(token)}`);
-  if (res.error instanceof ApiError && res.error.status === 404) return <InvalidInvite />;
+  // Set when claiming answers 404: a reload would keep showing the old data (useApi keeps it on errors).
+  const [gone, setGone] = useState(false);
+  if (gone || (res.error instanceof ApiError && res.error.status === 404)) return <InvalidInvite />;
   if (res.error) return <LoadError error={res.error} reload={res.reload} />;
   if (!res.data) return <Loading full />;
   const view = res.data;
@@ -35,7 +37,7 @@ export function Join({ params }: { params: Record<string, string> }) {
     case "member":
       return <Notice text="Bạn đã ở trong sổ này." sheetId={view.sheetId} />;
     case "open":
-      return <Claim token={token} view={view} reload={res.reload} />;
+      return <Claim token={token} view={view} reload={res.reload} onGone={() => setGone(true)} />;
   }
 }
 
@@ -46,6 +48,9 @@ function InvalidInvite() {
         Lời mời không còn dùng được
       </h1>
       <p className="center-text">Lời mời đã hết hạn, đã được dùng hoặc đã bị hủy. Hãy hỏi người gửi để lấy liên kết mới.</p>
+      <Link className="btn primary" href="/">
+        Về trang chủ
+      </Link>
     </main>
   );
 }
@@ -89,7 +94,7 @@ function spotSub(s: Open["spots"][number]): string {
   return `${count} · ${s.balance < 0 ? "cần trả" : "sẽ nhận"} ${formatMoney(Math.abs(s.balance))}`;
 }
 
-function Claim({ token, view, reload }: { token: string; view: Open; reload: () => void }) {
+function Claim({ token, view, reload, onGone }: { token: string; view: Open; reload: () => void; onGone: () => void }) {
   const { user } = useAuth();
   const [pick, setPick] = useState(view.spots.some((s) => s.id === view.invited) ? view.invited : (view.spots[0]?.id ?? ""));
   const [notListed, setNotListed] = useState(false);
@@ -113,7 +118,8 @@ function Claim({ token, view, reload }: { token: string; view: Open; reload: () 
         setFailed(`${picked.name} vừa được nhận hoặc đã bị xóa. Hãy chọn lại.`);
         reload();
       } else if (err instanceof ApiError && err.status === 404) {
-        reload();
+        // Cancelled, expired or used while the page was open.
+        onGone();
       } else setFailed(failureText(err));
     }
   }

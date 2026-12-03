@@ -8,7 +8,7 @@ import { BottomNav, Dialog, DialogClose, Field, Icon, LoadFailed, Loading, Month
 import { joinPath } from "../join";
 import { Link, navigate } from "../router";
 
-/** "Dán liên kết mời" (spec 009): opens the claim page of an invite link pasted from a chat. */
+/** "Nhập mã mời" (spec 009): opens the claim page of an invite code (or invite link) from a chat. */
 function PasteInvite({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,14 +16,14 @@ function PasteInvite({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     const path = joinPath(text);
     if (path) navigate(path);
-    else setError("Đây không phải liên kết mời Spendship.");
+    else setError("Đây không phải mã mời Spendship.");
   }
   return (
-    <Dialog title="Dán liên kết mời" onClose={onClose}>
+    <Dialog title="Nhập mã mời" onClose={onClose}>
       <form onSubmit={open} noValidate>
         <Field
-          id="invite-link"
-          label="Liên kết mời"
+          id="invite-code"
+          label="Mã mời"
           icon="mail"
           autoComplete="off"
           autoCapitalize="none"
