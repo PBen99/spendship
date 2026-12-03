@@ -122,7 +122,7 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
   "Linh sẽ nhận được thông báo …" (no notifications before spec 010), and a confirmation step is
   added before sending.
 - Nobody is picked on a first visit; the design's preselected person only happens through
-  "Xem trước liên kết".
+  "Xem trước liên kết" (removed from "Thành viên" by spec 009; the page still accepts `?as=`).
 
 ## Acceptance criteria
 - [x] Turning on "Kèm liên kết chỉ xem" creates one link and adds "Xem mọi khoản chi: ‹URL›" to

@@ -30,8 +30,10 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   each with their username) and "Chỉ có tên · ‹N›". The hint under the list reads "Thành viên chỉ
   có tên không mở được sổ. Hãy gửi bản tóm tắt từ Thanh toán, hoặc liên kết mời để họ nhận lại
   chỗ của mình." ("Thanh toán" links to the sheet's "Thanh toán").
-- Each active name-only participant gets the button "Gửi liên kết mời" next to "Xóa" (and
-  "Xem trước liên kết" from spec 008). It opens the dialog "Mời ‹tên›":
+- Each active name-only participant gets two buttons under its row, both on the right: "Xóa"
+  then "Gửi liên kết mời" (members with an account get "Xóa" alone, also on the right). Spec
+  008's "Xem trước liên kết" is no longer on "Thành viên". "Gửi liên kết mời" opens the dialog
+  "Mời ‹tên›":
   - "Vai trò": "Người chỉnh sửa" (default, "Thêm, sửa và hủy khoản chi.") or "Người xem"
     ("Chỉ xem sổ và báo đã trả.").
   - The text "Liên kết và mã mời chỉ dùng được một lần và hết hạn sau 14 ngày. Liên kết mở trang
@@ -112,7 +114,7 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
 - **Sheet options (⋯):** the owner keeps "Sửa sổ" and "Thành viên"; a member gets "Thành viên"
   and "Rời sổ".
 - **"Thành viên" for a member:** the same list, read-only: no add field, no role choice, no
-  "Gửi liên kết mời", "Xem trước liên kết" or "Xóa", no hint. Their own row reads "‹tên› (bạn)".
+  "Gửi liên kết mời" or "Xóa", no hint. Their own row reads "‹tên› (bạn)".
 - **Owner-only:** "Sửa sổ", "Xóa sổ" (spec 015), adding and removing participants, invites and
   roles, "Chia sẻ tóm tắt" and the read-only link (spec 008), payment claims sent from the
   read-only link.

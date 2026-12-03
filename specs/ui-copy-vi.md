@@ -259,7 +259,6 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   toán xong"; "Hết hạn 3/12" (another year "Hết hạn 1/1/2027") / "Hết hạn khi sổ đã thanh toán xong"; "Xem trước những gì họ
   thấy"; "Thu hồi liên kết", confirm "Thu hồi liên kết?" / "Ai có liên kết sẽ không mở được sổ
   nữa." with "Thu hồi" and "Giữ lại".
-- "Thành viên": "Xem trước liên kết".
 - Guest page: "SPENDSHIP", chip "Chỉ xem", "Linh Tran chia sẻ · cập nhật hôm nay 9:12" (or "hôm qua
   18:20", "3/11 18:20"); "Bạn là ai?"; "Chọn tên của bạn để xem phần của bạn."; cards "Bạn nợ Linh"
   / "Bạn nợ tổng cộng" / "Bạn sẽ nhận" / "Bạn không nợ ai" with "Sổ này đã cân bằng với bạn.";
@@ -282,7 +281,7 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   báo đã trả.").
 - "Thành viên": headings "Có tài khoản · 2" and "Chỉ có tên · 2"; owner row "Linh Tran (bạn)" with
   username and "Chủ sổ"; member row with username and the choice "Vai trò của An"; badges "Chỉ có
-  tên" / "Đã gửi lời mời"; buttons "Xóa", "Xem trước liên kết", "Gửi liên kết mời"; hint "Thành viên
+  tên" / "Đã gửi lời mời"; buttons "Xóa" and "Gửi liên kết mời" (both on the right); hint "Thành viên
   chỉ có tên không mở được sổ. Hãy gửi bản tóm tắt từ Thanh toán, hoặc liên kết mời để họ nhận lại
   chỗ của mình."
 - Invite dialog: title "Mời Huy"; "Liên kết và mã mời chỉ dùng được một lần và hết hạn sau 14
