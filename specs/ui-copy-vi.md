@@ -322,13 +322,18 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
     "daddy") / em
   - "Sassy" · "Chuỵ sẽ ở đây và đánh phấn cùng cưng 💅💄" · "Cưng tiêu gì cứ ghi vào, chuỵ duyệt hết."
     · chuỵ / cưng
+  - "Mẹ đây" · "Mẹ sẽ ở đây và đánh con 🩴💢" · "Tiêu gì thì khai hết ra đây, mẹ xem nào." · mẹ / con.
+    She scolds the spending, never the person; "đánh", "chổi lông gà" and "dép" are joking threats.
 - Comment lines: kept in `server/src/shared/buddy-lines.ts` and reviewed as UI copy. At most two
   short sentences, at most one emoji, in the personality's voice, about the spending and never the
   person. Examples:
   "Lại {item} à? Ví của bạn bắt đầu biết sợ rồi đó." (Hớn Hở, Ăn uống, nhỏ),
   "{amount}. Hơi to, nhưng daddy vẫn bình tĩnh." (Chillba, lớn),
   "{item} {amount}. Chuỵ thích cách tiêu tiền của cưng." (Sassy, vừa),
-  "Biểu đồ lên xuống như sóng biển. Relax." (Chillba, Thống kê).
+  "Biểu đồ lên xuống như sóng biển. Relax." (Chillba, Thống kê),
+  "{item} {amount}? Tiền chứ có phải lá mít đâu con!" (Mẹ đây, vừa),
+  "Tháng này {total} rồi mà còn {item}?! Ra đây mẹ bảo!" (Mẹ đây, month total above 10.000.000 ₫;
+  `{total}` is that total).
 - Comments written by AI (part B) follow the same rules but are not listed here.
 
 ## Linking Google and password (spec 014)

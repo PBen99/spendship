@@ -22,9 +22,9 @@ async function withAi(run: AI["run"], db = freshDb()) {
   return { client, calls };
 }
 
-async function addExpense(client: Client, body: Json = lunch): Promise<string> {
+async function addExpense(client: Client, body: Json = lunch, status = "ready"): Promise<string> {
   const sheet = ((await (await client.post("/api/sheets", { name: "Mine", currency: "VND" })).json()) as Json).sheet.id;
-  const res = await client.post(`/api/sheets/${sheet}/expenses`, { ...body, status: "ready" });
+  const res = await client.post(`/api/sheets/${sheet}/expenses`, { ...body, status });
   return ((await res.json()) as Json).expense.id;
 }
 
@@ -155,6 +155,75 @@ describe("buddy comment API", () => {
     const other = await signedIn("other.two", db);
     other.env.AI = client.env.AI;
     expect((await comment(other, await addExpense(other))).json.source).toBe("ai");
+  });
+});
+
+describe("Mẹ đây and the month's total (part D)", () => {
+  const today = vietnamDay(Date.now());
+  const thisMonth = (amount: number, more: Json = {}) => ({ amount, item: "Giày", category: "shopping", spentOn: today, ...more });
+  const down: AI["run"] = async () => {
+    throw new Error("down");
+  };
+  const filled = (lines: readonly string[], e: Parameters<typeof fillLine>[1]) => lines.map((l) => fillLine(l, e));
+  const userPrompt = (calls: { input: Json }[], i = 0) => calls[i].input.messages[1].content as string;
+
+  it("speaks as Mẹ đây", async () => {
+    const { client, calls } = await withAi(async () => ({ response: "Ok." }));
+    await comment(client, await addExpense(client, thisMonth(65_000)), "meday");
+    const system = calls[0].input.messages[0].content as string;
+    expect(system).toContain("“Mẹ đây”");
+    expect(system).toContain("“con”");
+    expect(userPrompt(calls)).toContain("- Tổng chi tháng này (gồm cả khoản này): 65.000 ₫, chưa vượt 10.000.000 ₫");
+  });
+
+  it("stays with the amount band up to 10.000.000 ₫ in the month", async () => {
+    const { client, calls } = await withAi(down);
+    await addExpense(client, thisMonth(9_935_000));
+    const { json } = await comment(client, await addExpense(client, thisMonth(65_000)), "meday");
+    const e = { amount: 65_000, item: "Giày", category: "shopping" as const, monthTotal: 10_000_000 };
+    expect(filled([...PERSONAS.meday.bands!.medium, ...PERSONAS.meday.general], e)).toContain(json.text);
+    expect(userPrompt(calls)).toContain("10.000.000 ₫, chưa vượt 10.000.000 ₫");
+  });
+
+  it("is at her harshest above it, counting every sheet and only what is Đã chốt this month", async () => {
+    const { client, calls } = await withAi(down);
+    await addExpense(client, thisMonth(9_935_001));
+    await addExpense(client, thisMonth(4_000_000), "draft");
+    await addExpense(client, thisMonth(4_000_000, { spentOn: "2026-01-15" }));
+    const { json } = await comment(client, await addExpense(client, thisMonth(65_000)), "meday");
+    const e = { amount: 65_000, item: "Giày", category: "shopping" as const, monthTotal: 10_000_001 };
+    expect(json.source).toBe("list");
+    expect(filled(PERSONAS.meday.over!.lines, e)).toContain(json.text);
+    expect(userPrompt(calls)).toContain("- Tổng chi tháng này (gồm cả khoản này): 10.000.001 ₫, đã vượt 10.000.000 ₫");
+  });
+
+  it("judges an expense dated in another month by its amount only", async () => {
+    const { client, calls } = await withAi(down);
+    await addExpense(client, thisMonth(20_000_000));
+    const old = thisMonth(65_000, { spentOn: "2026-01-15" });
+    const { json } = await comment(client, await addExpense(client, old), "meday");
+    const e = { amount: 65_000, item: "Giày", category: "shopping" as const };
+    expect(filled([...PERSONAS.meday.bands!.medium, ...PERSONAS.meday.general], e)).toContain(json.text);
+    expect(userPrompt(calls)).not.toContain("Tổng chi");
+  });
+
+  it("spares health even above the limit", async () => {
+    const { client, calls } = await withAi(down);
+    await addExpense(client, thisMonth(20_000_000));
+    const pills = thisMonth(300_000, { item: "Thuốc", category: "health" });
+    const { json } = await comment(client, await addExpense(client, pills), "meday");
+    const e = { amount: 300_000, item: "Thuốc", category: "health" as const, monthTotal: 20_300_000 };
+    expect(filled(PERSONAS.meday.gentle!.health!, e)).toContain(json.text);
+    expect(userPrompt(calls)).toContain("khoản cho sức khỏe");
+    expect(userPrompt(calls)).not.toContain("Tổng chi");
+  });
+
+  it("never tells the other personalities the month's total", async () => {
+    const { client, calls } = await withAi(async () => ({ response: "Ok." }));
+    await addExpense(client, thisMonth(20_000_000));
+    const id = await addExpense(client, thisMonth(65_000));
+    for (const persona of ["honho", "chillba", "sassy"]) await comment(client, id, persona);
+    for (const call of calls) expect(JSON.stringify(call.input)).not.toContain("Tổng chi");
   });
 });
 

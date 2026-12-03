@@ -1,6 +1,14 @@
 // "Trợ lý vui vẻ" part B (spec 016): the prompt for an AI comment on a new expense, and the checks on the reply.
 // The note ("ghi chú") and member names never reach the model: the prompt is built from the fields below only.
-import { BUDDY_ITEM_MAX, BUDDY_MAX_LENGTH, DEFAULT_PERSONA, PERSONA_IDS, type PersonaId } from "../shared/buddy-lines";
+import {
+  BUDDY_ITEM_MAX,
+  BUDDY_MAX_LENGTH,
+  DEFAULT_PERSONA,
+  PERSONAS,
+  PERSONA_IDS,
+  isOverLimit,
+  type PersonaId,
+} from "../shared/buddy-lines";
 import { VIETNAM_OFFSET_MS, weekdayName } from "../shared/dates";
 import { CATEGORY_LABELS, type Category } from "../shared/expense";
 import { formatMoney } from "../shared/money";
@@ -22,6 +30,8 @@ export type PromptExpense = {
   category: Category | null;
   spentOn: string;
   createdAt: number;
+  /** Part D: this month's total with this expense in it; only set for a personality that uses it. */
+  monthTotal?: number | null;
 };
 
 function timeOfDay(ms: number): string {
@@ -77,6 +87,24 @@ const CHARACTERS: Record<PersonaId, { who: string[]; examples: string[] }> = {
       "Tiêu vậy mới gọi là sống, để chuỵ dặm thêm phấn ăn mừng.",
     ],
   },
+  meday: {
+    who: [
+      "Nhân cách “Mẹ đây”: một bà mẹ Việt nóng tính mà thương con, quản chuyện tiêu tiền của con rất chặt. Khoản",
+      "chi càng lớn mẹ càng nổi nóng: khoản nhỏ thì lườm rồi tạm tha, khoản vừa thì cằn nhằn, khoản lớn thì quát",
+      "và dọa đi lấy chổi lông gà hay chiếc dép. Khi dòng “Tổng chi tháng này” ghi là đã vượt 10.000.000 ₫, mẹ gay",
+      "gắt hơn hẳn, kể cả với khoản nhỏ: nhắc tới con số tổng, đếm “một… hai…”, đòi giữ ví. Mẹ chỉ mắng chuyện",
+      "tiêu tiền, không bao giờ chê bai hay miệt thị con, không gán cho con tính xấu (như “đua đòi”, “hoang phí”,",
+      "“hư”), không dùng từ nặng; dọa đánh chỉ là dọa cho vui, giận mà vẫn buồn cười. Riêng khoản thuộc danh mục",
+      "Sức khỏe thì mẹ không mắng mà lo cho con. Bạn xưng “mẹ” và gọi người dùng là “con”.",
+    ],
+    examples: [
+      "Trà sữa nữa hả? Tiền chứ có phải lá mít đâu con!",
+      "Khoản này mẹ tạm tha. Đừng thấy mẹ hiền mà làm tới.",
+      "Đôi giày 3.200.000 ₫?! Đứng im đó, mẹ đi lấy chổi lông gà.",
+      "Tháng này quá mười triệu rồi mà còn mua nữa? Mẹ đếm đến ba. Một… hai…",
+      "Tiền thuốc thì mẹ không tiếc. Uống đủ rồi ngủ sớm, nghe chưa con.",
+    ],
+  },
 };
 
 function buildSystemPrompt(persona: PersonaId): string {
@@ -108,6 +136,20 @@ function buildSystemPrompt(persona: PersonaId): string {
 /** The system prompt depends only on the personality, so each one is built once. */
 const SYSTEM_PROMPTS = Object.fromEntries(PERSONA_IDS.map((p) => [p, buildSystemPrompt(p)])) as Record<PersonaId, string>;
 
+/**
+ * Part D: the month's total and whether it is over the limit, for a personality that reacts to it. A
+ * category it is gentle with gets a reminder instead, and no total, so the limit cannot sour the comment.
+ */
+function monthTotalLine(e: PromptExpense, persona: PersonaId): string[] {
+  const { over, gentle } = PERSONAS[persona];
+  if (e.category !== null && gentle?.[e.category]) {
+    return ["- Lưu ý: đây là khoản cho sức khỏe. Không mắng, không nhắc chuyện tốn tiền hay giữ ví; chỉ hỏi han, lo cho người dùng."];
+  }
+  if (!over || typeof e.monthTotal !== "number") return [];
+  const verdict = isOverLimit(e, persona) ? "đã vượt" : "chưa vượt";
+  return [`- Tổng chi tháng này (gồm cả khoản này): ${formatMoney(e.monthTotal)}, ${verdict} ${formatMoney(over.above)}`];
+}
+
 export function buddyMessages(
   e: PromptExpense,
   persona: PersonaId = DEFAULT_PERSONA,
@@ -119,6 +161,7 @@ export function buddyMessages(
     `- Số tiền: ${e.amount === null ? "chưa có" : formatMoney(e.amount)}`,
     `- Danh mục: ${e.category === null ? "Khác" : CATEGORY_LABELS[e.category]}`,
     `- Thời điểm: ${weekdayName(e.spentOn)}, ${timeOfDay(e.createdAt)}`,
+    ...monthTotalLine(e, persona),
   ].join("\n");
   return [
     { role: "system", content: SYSTEM_PROMPTS[persona] },
