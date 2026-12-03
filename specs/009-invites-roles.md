@@ -34,14 +34,23 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   "Xem trước liên kết" from spec 008). It opens the dialog "Mời ‹tên›":
   - "Vai trò": "Người chỉnh sửa" (default, "Thêm, sửa và hủy khoản chi.") or "Người xem"
     ("Chỉ xem sổ và báo đã trả.").
-  - The text "Liên kết này chỉ dùng được một lần và hết hạn sau 14 ngày."
-  - "Sao chép liên kết" (then "Đã sao chép ✓") and "Chia sẻ…" (the device share sheet, shown only
-    when the browser has one). Both share the text "‹tên chủ sổ› mời bạn vào sổ “‹sổ›” trên
-    Spendship: ‹URL›" (copying copies that text).
-  - With an open invite: "Hủy lời mời" (danger), asking "Hủy lời mời?" / "Liên kết đã gửi sẽ
-    không dùng được nữa." with "Hủy lời mời" and "Giữ lại".
+  - The text "Liên kết và mã mời chỉ dùng được một lần và hết hạn sau 14 ngày. Liên kết mở trang
+    web; mã mời nhập trong ứng dụng ở “Tôi có lời mời”."
+  - Two forms of the same invite, each copied alone with no sentence around it:
+    - **Invite link** (`‹origin›/join/‹token›`), the full address that opens the claim page in a
+      browser: "Sao chép liên kết", and "Chia sẻ…" (the device share sheet, shown only when the
+      browser has one).
+    - **Invite code** (the token alone, 22 characters), typed or pasted in the app under "Tôi có
+      lời mời": "Sao chép mã mời".
+    - The button that copied reads "Đã sao chép ✓" until the other is used or the role changes.
+  - With an open invite: "Hủy lời mời" (danger), asking "Hủy lời mời?" / "Liên kết và mã mời đã
+    gửi sẽ không dùng được nữa." with "Hủy lời mời" and "Giữ lại".
 - The invite is created the first time the dialog copies or shares. Reopening the dialog shows the
-  same link; changing the role there updates the open invite.
+  same link and code; changing the role there updates the open invite.
+- If the person claims the spot while the dialog is still open, the next copy, share, role change
+  or "Hủy lời mời" in it shows "‹tên› đã nhận lời mời và đã vào sổ." with only "Đóng" (nothing is
+  copied, changed or cancelled). Closing the dialog reloads "Thành viên", where ‹tên› now stands
+  under "Có tài khoản".
 - While an invite is open, the row's badge reads "Đã gửi lời mời" instead of "Chỉ có tên".
 
 ### Claiming a spot
@@ -67,17 +76,19 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   closed too.
 - **Cannot claim:**
   - Unknown, used, cancelled or expired invite: "Lời mời không còn dùng được" / "Lời mời đã hết
-    hạn, đã được dùng hoặc đã bị hủy. Hãy hỏi người gửi để lấy liên kết mới." The page never says
-    which.
+    hạn, đã được dùng hoặc đã bị hủy. Hãy hỏi người gửi để lấy liên kết mới." with "Về trang chủ".
+    The page never says which. It also replaces the claim page when "Đúng, tôi là ‹tên›" finds the
+    invite no longer usable (cancelled, expired or used while the page was open).
   - The owner opens their own invite: "Đây là lời mời bạn gửi cho ‹tên›." with "Mở sổ".
   - The user is already a member of the sheet: "Bạn đã ở trong sổ này." with "Mở sổ".
   - The picked spot was claimed or removed meanwhile: "‹tên› vừa được nhận hoặc đã bị xóa. Hãy
     chọn lại." and the list reloads.
   - No name-only participant left: the lead becomes "Mọi chỗ trong sổ này đều đã có người nhận."
     with "Về trang chủ".
-- **"Tôi có lời mời"** (Home with no sheets, spec 002 layout): opens "Dán liên kết mời" with one
-  field and "Mở". Anything that holds a `/join/‹token›` address of this site opens that page;
-  anything else shows "Đây không phải liên kết mời Spendship." Under it the tip "Mẹo: chia sẻ tên
+- **"Tôi có lời mời"** (Home with no sheets, spec 002 layout): opens "Nhập mã mời" with one field
+  "Mã mời" and "Mở". An invite code (spaces around it ignored) opens `/join/‹code›`; an invite
+  link of this site is accepted too. Anything else shows "Đây không phải mã mời Spendship."
+  Whether the code is still usable is checked by the claim page. Under it the tip "Mẹo: chia sẻ tên
   người dùng ‹username› để bạn bè mời bạn." is **not** shown (no invites by username, see Out of
   scope).
 
@@ -178,7 +189,8 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
 - Every write by a member bumps the sheet's `activity_at`, like the owner's.
 - Endpoints (session, `Origin` check on writes):
   - Owner: `GET /api/sheets/:id/participants/:pid/invite`, `POST …/invite` `{ role }` (create or
-    return the open one, updating the role), `DELETE …/invite`; `PATCH /api/participants/:id`
+    return the open one, updating the role), `DELETE …/invite`; all three answer
+    `409 {"error":"claimed"}` once the participant is linked to an account; `PATCH /api/participants/:id`
     `{ role }`; `DELETE /api/participants/:id?access=only` (end access only).
   - Invited user: `GET /api/invites/:token` (sheet name, owner name, invited participant, the
     claimable spots with counts and balances, the role; `404` when not usable; `200` with
@@ -201,7 +213,10 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
 - "Sổ mới": the "Chia sẻ quyền truy cập (không bắt buộc)" switch is left out, since access is
   given per person after the sheet exists. The intro gains the design's second sentence: "Bạn có
   thể gửi liên kết mời sau nếu ai đó muốn xem sổ."
-- Home · no sheets: "Tôi có lời mời" opens a paste field; the username tip is left out.
+- Home · no sheets: "Tôi có lời mời" opens a field for the invite code; the username tip is left
+  out.
+- Invite dialog: an invite code ("Sao chép mã mời") next to the link, so an invite can be entered
+  in the app without a browser link.
 
 ## Acceptance criteria
 - [ ] "Gửi liên kết mời" on a name-only participant creates one invite with the chosen role;

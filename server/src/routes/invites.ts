@@ -39,16 +39,21 @@ export const invites = new Hono<AppEnv>();
 invites.use("/sheets/*", requireUser);
 invites.use("/invites/:token/claim", requireUser);
 
-/** The owner's view of an active name-only participant of their sheet, or the answer to send. */
+/**
+ * The owner's view of an active name-only participant of their sheet, or the answer to send:
+ * `409 claimed` once the spot is linked to an account (the owner's dialog may still be open).
+ */
 async function invitable(c: AppContext) {
   const sheet = await sheetFor(c, c.req.param("id")!, "owner");
   if (sheet instanceof Response) return sheet;
   const p = await c.env.DB.prepare(
-    "SELECT id FROM participants WHERE id = ? AND sheet_id = ? AND user_id IS NULL AND removed_at IS NULL",
+    "SELECT id, user_id, role FROM participants WHERE id = ? AND sheet_id = ? AND removed_at IS NULL",
   )
     .bind(c.req.param("pid"), sheet.id)
-    .first<{ id: string }>();
-  return p ? { sheet, participant: p.id } : notFound(c);
+    .first<{ id: string; user_id: string | null; role: string | null }>();
+  if (!p || p.role === "owner") return notFound(c);
+  if (p.user_id) return c.json({ error: "claimed" }, 409);
+  return { sheet, participant: p.id };
 }
 
 async function openInvite(db: D1Database, participantId: string, now: number) {

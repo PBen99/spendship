@@ -63,7 +63,7 @@ describe("invites (spec 009)", () => {
     expect((await mai.post(`/api/sheets/${sheet}/participants/${an}/invite`, {})).status).toBe(404);
     await join(linh, huyUser, sheet, huy);
     expect((await huyUser.post(`/api/sheets/${sheet}/participants/${an}/invite`, {})).status).toBe(403);
-    expect((await invite(linh, sheet, huy)).status).toBe(404);
+    expect((await invite(linh, sheet, huy)).status).toBe(409);
   });
 
   it("shows the right page to someone signed out, the owner, a member and a new person", async () => {
@@ -94,6 +94,18 @@ describe("invites (spec 009)", () => {
     expect(people[0]).toMatchObject({ isOwner: true, isMe: false, role: "owner", username: "linh.tran" });
     expect((await mai.get(`/api/invites/${token}`)).status).toBe(404);
     expect((await mai.post(`/api/invites/${token}/claim`, { participantId: huy })).status).toBe(404);
+  });
+
+  it("tells the owner's open dialog that the spot was claimed meanwhile", async () => {
+    const { linh, huyUser, sheet, huy } = await setup();
+    await join(linh, huyUser, sheet, huy, "editor");
+    const path = `/api/sheets/${sheet}/participants/${huy}/invite`;
+    for (const res of [await linh.get(path), await linh.post(path, { role: "viewer" }), await linh.delete(path)]) {
+      expect(res.status).toBe(409);
+      expect(await json(res)).toEqual({ error: "claimed" });
+    }
+    const people = (await json(await linh.get(`/api/sheets/${sheet}/participants`))).participants as Json[];
+    expect(people.find((p) => p.id === huy)).toMatchObject({ role: "editor", username: "huy.le" });
   });
 
   it("refuses a taken spot, a removed one, the owner, and someone already in the sheet", async () => {

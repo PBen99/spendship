@@ -237,22 +237,25 @@ export function People({ params }: { params: Params }) {
   );
 }
 
-/** "Mời ‹tên›" (spec 009): the role, and the personal invite link to copy or share. */
+/** "Mời ‹tên›" (spec 009): the role, and the personal invite as a link (browser) or a code (app). */
 function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Participant; onClose: () => void }) {
   const path = `/api/sheets/${encodeURIComponent(sheet.id)}/participants/${encodeURIComponent(person.id)}/invite`;
   const inviteRes = useApi<{ invite: Invite | null }>(path);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [role, setRole] = useState<InviteRole | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link" | "code" | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  // The person claimed the spot while this dialog was open (409 claimed).
+  const [claimed, setClaimed] = useState(false);
   const guard = useSessionGuard();
   const current = invite ?? inviteRes.data?.invite ?? null;
   const shownRole: InviteRole = role ?? current?.role ?? "editor";
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
-  const message = (inv: Invite) =>
-    `${sheet.ownerName} mời bạn vào sổ “${sheet.name}” trên Spendship: ${window.location.origin}/join/${inv.token}`;
+  /** The invite link opens the claim page in a browser; the code alone is typed under "Tôi có lời mời". */
+  const link = (inv: Invite) => `${window.location.origin}/join/${inv.token}`;
+  const code = (inv: Invite) => inv.token;
 
   /** The open invite with the chosen role, created on first use. */
   async function ensure(): Promise<Invite> {
@@ -263,12 +266,14 @@ function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Partic
   }
 
   function fail(err: unknown) {
-    if (!guard(err)) setFailed(failureText(err));
+    if (err instanceof ApiError && err.status === 409 && err.data?.error === "claimed") setClaimed(true);
+    else if (!guard(err)) setFailed(failureText(err));
   }
 
-  async function copy() {
+  async function copy(kind: "link" | "code") {
     setFailed(null);
-    const text = ensure().then(message);
+    setCopied(null);
+    const text = ensure().then(kind === "link" ? link : code);
     try {
       // Safari only copies inside the tap; a ClipboardItem may wait for the invite to be created.
       try {
@@ -277,7 +282,7 @@ function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Partic
         if (err instanceof ApiError) throw err;
         await navigator.clipboard.writeText(await text);
       }
-      setCopied(true);
+      setCopied(kind);
     } catch (err) {
       // A refused clipboard is not a network problem.
       if (err instanceof ApiError) fail(err);
@@ -288,7 +293,7 @@ function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Partic
   async function share() {
     setFailed(null);
     try {
-      await navigator.share({ text: message(await ensure()) });
+      await navigator.share({ url: link(await ensure()) });
     } catch (err) {
       // Closing the share sheet is not a failure.
       if (!(err instanceof DOMException && err.name === "AbortError")) fail(err);
@@ -297,7 +302,7 @@ function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Partic
 
   async function pickRole(next: InviteRole) {
     setRole(next);
-    setCopied(false);
+    setCopied(null);
     if (!current) return;
     try {
       const res = await api<{ invite: Invite }>(path, { method: "POST", body: { role: next } });
@@ -317,11 +322,22 @@ function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Partic
     }
   }
 
+  if (claimed) {
+    return (
+      <Dialog title={`Mời ${person.name}`} onClose={onClose}>
+        <p className="invite-note">{person.name} đã nhận lời mời và đã vào sổ.</p>
+        <div className="dialog-actions">
+          <DialogClose className="btn primary">Đóng</DialogClose>
+        </div>
+      </Dialog>
+    );
+  }
+
   if (cancelling) {
     return (
       <ConfirmDialog
         title="Hủy lời mời?"
-        text="Liên kết đã gửi sẽ không dùng được nữa."
+        text="Liên kết và mã mời đã gửi sẽ không dùng được nữa."
         confirmLabel="Hủy lời mời"
         cancelLabel="Giữ lại"
         onConfirm={cancel}
@@ -344,10 +360,16 @@ function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Partic
           </label>
         ))}
       </div>
-      <p className="invite-note">Liên kết này chỉ dùng được một lần và hết hạn sau 14 ngày.</p>
+      <p className="invite-note">
+        Liên kết và mã mời chỉ dùng được một lần và hết hạn sau 14 ngày. Liên kết mở trang web; mã mời nhập trong
+        ứng dụng ở “Tôi có lời mời”.
+      </p>
       <div className="dialog-actions">
-        <button type="button" className="btn primary" disabled={inviteRes.loading} onClick={copy}>
-          {copied ? "Đã sao chép ✓" : "Sao chép liên kết"}
+        <button type="button" className="btn primary" disabled={inviteRes.loading} onClick={() => copy("link")}>
+          {copied === "link" ? "Đã sao chép ✓" : "Sao chép liên kết"}
+        </button>
+        <button type="button" className="btn secondary" disabled={inviteRes.loading} onClick={() => copy("code")}>
+          {copied === "code" ? "Đã sao chép ✓" : "Sao chép mã mời"}
         </button>
         {canShare ? (
           <button type="button" className="btn secondary" disabled={inviteRes.loading} onClick={share}>

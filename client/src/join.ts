@@ -3,9 +3,14 @@
 const RETURN_KEY = "spendship-return-to";
 const JOIN = /^\/join\/[A-Za-z0-9_-]{22}$/;
 
-/** The `/join/‹token›` path of this site found in `text`, or null (another site's link counts as none). */
+/**
+ * The `/join/‹token›` path for what was typed under "Tôi có lời mời": an invite code (the token
+ * alone) or an invite link of this site. Null for anything else (another site's link counts as none).
+ */
 export function joinPath(text: string): string | null {
-  const m = /(https?:\/\/[^/\s]+)?(\/join\/[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(text.trim());
+  const code = text.trim();
+  if (/^[A-Za-z0-9_-]{22}$/.test(code)) return `/join/${code}`;
+  const m = /(https?:\/\/[^/\s]+)?(\/join\/[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(code);
   if (!m) return null;
   if (m[1] && m[1] !== window.location.origin) return null;
   return m[2]!;

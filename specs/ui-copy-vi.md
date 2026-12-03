@@ -285,10 +285,12 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   tên" / "Đã gửi lời mời"; buttons "Xóa", "Xem trước liên kết", "Gửi liên kết mời"; hint "Thành viên
   chỉ có tên không mở được sổ. Hãy gửi bản tóm tắt từ Thanh toán, hoặc liên kết mời để họ nhận lại
   chỗ của mình."
-- Invite dialog: title "Mời Huy"; "Liên kết này chỉ dùng được một lần và hết hạn sau 14 ngày.";
-  "Sao chép liên kết" (then "Đã sao chép ✓"), "Chia sẻ…", "Hủy lời mời", "Đóng"; shared text "Linh
-  Tran mời bạn vào sổ “Chuyến Đà Nẵng” trên Spendship: ‹URL›"; confirm "Hủy lời mời?" / "Liên kết đã
-  gửi sẽ không dùng được nữa." with "Hủy lời mời" and "Giữ lại".
+- Invite dialog: title "Mời Huy"; "Liên kết và mã mời chỉ dùng được một lần và hết hạn sau 14
+  ngày. Liên kết mở trang web; mã mời nhập trong ứng dụng ở “Tôi có lời mời”."; "Sao chép liên
+  kết", "Sao chép mã mời" (each then "Đã sao chép ✓"), "Chia sẻ…", "Hủy lời mời", "Đóng"; the link
+  and the code are copied bare, with no sentence; confirm "Hủy lời mời?" / "Liên kết và mã mời đã gửi
+  sẽ không dùng được nữa." with "Hủy lời mời" and "Giữ lại"; claimed while the dialog was open
+  "Huy đã nhận lời mời và đã vào sổ." with "Đóng".
 - Claim page: "Tham gia Chuyến Đà Nẵng"; signed out "Linh Tran mời bạn vào sổ này. Đăng nhập hoặc tạo
   tài khoản để nhận lại chỗ của bạn." with "Đăng nhập" and "Tạo tài khoản"; signed in "Đăng nhập với
   tên" / "Huy Le · huy.le"; lead "Linh Tran đã theo dõi sổ này và thêm bạn theo tên. Hãy chọn tên của
@@ -298,11 +300,11 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Bạn có thể xem sổ và báo đã trả."); button "Đúng, tôi là Huy"; "Tôi không có trong danh sách" →
   "Hãy nhờ Linh Tran thêm tên bạn vào sổ rồi gửi lại liên kết mời."
 - Claim page states: "Lời mời không còn dùng được" / "Lời mời đã hết hạn, đã được dùng hoặc đã bị
-  hủy. Hãy hỏi người gửi để lấy liên kết mới."; "Đây là lời mời bạn gửi cho Huy." and "Bạn đã ở trong
+  hủy. Hãy hỏi người gửi để lấy liên kết mới." with "Về trang chủ"; "Đây là lời mời bạn gửi cho Huy." and "Bạn đã ở trong
   sổ này." with "Mở sổ"; "Huy vừa được nhận hoặc đã bị xóa. Hãy chọn lại."; "Mọi chỗ trong sổ này
   đều đã có người nhận." with "Về trang chủ".
-- Home · no sheets: "Tôi có lời mời" opens "Dán liên kết mời" (field "Liên kết mời", "Hủy", "Mở";
-  error "Đây không phải liên kết mời Spendship.").
+- Home · no sheets: "Tôi có lời mời" opens "Nhập mã mời" (field "Mã mời", "Hủy", "Mở"; error "Đây
+  không phải mã mời Spendship.").
 - Member views: sheet row "Chung · 3 thành viên · của Linh Tran"; balance card "Số dư của bạn ·
   Người chỉnh sửa"; sheet menu "Rời sổ", confirm "Rời Chuyến Đà Nẵng?" / "Bạn sẽ không mở được sổ
   này nữa. Tên của bạn, các khoản chi và số dư vẫn ở lại trong sổ." with "Rời sổ" and "Ở lại";
