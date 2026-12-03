@@ -240,7 +240,7 @@ export function People({ params }: { params: Params }) {
 /** "Mời ‹tên›" (spec 009): the role, and the personal invite as a link (browser) or a code (app). */
 function InviteDialog({ sheet, person, onClose }: { sheet: Sheet; person: Participant; onClose: () => void }) {
   const path = `/api/sheets/${encodeURIComponent(sheet.id)}/participants/${encodeURIComponent(person.id)}/invite`;
-  const inviteRes = useApi<{ invite: Invite | null }>(path);
+  const inviteRes = useApi<{ invite: Invite | null }>(path, { fresh: true });
   const [invite, setInvite] = useState<Invite | null>(null);
   const [role, setRole] = useState<InviteRole | null>(null);
   const [copied, setCopied] = useState<"link" | "code" | null>(null);
