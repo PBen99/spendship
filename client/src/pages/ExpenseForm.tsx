@@ -1,12 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
 import { monthOf, localToday } from "@shared/dates";
-import { CATEGORY_KEYS, CATEGORY_LABELS, validateExpenseBody, type Category } from "@shared/expense";
+import { CATEGORY_KEYS, CATEGORY_LABELS, checkSheetName, validateExpenseBody, type Category } from "@shared/expense";
 import { formatAmount, parseAmount } from "@shared/money";
 import type { SplitInput } from "@shared/splits";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
 import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import {
   Alert,
+  Dialog,
+  DialogClose,
   Field,
   FieldError,
   Icon,
@@ -14,6 +16,7 @@ import {
   LoadFailed,
   Loading,
   NotFound,
+  SheetRow,
   useSessionGuard,
 } from "../components";
 import { Avatar, payerName } from "../participants";
@@ -69,15 +72,30 @@ function check(v: Values, target: "ready" | "draft"): FieldErrors {
 }
 
 export function NewExpense({ params }: { params: Record<string, string> }) {
-  const id = params.id ?? "";
+  const id = params.id;
   const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
+  // Opened without a sheet ("/expenses/new"): the one picked in the form or at the "Chọn sổ" step.
+  const [chosen, setChosen] = useState<Sheet | null>(null);
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
   // Viewers add nothing (spec 009): their sheets are neither a target nor in the sheet picker.
   const editable = data.sheets.filter((s) => s.role !== "viewer");
+  if (id === undefined) {
+    // A sheet created at "Chọn sổ" is not in the loaded list.
+    const sheets = chosen && !editable.some((s) => s.id === chosen.id) ? [chosen, ...editable] : editable;
+    return <FormBody sheet={chosen ?? undefined} sheets={sheets} home onSheet={setChosen} wantReady={false} wantSplit={false} />;
+  }
   const sheet = editable.find((s) => s.id === id);
   if (!sheet) return <NotFound />;
-  return <FormBody sheet={sheet} sheets={editable} wantReady={false} wantSplit={false} />;
+  return (
+    <FormBody
+      sheet={sheet}
+      sheets={editable}
+      onSheet={(s) => navigate(`/sheets/${encodeURIComponent(s.id)}/expenses/new`, { replace: true })}
+      wantReady={false}
+      wantSplit={false}
+    />
+  );
 }
 
 export function EditExpense({ params }: { params: Record<string, string> }) {
@@ -94,21 +112,80 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   return <FormBody expense={data.expense} wantReady={wantReady} wantSplit={wantSplit} />;
 }
 
+/** "Sổ mới" at the "Chọn sổ" step: a private sheet from a name only, so the expense form keeps its values. */
+function NewSheetDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (sheet: Sheet) => void }) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const guard = useSessionGuard();
+
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const problem = checkSheetName(name);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await api<{ sheet: Sheet }>("/api/sheets", { method: "POST", body: { name: name.trim(), participants: [] } });
+      onCreated(res.sheet);
+    } catch (err) {
+      const fields = fieldErrors(err);
+      if (fields) setError(fields.name ?? fields.form ?? FAILED);
+      else if (!guard(err)) setError(failureText(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title="Sổ mới" onClose={onClose}>
+      <form onSubmit={create} noValidate>
+        <Field
+          id="ex-new-sheet"
+          label="Tên sổ"
+          autoComplete="off"
+          value={name}
+          error={error}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+        />
+        <div className="dialog-actions">
+          <DialogClose className="btn secondary">Hủy</DialogClose>
+          <button className="btn primary" type="submit" disabled={busy}>
+            Tạo sổ
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
 function FormBody({
   expense,
   sheet,
   sheets,
+  home,
+  onSheet,
   wantReady,
   wantSplit,
 }: {
   expense?: ExpenseDetail;
+  /** The sheet of a new expense; none yet when the form was opened without one. */
   sheet?: Sheet;
   sheets?: Sheet[];
+  /** Opened from outside a sheet, so "Quay lại" goes Home. */
+  home?: boolean;
+  /** Another sheet was picked for a new expense. */
+  onSheet?: (sheet: Sheet) => void;
   wantReady: boolean;
   wantSplit: boolean;
 }) {
   const sheetId = expense?.sheetId ?? sheet?.id ?? "";
-  const back = expense ? `/expenses/${expense.id}` : `/sheets/${sheetId}`;
+  const back = expense ? `/expenses/${expense.id}` : home ? "/" : `/sheets/${sheetId}`;
   const canDraft = !expense || expense.status === "draft";
   const shared = (expense ? expense.sheetMembers : (sheet?.members ?? 0)) > 1;
   const primaryLabel = shared ? "Tiếp: chia tiền" : expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
@@ -132,9 +209,13 @@ function FormBody({
   const [note, setNote] = useState(initial.note);
   const [errors, setErrors] = useState<FieldErrors>(() => (wantReady && expense ? check(initial, "ready") : {}));
   // Step 2 ("Chia tiền") opens directly only when the expense is already complete.
-  const [step, setStep] = useState<1 | 2>(() =>
+  // "sheet" is "Chọn sổ": a new expense without a sheet asks for one before it is saved.
+  const [step, setStep] = useState<1 | 2 | "sheet">(() =>
     shared && wantSplit && expense && Object.keys(check(initial, "ready")).length === 0 ? 2 : 1,
   );
+  // What "Chọn sổ" saves once a sheet is chosen: the button that opened it.
+  const [wanted, setWanted] = useState<"ready" | "draft">("ready");
+  const [creating, setCreating] = useState(false);
   // The step-2 choices, kept for going back and forth; they belong to one sheet.
   const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -156,7 +237,8 @@ function FormBody({
     return split?.method === "equal" && split.participants.length === 0 ? undefined : split;
   }
 
-  async function save(target: "ready" | "draft", split?: SplitInput) {
+  /** Saves into `to` when given (chosen at "Chọn sổ"), otherwise into the form's own sheet. */
+  async function save(target: "ready" | "draft", split?: SplitInput, to?: Sheet) {
     if (inFlight.current) return;
     const values: Values = { amount, item, category, spentOn, note };
     const found = check(values, target);
@@ -169,9 +251,16 @@ function FormBody({
     setFailed(null);
     setErrors({});
     const { fields } = toFields(values);
-    // Send a payer only when one was picked and it differs from the saved one, so a removed payer is kept.
-    const paidBy = payer !== null && payer !== (expense?.paidBy ?? null) ? { paidBy: payer } : {};
+    const dest = to?.id ?? sheetId;
     try {
+      // A shared sheet chosen at "Chọn sổ" has not loaded its people yet; the payer is "Bạn", the form's default.
+      let payerId = payer;
+      if (to && to.members > 1) {
+        const res = await api<{ participants: Participant[] }>(`/api/sheets/${encodeURIComponent(dest)}/participants`);
+        payerId = res.participants.find((p) => p.isMe && !p.removed)?.id ?? null;
+      }
+      // Send a payer only when one was picked and it differs from the saved one, so a removed payer is kept.
+      const paidBy = payerId !== null && payerId !== (expense?.paidBy ?? null) ? { paidBy: payerId } : {};
       if (expense) {
         const changes = { ...fields, ...paidBy, ...(split ? { split } : {}) };
         const body = target === "ready" && expense.status !== "ready" ? { ...changes, status: "ready" } : changes;
@@ -179,7 +268,7 @@ function FormBody({
         navigate(`/expenses/${expense.id}`, { replace: true });
         buddyNotice("edit");
       } else {
-        const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(sheetId)}/expenses`, {
+        const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(dest)}/expenses`, {
           method: "POST",
           body: {
             ...fields,
@@ -188,15 +277,15 @@ function FormBody({
             ...(split ? { split } : {}),
           },
         });
-        navigate(`/sheets/${encodeURIComponent(sheetId)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
+        navigate(`/sheets/${encodeURIComponent(dest)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
         if (res.expense.status === "ready") void buddyReactTo(res.expense);
       }
     } catch (err) {
       const server = fieldErrors(err);
       if (server) {
         setErrors(server);
-        // Anything but a split problem belongs to a step-1 field.
-        if (Object.keys(server).some((k) => k !== "split")) setStep(1);
+        // Anything but a split problem at step 2 belongs to a step-1 field.
+        if (step !== 2 || Object.keys(server).some((k) => k !== "split")) setStep(1);
       } else if (guard(err)) return;
       else if (!(err instanceof ApiError) || err.status === 0) setFailed("offline");
       else setFailed(err.status === 409 ? "conflict" : "other");
@@ -206,8 +295,33 @@ function FormBody({
     }
   }
 
+  /** No sheet yet: once the fields pass, "Chọn sổ" decides where the expense is saved. */
+  function askSheet(target: "ready" | "draft") {
+    const found = check({ amount, item, category, spentOn, note }, target);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setFailed(null);
+    setWanted(target);
+    setStep("sheet");
+  }
+
+  /** A sheet chosen (or just created) at "Chọn sổ": it becomes the form's sheet and the expense is saved there. */
+  function choose(to: Sheet) {
+    if (inFlight.current) return;
+    onSheet?.(to);
+    // A complete shared expense still needs its split.
+    if (to.members > 1 && wanted === "ready") {
+      setFailed(null);
+      setStep(2);
+    } else void save(wanted, undefined, to);
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (!sheetId) {
+      askSheet("ready");
+      return;
+    }
     if (!shared) {
       void save("ready");
       return;
@@ -226,13 +340,21 @@ function FormBody({
     .join(" ");
   const amountError = errors.amount;
   const picker =
-    sheets && sheet ? (
+    sheets && (sheet || sheets.length > 0) ? (
       <select
         className="sheet-pick"
         aria-label="Sổ"
-        value={sheet.id}
-        onChange={(e) => navigate(`/sheets/${encodeURIComponent(e.target.value)}/expenses/new`, { replace: true })}
+        value={sheet?.id ?? ""}
+        onChange={(e) => {
+          const next = sheets.find((s) => s.id === e.target.value);
+          if (next) onSheet?.(next);
+        }}
       >
+        {sheet ? null : (
+          <option value="" disabled>
+            Chưa chọn sổ
+          </option>
+        )}
         {sheets.map((s) => (
           <option key={s.id} value={s.id}>
             {s.name}
@@ -240,6 +362,54 @@ function FormBody({
         ))}
       </select>
     ) : null;
+
+  if (step === "sheet") {
+    return (
+      <main className="screen" style={{ gap: 14 }}>
+        <div className="topbar">
+          <button
+            className="icon-btn"
+            type="button"
+            aria-label="Quay lại"
+            onClick={() => {
+              setFailed(null);
+              setStep(1);
+            }}
+          >
+            <Icon name="chevronLeft" />
+          </button>
+          <h1 className="page-title">Chọn sổ</h1>
+        </div>
+        {failed === "offline" ? <Alert>{OFFLINE}</Alert> : null}
+        {failed === "other" || failed === "conflict" ? <Alert>{FAILED}</Alert> : null}
+        <p className="lead" style={{ margin: 0 }}>
+          Khoản chi sẽ được lưu vào sổ bạn chọn.
+        </p>
+        {sheets && sheets.length > 0 ? (
+          <ul className="sheet-list">
+            {sheets.map((s) => (
+              <li key={s.id}>
+                <SheetRow sheet={s} disabled={busy} onPick={() => choose(s)} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <button className="btn outline" type="button" disabled={busy} onClick={() => setCreating(true)}>
+          <Icon name="plus" />
+          Sổ mới
+        </button>
+        {creating ? (
+          <NewSheetDialog
+            onClose={() => setCreating(false)}
+            onCreated={(created) => {
+              setCreating(false);
+              choose(created);
+            }}
+          />
+        ) : null}
+      </main>
+    );
+  }
 
   if (step === 2) {
     const { fields } = toFields({ amount, item, category, spentOn, note });
@@ -343,20 +513,20 @@ function FormBody({
           </span>
         </div>
         {amountError ? <FieldError id="ex-amount-help">{amountError}</FieldError> : null}
-        {sheets && sheet ? (
-          shared ? (
-            <div className="amount-sheet with-step">
-              {picker}
-              <span>· bước 1/2</span>
-            </div>
-          ) : (
-            picker
-          )
-        ) : (
+        {expense ? (
           <div className="amount-sheet">
-            {expense?.sheetName}
+            {expense.sheetName}
             {shared ? " · bước 1/2" : ""}
           </div>
+        ) : !picker ? (
+          <div className="amount-sheet">Chưa chọn sổ</div>
+        ) : shared ? (
+          <div className="amount-sheet with-step">
+            {picker}
+            <span>· bước 1/2</span>
+          </div>
+        ) : (
+          picker
         )}
       </div>
 
@@ -469,7 +639,7 @@ function FormBody({
 
       <div className={`push-bottom form-actions${canDraft ? "" : " single"}`}>
         {canDraft ? (
-          <button className="btn secondary" type="button" disabled={busy} onClick={() => void save("draft", draftSplit())}>
+          <button className="btn secondary" type="button" disabled={busy} onClick={() => (sheetId ? void save("draft", draftSplit()) : askSheet("draft"))}>
             Lưu nháp
           </button>
         ) : null}

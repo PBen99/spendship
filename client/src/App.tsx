@@ -58,6 +58,8 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/settle", SettleChooser, 1],
   ["/payment-info", PaymentInfo, 1],
   ["/sheets/:id/expenses/new", NewExpense, 2],
+  // No sheet yet, from Home or Statistics; before "/expenses/:id", which would take "new" for an id.
+  ["/expenses/new", NewExpense, 1],
   ["/expenses/:id", ExpenseDetail, 2],
   ["/expenses/:id/edit", EditExpense, 3],
   ["/stats", Stats, 0],

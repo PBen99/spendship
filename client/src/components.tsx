@@ -340,9 +340,10 @@ export function MonthCard({
 }
 
 /** One row of a sheet list: name, its kind (and owner, for a member) and this month's total, or the user's balance when it is not 0 (specs 007, 009). */
-export function SheetRow({ sheet, href }: { sheet: Sheet; href?: string }) {
-  return (
-    <Link className="sheet-row" href={href ?? `/sheets/${sheet.id}`}>
+/** A sheet in a list: a link to the sheet (or `href`), or a button when `onPick` is given. */
+export function SheetRow({ sheet, href, onPick, disabled }: { sheet: Sheet; href?: string; onPick?: () => void; disabled?: boolean }) {
+  const body = (
+    <>
       <span className="sheet-icon">
         <Icon name="user" />
       </span>
@@ -364,6 +365,15 @@ export function SheetRow({ sheet, href }: { sheet: Sheet; href?: string }) {
           <small>tháng này</small>
         </div>
       )}
+    </>
+  );
+  return onPick ? (
+    <button type="button" className="sheet-row" disabled={disabled} onClick={onPick}>
+      {body}
+    </button>
+  ) : (
+    <Link className="sheet-row" href={href ?? `/sheets/${sheet.id}`}>
+      {body}
     </Link>
   );
 }

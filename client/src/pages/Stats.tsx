@@ -200,7 +200,8 @@ export function Stats() {
   } else if (!stats || !sheetsRes.data) {
     body = <Loading />;
   } else if (stats.total === 0) {
-    const addTo = sheet ?? sheets[0]?.id ?? null;
+    // One sheet in scope: its form. All sheets: the form without a sheet, which asks for one on saving.
+    const addHref = sheet ? `/sheets/${encodeURIComponent(sheet)}/expenses/new` : sheets.length > 0 ? "/expenses/new" : "/sheets/new";
     body = (
       <>
         <StatsSum scopeName={scopeName} month={month} total={stats.total} />
@@ -210,7 +211,7 @@ export function Stats() {
           <p>Thống kê chỉ tính khoản đã chốt. Khoản nháp không được tính.</p>
         </div>
         {stats.drafts.count > 0 ? <DraftHint drafts={stats.drafts} /> : null}
-        <Link className="btn primary" href={addTo ? `/sheets/${encodeURIComponent(addTo)}/expenses/new` : "/sheets/new"}>
+        <Link className="btn primary" href={addHref}>
           <Icon name="plus" />
           Thêm khoản chi
         </Link>
