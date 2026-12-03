@@ -9,7 +9,8 @@ real problem asks for it.
 1. Read the spec before coding. Do not build behaviour that is not in the spec.
 2. If the spec is wrong or incomplete, fix the spec first, then the code.
 3. Tick a task only when it is done and its acceptance criteria hold.
-4. Set `Status` to `done` when every acceptance criterion is ticked.
+4. Set `Status` to `done` when every acceptance criterion is ticked, or to `dropped` (with a
+   dated note) when the feature will not be built.
 5. The app is Vietnamese-only and VND-only. Quote UI copy in Vietnamese using `ui-copy-vi.md`;
    add new terms there first.
 
@@ -18,7 +19,7 @@ real problem asks for it.
 ```markdown
 # NNN – Title
 
-Status: draft | in progress | done
+Status: draft | in progress | done | dropped
 
 ## Goal
 What problem this solves for the user, in a few sentences.

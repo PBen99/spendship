@@ -1,6 +1,9 @@
 # 013 – Password reset by email
 
-Status: draft (blocked until the setup below is done)
+Status: dropped
+
+Dropped on 2026-12-04: the app will not offer password reset by email, so no sending domain or
+mail provider is needed. The spec is kept for reference only; do not build from it.
 
 ## Goal
 A user who forgot their password can set a new one through a link sent to the email on their
