@@ -59,9 +59,6 @@ export function Home() {
   const hasSheets = sheets.length > 0;
   const total = hasSheets ? (ready?.month.totals.VND ?? 0) : 0;
 
-  // The newest sheet the user may add to; a viewer adds nothing (spec 009).
-  const target = sheets.find((s) => s.role !== "viewer");
-  const addHref = target ? `/sheets/${target.id}/expenses/new` : "/sheets/new";
   const unsettled = sheets.filter((s) => !s.settled);
   const settleHref = unsettled.length === 1 ? `/sheets/${encodeURIComponent(unsettled[0]!.id)}/settle` : "/settle";
 
@@ -106,7 +103,7 @@ export function Home() {
           {hasSheets ? (
             <>
               <div className={`quick-actions${unsettled.length > 0 ? " four" : ""}`}>
-                <Link href={addHref}>
+                <Link href="/expenses/new">
                   <span>
                     <Icon name="plus" />
                   </span>

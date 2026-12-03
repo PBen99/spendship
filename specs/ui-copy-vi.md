@@ -118,6 +118,9 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Nội dung" (placeholder "Bạn đã trả cho gì?"), "Ngày", "Danh mục", "Ghi chú (không bắt buộc)"
   (placeholder "Thêm ghi chú"); buttons "Lưu nháp", "Lưu khoản chi", "Lưu thay đổi"; summary
   "Có 1 mục cần sửa. Bạn vẫn có thể lưu nháp." / "Có 3 mục cần sửa. Bạn vẫn có thể lưu nháp."
+  Sheet picker with no sheet yet: "Chưa chọn sổ". "Chọn sổ" step: title "Chọn sổ", lead "Khoản chi
+  sẽ được lưu vào sổ bạn chọn.", button "Sổ mới"; its dialog: title "Sổ mới", field "Tên sổ",
+  buttons "Hủy" / "Tạo sổ".
   (without the second sentence when no draft button is shown).
 - Expense messages: "Nhập số tiền lớn hơn 0.", "Nhập số tiền hợp lệ.", "Số tiền không có phần lẻ.",
   "Số tiền quá lớn.", 'Nhập tên ngắn, ví dụ "Ăn trưa".', "Chọn danh mục để khoản chi hiện trong

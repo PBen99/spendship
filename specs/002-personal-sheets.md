@@ -24,8 +24,8 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
     change in whole percent ("—" when last month had no Ready expense).
   - With no sheets: the "Chưa có sổ nào" state with a "Tạo sổ" button; the card shows "0 ₫" and
     "Tổng chi tiêu tháng sẽ hiện ở đây khi bạn thêm khoản chi."
-  - "Thêm khoản chi" opens the form for the sheet with the most recent activity; the sheet name
-    under the amount is a picker to choose another sheet. With no sheets it opens "Sổ mới" instead.
+  - "Thêm khoản chi" opens the form without a sheet: the picker under the amount reads "Chưa chọn
+    sổ" and may be used to choose one. With no sheets the empty Home offers "Tạo sổ" instead.
 - **Sheets list.** All the user's sheets, most recent activity first, each with its name,
   "Riêng tư" and this month's Ready total. A search field filters the list by name as the user
   types. A "Sổ mới" button opens the create page.
@@ -45,6 +45,19 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
   optional note. "Lưu khoản chi" saves it as Ready; "Lưu nháp" saves it as Draft. If "Lưu khoản
   chi" finds problems, each field shows its message, the top shows "Có ‹N› mục cần sửa. Bạn vẫn
   có thể lưu nháp.", and nothing is saved.
+  - Opened from a sheet, the form belongs to that sheet; the sheet name under the amount is a
+    picker to choose another sheet.
+  - **"Chọn sổ" step.** While the form has no sheet (opened from Home or from Statistics for all
+    sheets, and none picked), "Lưu khoản chi" and "Lưu nháp" first check the fields as usual and
+    then open "Chọn sổ" instead of saving: the sheets the user may add to (most recent activity
+    first) under "Khoản chi sẽ được lưu vào sổ bạn chọn.", and a "Sổ mới" button. Nothing is saved
+    until a sheet is chosen; "Quay lại" returns to the form with its values.
+    - Choosing a sheet saves the expense there (Ready or Draft, as asked) and opens that sheet.
+      On a shared sheet "Lưu khoản chi" continues with "Chia tiền" (spec 006) with "Bạn" as the
+      payer, and "Lưu nháp" saves the Draft with "Bạn" as the payer and the default split.
+    - "Sổ mới" asks for "Tên sổ" in a dialog ("Hủy" / "Tạo sổ", the name rules of the sheet form),
+      creates a private sheet and saves the expense in it.
+    - If saving fails, the step stays open with the message and the chosen sheet stays picked.
 - **Expense detail.** Item, amount, status badge and a banner explaining the status; category,
   date, sheet, "Người tạo: Bạn" and notes; a "Lịch sử" list (newest first); and two buttons whose
   meaning depends on the status (table below). An edit button opens the form for Draft and Ready
@@ -110,6 +123,9 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
       field and saves nothing.
 - [x] "Lưu khoản chi" with a missing amount, item or category saves nothing and shows the message
       for each field plus the summary; "Lưu nháp" with the same input saves a Draft.
+- [x] "Thêm khoản chi" on Home opens the form with no sheet picked; "Lưu khoản chi" and "Lưu nháp"
+      then open "Chọn sổ" and save nothing until a sheet is chosen or created there; a sheet
+      picked in the form beforehand skips the step.
 - [x] `48.000` and `48000` are both stored as `48000` and shown as "48.000 ₫"; `1,5`, `1.5` and `0`
       are refused; the API refuses any currency other than VND.
 - [x] Only Ready expenses count: adding a Draft or voiding a Ready expense leaves (or makes) the
@@ -201,6 +217,8 @@ Endpoints (all require a session; `month` is `YYYY-MM`). Totals keep the per-cur
 - [x] Client: sheet detail (month stepping, day groups, category chips, search, total, empty state).
 - [x] Client: add / edit expense form with field errors and summary, sheet picker, the three
       save buttons.
+- [x] Client: "Thêm khoản chi" on Home and Statistics (all sheets) opens the form without a
+      sheet (`/expenses/new`); the "Chọn sổ" step with "Sổ mới" before saving.
 - [x] Client: expense detail with status buttons, banners and history.
 - [x] VND only and Vietnamese UI: money module and API limited to VND, every message and screen in
       Vietnamese per `specs/ui-copy-vi.md`, currency choices removed, tests updated.

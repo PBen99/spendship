@@ -144,6 +144,7 @@ h1.title { margin: 12px 0 0; font-size: 1.7rem; font-weight: 600; }
 
 .sheet-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .sheet-row { background: var(--surface); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
+button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .sheet-icon { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); }
 .sheet-name { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
 .sheet-sub { color: var(--muted); font-size: .76rem; }
