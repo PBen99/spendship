@@ -10,7 +10,7 @@ import { Link, Redirect, navigate } from "../router";
 
 export function SheetForm({ params }: { params: Record<string, string> }) {
   const id = params.id;
-  const { data, error, reload } = useApi<{ sheet: Sheet }>(id ? `/api/sheets/${encodeURIComponent(id)}` : null);
+  const { data, error, reload } = useApi<{ sheet: Sheet }>(id ? `/api/sheets/${encodeURIComponent(id)}` : null, { fresh: true });
   if (!id) return <FormBody />;
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;

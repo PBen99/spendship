@@ -32,6 +32,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (res.status === 401) clearApiCache();
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }
@@ -48,14 +49,24 @@ export function fieldErrors(err: unknown): FieldErrors | null {
 /** Background refreshes when the tab comes back happen at most this often. */
 const REFRESH_GAP_MS = 5000;
 
+// The last answer for each GET path, kept for the session so a page opened again shows it at once
+// (and slides in with its content, spec 015) while the fresh answer loads.
+const cache = new Map<string, unknown>();
+
+/** Forget every cached answer: on sign-out and when the session ends. */
+export function clearApiCache() {
+  cache.clear();
+}
+
 /**
- * GET a path and track its state. Responses for an older path, or after unmount, are ignored.
+ * GET a path and track its state. A path fetched before in this session starts from its last answer
+ * and is refreshed in the background; `fresh` turns that off for forms, which seed their fields once. Responses for an older path, or after unmount, are ignored.
  * The path is fetched again on `reload()` and when the tab becomes visible or gets focus (spec 007).
  * A re-fetch keeps the data on screen until new data arrives, and a failed one keeps it: the error
  * shows only when there is nothing to show. Forms seed their fields once from the data (useState
  * initializers), so a re-fetch never changes what the user is typing.
  */
-export function useApi<T>(path: string | null): {
+export function useApi<T>(path: string | null, { fresh = false }: { fresh?: boolean } = {}): {
   data: T | null;
   error: ApiError | null;
   loading: boolean;
@@ -71,16 +82,23 @@ export function useApi<T>(path: string | null): {
     if (path === null) return;
     let live = true;
     api<T>(path)
-      .then((data) => live && setState({ path, data, error: null }))
+      .then((data) => {
+        cache.set(path, data);
+        if (live) setState({ path, data, error: null });
+      })
       .catch((err) => {
         if (!live) return;
         const error = err instanceof ApiError ? err : new ApiError(0, null);
-        setState((prev) => (prev.path === path && prev.data !== null ? prev : { path, data: null, error }));
+        setState((prev) => {
+          if (prev.path === path && prev.data !== null) return prev;
+          const kept = fresh ? undefined : (cache.get(path) as T | undefined);
+          return kept === undefined ? { path, data: null, error } : { path, data: kept, error: null };
+        });
       });
     return () => {
       live = false;
     };
-  }, [path, tick]);
+  }, [path, tick, fresh]);
 
   useEffect(() => {
     if (path === null) return;
@@ -102,10 +120,13 @@ export function useApi<T>(path: string | null): {
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const current = state.path === path;
+  const cached = !current && path !== null && !fresh ? ((cache.get(path) as T | undefined) ?? null) : null;
+  const data = current ? state.data : cached;
+  const error = current ? state.error : null;
   return {
-    data: current ? state.data : null,
-    error: current ? state.error : null,
-    loading: path !== null && !(current && (state.data !== null || state.error !== null)),
+    data,
+    error,
+    loading: path !== null && data === null && error === null,
     reload,
   };
 }

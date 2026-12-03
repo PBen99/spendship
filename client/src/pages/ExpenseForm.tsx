@@ -101,7 +101,7 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
 export function EditExpense({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
   const { search } = useLocation();
-  const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`);
+  const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`, { fresh: true });
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;

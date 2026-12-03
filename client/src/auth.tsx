@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, type User } from "./api";
+import { api, ApiError, clearApiCache, type User } from "./api";
 
 type AuthState = {
   user: User | null;
@@ -26,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api("/api/auth/signout", { method: "POST" });
+    clearApiCache();
     setUser(null);
   }, []);
 
