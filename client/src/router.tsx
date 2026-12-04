@@ -29,7 +29,12 @@ function update(to: string, change: () => void, animate: boolean) {
   // Read only by the ::view-transition-* rules, which exist only while a transition runs.
   const step = levelOf(to) - levelOf(from);
   document.documentElement.dataset.nav = step > 0 ? "forward" : step < 0 ? "back" : "fade";
-  document.startViewTransition(() => flushSync(apply));
+  const transition = document.startViewTransition(() => flushSync(apply));
+  // The page slides or fades in as a whole, so the list rows it brings arrive with it instead of rising
+  // again. iOS Safari would otherwise start their entrance only after the transition: a visible flash.
+  transition.updateCallbackDone.then(() => {
+    for (const a of document.getAnimations()) if (a instanceof CSSAnimation && a.animationName === "row-in") a.finish();
+  });
 }
 
 window.addEventListener("popstate", (e) => {

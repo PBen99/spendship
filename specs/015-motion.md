@@ -32,7 +32,10 @@ slowing anyone down.
   on the page before it applies `:active`).
 - **Lists.** Rows of the sheet, expense, transfer, history, category and member lists fade and
   rise into place when they first appear, one after another (the first eight are staggered).
-  Rows already on screen do not animate again when data refreshes.
+  Rows already on screen do not animate again when data refreshes. Rows that arrive with a page
+  change (a page already opened, shown at once) come in with the page's slide or fade and do not
+  rise again afterwards; on iOS Safari their entrance would otherwise play after the page change
+  as a flash.
 - **Amounts.** The balance and trip total on a sheet, the month total on a sheet and the statistics
   total count from the old value to the new one when they change (for example after changing the
   month, or coming back after adding an expense). The first time an amount is shown in a session it
