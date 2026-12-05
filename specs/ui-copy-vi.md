@@ -154,6 +154,25 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   "Thêm khoản chi".
 - Load error "Không tải được thống kê."
 
+## Offline and sync (spec 004)
+- Add expense, offline note: "Bạn đang ngoại tuyến. Khoản chi được lưu trên thiết bị này và sẽ
+  đồng bộ khi có mạng lại."
+- Pending expense: badge "Chờ đồng bộ", sub-line "‹danh mục› · lưu trên thiết bị này"; month chip
+  "‹n› chờ đồng bộ". Refused: badge "Không đồng bộ được", the server's message above the form.
+- Remove a pending expense: button "Bỏ khoản chi"; confirm "Bỏ khoản chi này?" / "Khoản chi chưa
+  được đồng bộ sẽ bị xóa khỏi thiết bị này." with "Bỏ" and "Giữ lại".
+- Home month card: pill "Đã đồng bộ" / "Chờ đồng bộ"; count label "Chờ đồng bộ".
+- Statistics: note addition "Xem trước ‹n› thay đổi chờ đồng bộ: ‹tổng›, chưa được tính."; empty
+  state "Thống kê chỉ tính khoản đã chốt. Khoản nháp và thay đổi đang chờ đồng bộ không được tính."
+- Sheets list (offline): "Sổ trên thiết bị này dùng được khi ngoại tuyến. Thay đổi sẽ đồng bộ khi
+  có mạng lại." Empty sheet: "Thêm khoản chi đầu tiên của bạn. Khoản chi được lưu trên thiết bị
+  này kể cả khi ngoại tuyến."
+- Settings section "Ngoại tuyến & đồng bộ": "Trạng thái đồng bộ" with "Đã đồng bộ ‹thời gian›
+  trước" ("Đã đồng bộ vừa xong" under a minute), "‹n› thay đổi chờ đồng bộ" or "Ngoại tuyến";
+  "Sổ trên thiết bị này" with the count.
+- Sign out with pending expenses: "Đăng xuất?" / "Còn ‹n› khoản chi chưa đồng bộ. Đăng xuất sẽ
+  xóa chúng khỏi thiết bị này." with "Vẫn đăng xuất" and "Hủy".
+
 ## Participants (spec 005)
 - Sheet type sub-line: "Chung · 4 thành viên" (shared), "Riêng tư" (private). Count "‹N› thành viên"
   includes the owner.
