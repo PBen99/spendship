@@ -1,6 +1,6 @@
 # 017 – No web menus on long press
 
-Status: in progress
+Status: done
 
 ## Goal
 In the installed app on iPhone, holding a finger on a row, a button or the bottom navigation opens
@@ -20,11 +20,11 @@ everywhere; text that people need to copy gets its own copy button instead.
 - Done in CSS only; no new UI copy.
 
 ## Acceptance criteria
-- [ ] On iPhone (installed PWA and Safari), holding a sheet row, an expense row, a bottom tab or a
+- [x] On iPhone (installed PWA and Safari), holding a sheet row, an expense row, a bottom tab or a
       button shows no link menu or preview, and a normal tap still opens it.
 - [x] Holding or dragging over plain text (titles, amounts, notes) selects nothing.
 - [x] In a text field, text can still be typed, selected and pasted.
-- [ ] Existing copy buttons still copy.
+- [x] Existing copy buttons still copy.
 - [x] Typecheck and build pass; no new dependency.
 
 ## Out of scope
@@ -34,4 +34,5 @@ everywhere; text that people need to copy gets its own copy button instead.
 ## Tasks
 - [x] Global rule in `styles.css`: `-webkit-touch-callout: none` and `user-select: none`, with
       `input` and `textarea` set back to selectable; drop the now-duplicate properties on `.buddy`.
-- [ ] Check on iPhone-sized preview and in a text field.
+- [x] Check on iPhone-sized preview and in a text field.
+- [x] Manual check of the long-press criterion on an iPhone; set `Status: done`.
