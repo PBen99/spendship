@@ -4,9 +4,12 @@ import { CATEGORY_KEYS, CATEGORY_LABELS, checkSheetName, validateExpenseBody, ty
 import { formatAmount, parseAmount } from "@shared/money";
 import type { SplitInput } from "@shared/splits";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
-import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
+import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, isNetworkFailure, remembered, useApi, type FieldErrors } from "../api";
+import { useOffline } from "../device";
+import { dropPending, putPending, syncNow, usePending, type PendingBody, type PendingExpense } from "../sync";
 import {
   Alert,
+  ConfirmDialog,
   Dialog,
   DialogClose,
   Field,
@@ -40,6 +43,17 @@ function toValues(expense?: ExpenseDetail): Values {
     category: expense?.category ?? null,
     spentOn: expense?.spentOn ?? localToday(),
     note: expense?.note ?? "",
+  };
+}
+
+/** Form values of an expense still on the device (spec 004). */
+function pendingValues(p: PendingExpense): Values {
+  return {
+    amount: p.body.amount !== null ? formatAmount(p.body.amount) : "",
+    item: p.body.item ?? "",
+    category: p.body.category,
+    spentOn: p.body.spentOn,
+    note: p.body.note ?? "",
   };
 }
 
@@ -101,7 +115,13 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
 export function EditExpense({ params }: { params: Record<string, string> }) {
   const id = params.id ?? "";
   const { search } = useLocation();
-  const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(id)}`, { fresh: true });
+  // An expense still on the device has no server copy yet: its own form (spec 004).
+  const pending = usePending().find((p) => p.id === id);
+  const { data, error, reload } = useApi<{ expense: ExpenseDetail }>(
+    pending ? null : `/api/expenses/${encodeURIComponent(id)}`,
+    { fresh: true },
+  );
+  if (pending) return <PendingEdit pending={pending} />;
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
   if (!data) return <Loading full />;
@@ -110,6 +130,60 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   // A Void expense is not editable; it only goes back to draft or is deleted.
   if (data.expense.status === "void" || data.expense.role === "viewer") return <Redirect to={`/expenses/${id}`} />;
   return <FormBody expense={data.expense} wantReady={wantReady} wantSplit={wantSplit} />;
+}
+
+/** "Bỏ khoản chi": removes an expense that is still only on the device. */
+function DropPending({ pending }: { pending: PendingExpense }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button className="btn secondary danger" type="button" onClick={() => setAsking(true)}>
+        Bỏ khoản chi
+      </button>
+      {asking ? (
+        <ConfirmDialog
+          title="Bỏ khoản chi này?"
+          text="Khoản chi chưa được đồng bộ sẽ bị xóa khỏi thiết bị này."
+          confirmLabel="Bỏ"
+          cancelLabel="Giữ lại"
+          onConfirm={() => {
+            // A sheet that is gone has nothing to go back to but the sheets list.
+            navigate(
+              pending.gone ? "/sheets" : `/sheets/${encodeURIComponent(pending.sheetId)}?month=${monthOf(pending.body.spentOn)}`,
+              { replace: true },
+            );
+            dropPending(pending.id);
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** A pending expense: its form in its sheet, or only "Bỏ khoản chi" once the sheet is gone. */
+function PendingEdit({ pending }: { pending: PendingExpense }) {
+  const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
+  if (error && !pending.gone) return <LoadError error={error} reload={reload} />;
+  if (!data && !pending.gone) return <Loading full />;
+  const sheet = data?.sheets.find((s) => s.id === pending.sheetId && s.role !== "viewer");
+  if (!sheet || pending.gone) {
+    return (
+      <main className="screen" style={{ gap: 14 }}>
+        <div className="topbar">
+          <Link className="icon-btn" href="/sheets" aria-label="Quay lại">
+            <Icon name="chevronLeft" />
+          </Link>
+          <h1 className="page-title">Sửa khoản chi</h1>
+        </div>
+        <Alert>{pending.error ?? "Sổ hoặc khoản chi này không tồn tại."}</Alert>
+        <div className="push-bottom form-actions single">
+          <DropPending pending={pending} />
+        </div>
+      </main>
+    );
+  }
+  return <FormBody sheet={sheet} pending={pending} wantReady={false} wantSplit={false} />;
 }
 
 /** "Sổ mới" at the "Chọn sổ" step: a private sheet from a name only, so the expense form keeps its values. */
@@ -166,6 +240,7 @@ function NewSheetDialog({ onClose, onCreated }: { onClose: () => void; onCreated
 
 function FormBody({
   expense,
+  pending,
   sheet,
   sheets,
   home,
@@ -174,6 +249,8 @@ function FormBody({
   wantSplit,
 }: {
   expense?: ExpenseDetail;
+  /** A new expense saved on the device and not synced yet (spec 004), opened again. */
+  pending?: PendingExpense;
   /** The sheet of a new expense; none yet when the form was opened without one. */
   sheet?: Sheet;
   sheets?: Sheet[];
@@ -186,6 +263,9 @@ function FormBody({
 }) {
   const sheetId = expense?.sheetId ?? sheet?.id ?? "";
   const back = expense ? `/expenses/${expense.id}` : home ? "/" : `/sheets/${sheetId}`;
+  const offline = useOffline();
+  // A new expense carries its id from the start, so saving it twice never makes two (spec 004).
+  const [newId] = useState(() => pending?.id ?? crypto.randomUUID());
   const canDraft = !expense || expense.status === "draft";
   const shared = (expense ? expense.sheetMembers : (sheet?.members ?? 0)) > 1;
   const primaryLabel = shared ? "Tiếp: chia tiền" : expense?.status === "ready" ? "Lưu thay đổi" : "Lưu khoản chi";
@@ -199,9 +279,11 @@ function FormBody({
   // The picked payer belongs to one sheet; switching the sheet picker falls back to that sheet's default.
   const [picked, setPicked] = useState<{ sheetId: string; id: string } | null>(null);
   const payer =
-    picked?.sheetId === sheetId ? picked.id : (expense?.paidBy ?? people.find((p) => p.isMe)?.id ?? null);
+    picked?.sheetId === sheetId
+      ? picked.id
+      : (expense?.paidBy ?? pending?.body.paidBy ?? people.find((p) => p.isMe)?.id ?? null);
 
-  const [initial] = useState(() => toValues(expense));
+  const [initial] = useState(() => (pending ? pendingValues(pending) : toValues(expense)));
   const [amount, setAmount] = useState(initial.amount);
   const [item, setItem] = useState(initial.item);
   const [category, setCategory] = useState<Category | null>(initial.category);
@@ -217,7 +299,9 @@ function FormBody({
   const [wanted, setWanted] = useState<"ready" | "draft">("ready");
   const [creating, setCreating] = useState(false);
   // The step-2 choices, kept for going back and forth; they belong to one sheet.
-  const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(null);
+  const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(() =>
+    pending?.body.split ? { sheetId: pending.sheetId, split: pending.body.split } : null,
+  );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
   const inFlight = useRef(false);
@@ -256,7 +340,12 @@ function FormBody({
       // A shared sheet chosen at "Chọn sổ" has not loaded its people yet; the payer is "Bạn", the form's default.
       let payerId = payer;
       if (to && to.members > 1) {
-        const res = await api<{ participants: Participant[] }>(`/api/sheets/${encodeURIComponent(dest)}/participants`);
+        const path = `/api/sheets/${encodeURIComponent(dest)}/participants`;
+        const res = await api<{ participants: Participant[] }>(path).catch((err: unknown) => {
+          const kept = remembered<{ participants: Participant[] }>(path);
+          if (kept && isNetworkFailure(err)) return kept;
+          throw err;
+        });
         payerId = res.participants.find((p) => p.isMe && !p.removed)?.id ?? null;
       }
       // Send a payer only when one was picked and it differs from the saved one, so a removed payer is kept.
@@ -268,16 +357,26 @@ function FormBody({
         navigate(`/expenses/${expense.id}`, { replace: true });
         buddyNotice("edit");
       } else {
-        const res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(dest)}/expenses`, {
-          method: "POST",
-          body: {
-            ...fields,
-            ...paidBy,
-            status: target,
-            ...(split ? { split } : {}),
-          },
-        });
-        navigate(`/sheets/${encodeURIComponent(dest)}?month=${monthOf(res.expense.spentOn)}`, { replace: true });
+        const body: PendingBody = { ...fields, ...paidBy, status: target, ...(split ? { split } : {}) };
+        const there = `/sheets/${encodeURIComponent(dest)}?month=${monthOf(fields.spentOn)}`;
+        let res: { expense: Expense };
+        try {
+          res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(dest)}/expenses`, {
+            method: "POST",
+            body: { ...body, id: newId },
+          });
+        } catch (err) {
+          if (!isNetworkFailure(err)) throw err;
+          // No connection: the expense waits on the device (spec 004).
+          navigate(there, { replace: true });
+          putPending({ id: newId, sheetId: dest, body, savedAt: pending?.savedAt ?? Date.now(), error: null, gone: false });
+          return;
+        }
+        navigate(there, { replace: true });
+        if (pending) {
+          dropPending(pending.id);
+          void syncNow();
+        }
         if (res.expense.status === "ready") void buddyReactTo(res.expense);
       }
     } catch (err) {
@@ -287,7 +386,7 @@ function FormBody({
         // Anything but a split problem at step 2 belongs to a step-1 field.
         if (step !== 2 || Object.keys(server).some((k) => k !== "split")) setStep(1);
       } else if (guard(err)) return;
-      else if (!(err instanceof ApiError) || err.status === 0) setFailed("offline");
+      else if (!(err instanceof ApiError) || isNetworkFailure(err)) setFailed("offline");
       else setFailed(err.status === 409 ? "conflict" : "other");
     } finally {
       inFlight.current = false;
@@ -478,8 +577,17 @@ function FormBody({
         <Link className="icon-btn" href={back} aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
-        <h1 className="page-title">{expense ? "Sửa khoản chi" : shared ? "Khoản chi chung mới" : "Khoản chi mới"}</h1>
+        <h1 className="page-title">
+          {expense || pending ? "Sửa khoản chi" : shared ? "Khoản chi chung mới" : "Khoản chi mới"}
+        </h1>
       </div>
+      {offline && !expense ? (
+        <div className="banner draft" role="status">
+          <Icon name="cloudOff" />
+          <span>Bạn đang ngoại tuyến. Khoản chi được lưu trên thiết bị này và sẽ đồng bộ khi có mạng lại.</span>
+        </div>
+      ) : null}
+      {pending?.error ? <Alert>{pending.error}</Alert> : null}
       {failed === "offline" ? <Alert>{OFFLINE}</Alert> : null}
       {failed === "other" ? <Alert>{FAILED}</Alert> : null}
       {failed === "conflict" ? (
@@ -513,9 +621,9 @@ function FormBody({
           </span>
         </div>
         {amountError ? <FieldError id="ex-amount-help">{amountError}</FieldError> : null}
-        {expense ? (
+        {expense || pending ? (
           <div className="amount-sheet">
-            {expense.sheetName}
+            {expense?.sheetName ?? sheet?.name}
             {shared ? " · bước 1/2" : ""}
           </div>
         ) : !picker ? (
@@ -637,6 +745,7 @@ function FormBody({
         }}
       />
 
+      {pending ? <DropPending pending={pending} /> : null}
       <div className={`push-bottom form-actions${canDraft ? "" : " single"}`}>
         {canDraft ? (
           <button className="btn secondary" type="button" disabled={busy} onClick={() => (sheetId ? void save("draft", draftSplit()) : askSheet("draft"))}>

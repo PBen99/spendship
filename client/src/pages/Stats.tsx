@@ -5,6 +5,7 @@ import { formatMoney } from "@shared/money";
 import { chartLabel, donutSegments, draftHint, share, wholePercent } from "@shared/stats";
 import type { Sheet, Stats as StatsData, StatsCategory } from "@shared/types";
 import { useApi } from "../api";
+import { usePending } from "../sync";
 import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
 import { AnimatedMoney } from "../motion";
 import { Link, navigate, useLocation } from "../router";
@@ -171,6 +172,11 @@ export function Stats() {
   // Only names and order are used here, so the current month's list serves every chip.
   const sheetsRes = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${current}`);
   const chipsRef = useRef<HTMLDivElement>(null);
+  // Ready expenses still on the device (spec 004): previewed in the note, never counted.
+  const waiting = usePending().filter(
+    (p) => p.body.status === "ready" && monthOf(p.body.spentOn) === month && (sheet === null || p.sheetId === sheet),
+  );
+  const waitingSum = waiting.reduce((n, p) => n + (p.body.amount ?? 0), 0);
 
   useEffect(() => {
     chipsRef.current
@@ -208,7 +214,7 @@ export function Stats() {
         <EmptyDonut />
         <div className="stats-empty-text">
           <h2>Không có khoản đã chốt trong {monthName(month)}</h2>
-          <p>Thống kê chỉ tính khoản đã chốt. Khoản nháp không được tính.</p>
+          <p>Thống kê chỉ tính khoản đã chốt. Khoản nháp và thay đổi đang chờ đồng bộ không được tính.</p>
         </div>
         {stats.drafts.count > 0 ? <DraftHint drafts={stats.drafts} /> : null}
         <Link className="btn primary" href={addHref}>
@@ -235,6 +241,9 @@ export function Stats() {
         </ul>
         <p className="stats-note">
           Chỉ tính khoản đã chốt.{sheets.some((s) => s.members > 1) ? " Sổ chung chỉ tính phần của bạn." : ""}
+          {waiting.length > 0
+            ? ` Xem trước ${waiting.length} thay đổi chờ đồng bộ: ${formatMoney(waitingSum)}, chưa được tính.`
+            : ""}
         </p>
       </>
     );

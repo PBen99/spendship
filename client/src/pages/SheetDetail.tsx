@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shared/expense";
 import { formatMoney, sumReady } from "@shared/money";
@@ -11,6 +11,7 @@ import { Alert, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, NotFound, u
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
+import { usePending, type PendingExpense } from "../sync";
 
 /** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
 function rowSub(e: Expense, payer: string): string {
@@ -106,8 +107,39 @@ function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
   );
 }
 
+type DayItem = { date: string; key: string; node: ReactNode };
+
+/** The row layout shared by saved and pending expenses. */
+function RowShell(props: {
+  href: string;
+  category: Category | null;
+  item: string | null;
+  badges: ReactNode;
+  sub: string | null;
+  amount: number | null;
+  under?: string | null;
+  muted?: boolean;
+}) {
+  const v = props.muted ? " void" : "";
+  return (
+    <Link className="expense-row" href={props.href}>
+      <span className="sheet-icon">{props.category ? <CategoryIcon category={props.category} /> : <Icon name="note" />}</span>
+      <div>
+        <div className={`expense-item${v}`}>
+          <span>{props.item ?? "Không tên"}</span>
+          {props.badges}
+        </div>
+        {props.sub ? <div className="sheet-sub">{props.sub}</div> : null}
+      </div>
+      <div className={`expense-amount${v}`}>
+        {props.amount === null ? "—" : formatMoney(props.amount)}
+        {props.under ? <small className="expense-share">{props.under}</small> : null}
+      </div>
+    </Link>
+  );
+}
+
 function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) {
-  const sub = rowSub(e, payer);
   const muted = e.status === "void";
   // Under the amount on a shared sheet: your part, or "chưa tính" while the split does not add up.
   let under: string | null = null;
@@ -115,23 +147,30 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
     if (e.status === "draft" && !e.balanced) under = "chưa tính";
     else if (e.myShare !== null) under = `phần của bạn ${formatMoney(e.myShare)}`;
   }
-  return (
-    <Link className="expense-row" href={`/expenses/${e.id}`}>
-      <span className="sheet-icon">{e.category ? <CategoryIcon category={e.category} /> : <Icon name="note" />}</span>
-      <div>
-        <div className={`expense-item${muted ? " void" : ""}`}>
-          <span>{e.item ?? "Không tên"}</span>
-          {e.status === "draft" ? <span className="badge draft">Nháp</span> : null}
-          {muted ? <span className="badge void">Đã hủy</span> : null}
-        </div>
-        {sub ? <div className="sheet-sub">{sub}</div> : null}
-      </div>
-      <div className={`expense-amount${muted ? " void" : ""}`}>
-        {e.amount === null ? "—" : formatMoney(e.amount)}
-        {under ? <small className="expense-share">{under}</small> : null}
-      </div>
-    </Link>
+  const badges = (
+    <>
+      {e.status === "draft" ? <span className="badge draft">Nháp</span> : null}
+      {muted ? <span className="badge void">Đã hủy</span> : null}
+    </>
   );
+  return (
+    <RowShell href={`/expenses/${e.id}`} category={e.category} item={e.item} badges={badges} sub={rowSub(e, payer)} amount={e.amount} under={under} muted={muted} />
+  );
+}
+
+/** An expense still on this device (spec 004): opens its form, counts nowhere yet. */
+export function PendingRow({ pending: p }: { pending: PendingExpense }) {
+  const category = p.body.category;
+  const sub = category ? `${CATEGORY_LABELS[category]} · lưu trên thiết bị này` : "Lưu trên thiết bị này";
+  const badge = p.error ? (
+    <span className="badge refused">Không đồng bộ được</span>
+  ) : (
+    <span className="badge pending">
+      <Icon name="sync" size={12} />
+      Chờ đồng bộ
+    </span>
+  );
+  return <RowShell href={`/expenses/${p.id}/edit`} category={category} item={p.body.item} badges={badge} sub={sub} amount={p.body.amount} />;
 }
 
 /** Shared sheet header (spec 007): the viewer's balance, the people, the all-time total and the actions. */
@@ -203,6 +242,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const withBalances = hasBalances({ members, settled });
   const peopleRes = useApi<{ participants: Participant[] }>(shared ? `/api/sheets/${encodeURIComponent(id)}/participants` : null);
   const [query, setQuery] = useState("");
+  const waiting = usePending().filter((p) => p.sheetId === id && monthOf(p.body.spentOn) === month);
   const askedCategory = search.get("category");
   const picked: Category | null = isCategory(askedCategory) ? askedCategory : null;
 
@@ -227,9 +267,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const byId = new Map(people.map((p) => [p.id, p]));
 
   const isCurrent = month === monthOf(today);
-  const present = all ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c)) : [];
+  const present = all
+    ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c) || waiting.some((p) => p.body.category === c))
+    : [];
   const category = picked && present.includes(picked) ? picked : null;
-  const showEmpty = all !== undefined && all.length === 0 && category === null && query.trim() === "" && isCurrent;
+  const showEmpty =
+    all !== undefined && all.length === 0 && waiting.length === 0 && category === null && query.trim() === "" && isCurrent;
 
   let body = null;
   if (failed) {
@@ -249,12 +292,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   } else {
     const needle = query.trim().toLowerCase();
     const filtering = category !== null || needle !== "";
+    const matches = (x: { category: Category | null; item: string | null; note: string | null }) =>
+      (category === null || x.category === category) &&
+      (needle === "" || (x.item ?? "").toLowerCase().includes(needle) || (x.note ?? "").toLowerCase().includes(needle));
     // Already newest first from the server (spent_on DESC, created_at DESC).
-    const rows = all.filter(
-      (e) =>
-        (category === null || e.category === category) &&
-        (needle === "" || (e.item ?? "").toLowerCase().includes(needle) || (e.note ?? "").toLowerCase().includes(needle)),
-    );
+    const rows = all.filter(matches);
+    const waitingRows = waiting.filter((p) => matches(p.body)).sort((a, b) => b.savedAt - a.savedAt);
 
     const totals = sumReady(rows);
     const total = (
@@ -267,6 +310,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           <div className="total-amount">
             <AnimatedMoney id={`month-total:${id}`} value={totals.VND ?? 0} />
           </div>
+          {waiting.length > 0 ? (
+            <div className="total-pending">
+              <Icon name="sync" size={16} />
+              {waiting.length} chờ đồng bộ
+            </div>
+          ) : null}
         </div>
         <button type="button" className="step-btn" aria-label="Tháng sau" onClick={() => step(nextMonth(month))}>
           <Icon name="chevronRight" />
@@ -274,11 +323,21 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
       </section>
     );
 
-    const groups: { date: string; items: Expense[] }[] = [];
-    for (const e of rows) {
+    // Newest day first; on a day, expenses still on the device come first (they are the newest). The
+    // sort is stable, so each day keeps that order.
+    const items: DayItem[] = [
+      ...waitingRows.map((p) => ({ date: p.body.spentOn, key: `p-${p.id}`, node: <PendingRow pending={p} /> })),
+      ...rows.map((e) => ({
+        date: e.spentOn,
+        key: e.id,
+        node: <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />,
+      })),
+    ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const groups: { date: string; items: DayItem[] }[] = [];
+    for (const item of items) {
       const last = groups[groups.length - 1];
-      if (last && last.date === e.spentOn) last.items.push(e);
-      else groups.push({ date: e.spentOn, items: [e] });
+      if (last?.date === item.date) last.items.push(item);
+      else groups.push({ date: item.date, items: [item] });
     }
 
     body = (
@@ -306,7 +365,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           </div>
         ) : null}
         {total}
-        {all.length === 0 && !filtering && isCurrent ? (
+        {all.length === 0 && waiting.length === 0 && !filtering && isCurrent ? (
           <section className="empty" aria-labelledby="sheet-empty">
             <span className="empty-icon">
               <Icon name="note" size={32} />
@@ -314,7 +373,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
             <h2 id="sheet-empty">Chưa có khoản chi nào</h2>
             {canAdd ? (
               <>
-                <p>Thêm khoản chi đầu tiên của bạn.</p>
+                <p>Thêm khoản chi đầu tiên của bạn. Khoản chi được lưu trên thiết bị này kể cả khi ngoại tuyến.</p>
                 <Link className="btn primary inline" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ marginTop: 10 }}>
                   <Icon name="plus" />
                   Thêm khoản chi đầu tiên
@@ -322,19 +381,19 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
               </>
             ) : null}
           </section>
-        ) : rows.length === 0 ? (
-          <p className="center-text">{all.length === 0 && !filtering ? `Không có khoản chi nào trong ${monthName(month)}.` : "Không có khoản chi phù hợp."}</p>
+        ) : items.length === 0 ? (
+          <p className="center-text">
+            {all.length === 0 && waiting.length === 0 && !filtering
+              ? `Không có khoản chi nào trong ${monthName(month)}.`
+              : "Không có khoản chi phù hợp."}
+          </p>
         ) : (
           <ul className="expense-list">
             {groups.flatMap((g) => [
               <li key={`d-${g.date}`} className="day-head">
                 {dayLabel(g.date, today)}
               </li>,
-              ...g.items.map((e) => (
-                <li key={e.id}>
-                  <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />
-                </li>
-              )),
+              ...g.items.map((i) => <li key={i.key}>{i.node}</li>),
             ])}
           </ul>
         )}
