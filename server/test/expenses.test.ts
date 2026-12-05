@@ -50,6 +50,29 @@ describe("expenses API", () => {
     expect(count(client)).toBe(0);
   });
 
+  it("takes a client id once (spec 004)", async () => {
+    const db = freshDb();
+    const client = await signedIn("linh.tran", db);
+    const s = await sheet(client);
+    const id = crypto.randomUUID();
+    const first = await add(client, s, { ...full, id, status: "ready" });
+    expect(first.res.status).toBe(201);
+    expect(first.json.expense.id).toBe(id);
+    const again = await add(client, s, { ...full, id, amount: 99000, status: "ready" });
+    expect(again.res.status).toBe(200);
+    expect(again.json.expense).toMatchObject({ id, amount: 45000 });
+    expect(count(client)).toBe(1);
+    expect(kinds(await detail(client, id))).toEqual(["created_ready"]);
+
+    const other = await sheet(client);
+    expect((await add(client, other, { ...full, id, status: "ready" })).res.status).toBe(409);
+    const stranger = await signedIn("an.nguyen", db);
+    const theirs = await sheet(stranger);
+    expect((await add(stranger, theirs, { ...full, id, status: "ready" })).res.status).toBe(409);
+    expect((await add(client, s, { ...full, id: "not-a-uuid", status: "ready" })).res.status).toBe(400);
+    expect(count(client)).toBe(1);
+  });
+
   const moves: [string, string, number][] = [
     ["draft", "ready", 200], ["draft", "void", 200], ["ready", "draft", 200],
     ["ready", "void", 200], ["void", "draft", 200], ["void", "ready", 409],

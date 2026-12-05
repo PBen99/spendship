@@ -199,6 +199,8 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .settings-row.danger { color: var(--negative); font-weight: 600; }
 .settings-name { display: inline-flex; align-items: center; gap: 12px; }
 .settings-value { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .82rem; }
+.settings-row.static { cursor: default; }
+.offline-note { margin: 0; font-size: .78rem; color: var(--muted); }
 .menu { position: absolute; top: 52px; left: 0; z-index: 20; min-width: 170px; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 24px rgba(0, 0, 0, .18); }
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; font-size: .9rem; text-align: left; }
 .menu button:hover { background: var(--surface-2); }
@@ -207,6 +209,12 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .month-card-glow { position: absolute; right: -70px; bottom: -90px; width: 220px; height: 220px; border-radius: 50%; background: rgba(0, 102, 255, .35); }
 .month-card > :not(.month-card-glow) { position: relative; }
 .month-card-title, .month-card-sub { color: #c3c6dc; font-size: .8rem; }
+.month-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* Sync state (spec 004): a dot and a word, green when synced, amber while expenses wait. */
+.sync-pill { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; color: #c3c6dc; }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--positive); flex: none; }
+.sync-pill.waiting .sync-dot, .sync-status.waiting .sync-dot { background: var(--warning); }
+.sync-status.off .sync-dot { background: var(--muted); }
 .month-card-amount { font-size: 1.9rem; font-weight: 600; letter-spacing: .01em; margin: 4px 0 2px; overflow-wrap: anywhere; }
 .month-card-stats { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; font-size: .78rem; color: #c3c6dc; }
 .month-card-stats b { display: block; color: #fff; font-size: .9rem; font-weight: 600; }
@@ -224,6 +232,7 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .total-label { font-size: .78rem; color: var(--muted); }
 .total-label:empty { display: none; }
 .total-amount { font-weight: 700; font-size: 1.15rem; overflow-wrap: anywhere; }
+.total-pending { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-size: .76rem; color: var(--muted); }
 .step-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; color: var(--text); cursor: pointer; }
 .step-btn:hover { background: var(--surface-2); }
 
@@ -241,6 +250,9 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .badge { display: inline-flex; align-items: center; padding: 2px 8px; margin-left: 6px; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; }
 .badge.draft { background: var(--warning-soft); color: var(--warning); }
 .badge.void { background: var(--surface-2); color: var(--muted); }
+.badge.pending { gap: 4px; background: var(--primary-soft); color: var(--primary-text); }
+.badge.pending svg.i { stroke-width: 2.2; }
+.badge.refused { background: var(--error-soft); color: var(--error-text); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .amount-block { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; text-align: center; }

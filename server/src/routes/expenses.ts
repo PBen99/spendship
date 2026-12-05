@@ -97,6 +97,9 @@ const rowFields = (f: ExpenseFields) => ({
   paid_by: f.paidBy,
 });
 
+/** A client-made expense id (spec 004): a UUID in its usual text form. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Drafts are seen only by the user who created them (spec 009). */
 const MY_DRAFTS = "(e.status <> 'draft' OR e.created_by = ?)";
 
@@ -181,11 +184,25 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   const sheet = await sheetFor(c, c.req.param("id"), "edit");
   if (sheet instanceof Response) return sheet;
   const body = await readJson(c);
+  const db = c.env.DB;
+  // Spec 004: the client may name the expense, so sending a pending expense twice makes one.
+  const given = body.id;
+  if (given !== undefined && (typeof given !== "string" || !UUID.test(given))) return c.json({ error: "id" }, 400);
+  if (given !== undefined) {
+    const userId = c.var.user.id;
+    const existing = await db
+      .prepare(`SELECT e.*, ${SHARE_COLUMNS} FROM expenses e WHERE e.id = ?`)
+      .bind(userId, given)
+      .first<ExpenseRow>();
+    if (existing) {
+      const same = existing.created_by === userId && existing.sheet_id === sheet.id;
+      return same ? c.json({ expense: toExpense(existing) }, 200) : c.json({ error: "id" }, 409);
+    }
+  }
   const status = body.status;
   if (status !== "draft" && status !== "ready") return c.json({ errors: { status: "Chọn nháp hoặc đã chốt." } }, 400);
   const checked = validateExpenseBody(body, status);
   if (!checked.ok) return c.json({ errors: checked.errors }, 400);
-  const db = c.env.DB;
   const paidBy = await resolvePayer(db, sheet.id, checked.value.paidBy, await ownerParticipant(db, sheet.id));
   if (paidBy === null) return badPayer(c);
   const f = { ...checked.value, paidBy };
@@ -197,7 +214,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   if (status === "ready" && !isBalanced(f.amount, plan.shares)) return badSplit(c, SPLIT_MESSAGES.unbalanced);
 
   const now = Date.now();
-  const id = crypto.randomUUID();
+  const id = given ?? crypto.randomUUID();
   const row: ExpenseRow = {
     id,
     sheet_id: sheet.id,

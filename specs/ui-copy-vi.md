@@ -159,6 +159,8 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   đồng bộ khi có mạng lại."
 - Pending expense: badge "Chờ đồng bộ", sub-line "‹danh mục› · lưu trên thiết bị này"; month chip
   "‹n› chờ đồng bộ". Refused: badge "Không đồng bộ được", the server's message above the form.
+- Refused, no field message: "Sổ này không còn hoặc bạn không còn trong sổ." / "Bạn không còn
+  quyền thêm khoản chi vào sổ này."
 - Remove a pending expense: button "Bỏ khoản chi"; confirm "Bỏ khoản chi này?" / "Khoản chi chưa
   được đồng bộ sẽ bị xóa khỏi thiết bị này." with "Bỏ" and "Giữ lại".
 - Home month card: pill "Đã đồng bộ" / "Chờ đồng bộ"; count label "Chờ đồng bộ".

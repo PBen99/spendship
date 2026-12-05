@@ -37,8 +37,6 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
   becomes a link to Settings (label "Cài đặt").
 
 ### Design deviations
-- The "Ngoại tuyến & đồng bộ" section ("Trạng thái đồng bộ", "Sổ trên thiết bị này") is not shown
-  until spec 004.
 - The account card's Google sub-line and the change-password page are not drawn in the design;
   they reuse the card and form styles of Settings and Sign up.
 - The phone status bar is not drawn.

@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { BottomNav, Dialog, DialogClose, Field, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials } from "../components";
 import { joinPath } from "../join";
 import { Link, navigate } from "../router";
+import { usePending } from "../sync";
 
 /** "Nhập mã mời" (spec 009): opens the claim page of an invite code (or invite link) from a chat. */
 function PasteInvite({ onClose }: { onClose: () => void }) {
@@ -51,6 +52,7 @@ export function Home() {
   const summary = useApi<Summary>(`/api/summary?month=${month}`);
   const [pasting, setPasting] = useState(false);
   const sheetsRes = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${month}`);
+  const waiting = usePending().length;
   if (!user) return null;
 
   const error = summary.error || sheetsRes.error;
@@ -91,10 +93,12 @@ export function Home() {
             title={`Chi tiêu ${monthName(month)}`}
             headline={formatMoney(total)}
             sub={hasSheets ? undefined : "Tổng chi tiêu tháng sẽ hiện ở đây khi bạn thêm khoản chi."}
+            pill={hasSheets ? { text: waiting > 0 ? "Chờ đồng bộ" : "Đã đồng bộ", waiting: waiting > 0 } : undefined}
             stats={
               hasSheets
                 ? [
                     { label: "Khoản đã chốt", value: String(ready.month.counts.VND ?? 0) },
+                    ...(waiting > 0 ? [{ label: "Chờ đồng bộ", value: String(waiting) }] : []),
                     { label: `So với ${monthName(prevMonth(month))}`, value: percentChange(total, ready.previous.totals.VND ?? 0) },
                   ]
                 : undefined

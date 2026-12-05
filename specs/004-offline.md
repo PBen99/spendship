@@ -1,6 +1,6 @@
 # 004 – Offline use and pending sync
 
-Status: draft
+Status: in progress
 
 ## Goal
 Expenses are often noted where the connection is bad: on a trip, in a basement shop, abroad. Today
@@ -28,6 +28,7 @@ sentences on `Statistics.dc.html` / `StatsEmpty.dc.html`, and the "Ngoại tuy�
   sheets; Settings only shows how many are kept.
 - The copy is refreshed whenever the app reads the same data online. A sheet the user no longer
   has (deleted, left, removed) disappears from the device at the next refresh of the sheets list.
+  Statistics of the current month (all sheets) are kept too.
 - The copy belongs to the signed-in user. Signing out deletes it (see below).
 
 ### Opening the app offline
@@ -78,7 +79,11 @@ sentences on `Statistics.dc.html` / `StatsEmpty.dc.html`, and the "Ngoại tuy�
   a participant in its split was removed, or a Ready expense no longer balances), it stays on the
   device with the badge "Không đồng bộ được" instead. Its edit form shows the server's message
   above the fields. The user can fix it and save again, or remove it with "Bỏ khoản chi". If the
-  sheet is gone, only "Bỏ khoản chi" is offered. Other pending expenses keep syncing.
+  sheet is gone, only "Bỏ khoản chi" is offered, and the expense is listed under the sheets list
+  since it has no sheet to show it in. Other pending expenses keep syncing.
+- The message is the server's field message when there is one, otherwise "Sổ này không còn hoặc
+  bạn không còn trong sổ." (`404`), "Bạn không còn quyền thêm khoản chi vào sổ này." (`403`) or
+  the generic failure text. A server failure (`5xx`) is not a refusal: the expense waits.
 - If the session has ended (`401`), pending expenses stay on the device. They sync after the same
   user signs in again.
 
@@ -97,30 +102,30 @@ sentences on `Statistics.dc.html` / `StatsEmpty.dc.html`, and the "Ngoại tuy�
   pending expenses on the device.
 
 ## Acceptance criteria
-- [ ] Signed in and online, then offline: the installed app opens on Home and shows Home, the
+- [x] Signed in and online, then offline: the installed app opens on Home and shows Home, the
       sheets list, every sheet's current month, and pages opened before, from the device.
-- [ ] Offline, a page with no copy shows the existing offline error; signing in and signing up
+- [x] Offline, a page with no copy shows the existing offline error; signing in and signing up
       still need a connection.
-- [ ] Offline, an owner or editor adds a Draft and a Ready expense (with a split on a shared
+- [x] Offline, an owner or editor adds a Draft and a Ready expense (with a split on a shared
       sheet); a viewer cannot open "Thêm khoản chi". The form shows the offline note.
-- [ ] A pending expense shows "Chờ đồng bộ" in its sheet, the month chip and Home's pill and count
+- [x] A pending expense shows "Chờ đồng bộ" in its sheet, the month chip and Home's pill and count
       follow, and no total, balance or statistic includes it.
-- [ ] A pending expense can be edited and removed on the device; nothing else can be changed
+- [x] A pending expense can be edited and removed on the device; nothing else can be changed
       offline, and trying shows the offline error.
-- [ ] Back online, pending expenses sync without user action, oldest first, and then count like
+- [x] Back online, pending expenses sync without user action, oldest first, and then count like
       any other expense; sending the same one twice creates one expense.
 - [ ] A refused expense shows "Không đồng bộ được" and the server's message; it can be fixed and
       synced, or removed; the others still sync.
 - [ ] A save that fails for lack of a connection while online is kept as pending, not lost.
-- [ ] Settings shows sync status and the number of sheets kept; the sheets list and empty sheet
+- [x] Settings shows sync status and the number of sheets kept; the sheets list and empty sheet
       show the offline sentences.
-- [ ] Signing out with pending expenses asks first; signing out always clears the device copy; a
+- [x] Signing out with pending expenses asks first; signing out always clears the device copy; a
       different user signing in on the device sees none of the previous user's data.
-- [ ] `POST /api/sheets/:id/expenses` with a client `id` is idempotent for the same user and
+- [x] `POST /api/sheets/:id/expenses` with a client `id` is idempotent for the same user and
       sheet and answers `409` for an id used elsewhere; without `id` it behaves as before.
 - [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme; spec 002, 003 and 012 deviations about offline parts are removed.
-- [ ] Typecheck, tests and build pass; the service worker still denies `/api/*` to the SPA shell.
+- [x] Typecheck, tests and build pass; the service worker still denies `/api/*` to the SPA shell.
 
 ## Out of scope
 - Editing, confirming, voiding or deleting expenses the server already has, while offline; and
@@ -139,13 +144,13 @@ sentences on `Statistics.dc.html` / `StatsEmpty.dc.html`, and the "Ngoại tuy�
   the existing `useApi` cache: answer from the server when possible, otherwise from the device.
 
 ## Tasks
-- [ ] Server: optional client `id` on expense create, idempotent as above, with tests.
-- [ ] Client store: IndexedDB copy of API reads per user; offline detection; cleared on sign out.
-- [ ] Prefetch every sheet's details and current month after the sheets list loads online.
-- [ ] App start offline from the stored user.
-- [ ] Pending expenses: save on device (offline or failed online save), show in sheet, Home pill and
+- [x] Server: optional client `id` on expense create, idempotent as above, with tests.
+- [x] Client store: IndexedDB copy of API reads per user; offline detection; cleared on sign out.
+- [x] Prefetch every sheet's details and current month after the sheets list loads online.
+- [x] App start offline from the stored user.
+- [x] Pending expenses: save on device (offline or failed online save), show in sheet, Home pill and
       count, month chip, Statistics sentences; edit and remove.
-- [ ] Sync queue: triggers, order, accept, refuse ("Không đồng bộ được"), `401`.
-- [ ] Settings section, sheets list and empty-sheet sentences, sign-out confirmation.
-- [ ] Remove the offline deviations from specs 002, 003 and 012; add copy to `ui-copy-vi.md`.
+- [x] Sync queue: triggers, order, accept, refuse ("Không đồng bộ được"), `401`.
+- [x] Settings section, sheets list and empty-sheet sentences, sign-out confirmation.
+- [x] Remove the offline deviations from specs 002, 003 and 012; add copy to `ui-copy-vi.md`.
 - [ ] Manual check on an iPhone in flight mode; set `Status: done`.

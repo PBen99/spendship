@@ -45,9 +45,32 @@ type IconName =
   | "share"
   | "moon"
   | "qr"
-  | "settings";
+  | "settings"
+  | "cloudOff"
+  | "sync"
+  | "phone";
 
 const paths: Record<IconName, ReactNode> = {
+  cloudOff: (
+    <>
+      <path d="m2 2 20 20" />
+      <path d="M5.8 8.3A6 6 0 0 0 7 20h10c.7 0 1.4-.1 2-.4" />
+      <path d="M21.6 16.5A4.5 4.5 0 0 0 17.5 10h-1A6 6 0 0 0 9.4 6.3" />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" />
+      <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" />
+      <path d="M21 3v5h-5M3 21v-5h5" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="4" />
@@ -312,17 +335,28 @@ export function MonthCard({
   headline,
   sub,
   stats,
+  pill,
 }: {
   label: string;
   title: string;
   headline: string;
   sub?: string;
   stats?: { label: string; value: string }[];
+  /** Sync state (spec 004): "Đã đồng bộ" or "Chờ đồng bộ". */
+  pill?: { text: string; waiting: boolean };
 }) {
   return (
     <section className="month-card" aria-label={label}>
       <span className="month-card-glow" aria-hidden="true" />
-      <div className="month-card-title">{title}</div>
+      <div className="month-card-head">
+        <div className="month-card-title">{title}</div>
+        {pill ? (
+          <span className={`sync-pill${pill.waiting ? " waiting" : ""}`}>
+            <span className="sync-dot" aria-hidden="true" />
+            {pill.text}
+          </span>
+        ) : null}
+      </div>
       <div className="month-card-amount">{headline}</div>
       {sub ? <div className="month-card-sub">{sub}</div> : null}
       {stats && stats.length > 0 ? (

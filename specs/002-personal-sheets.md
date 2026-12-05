@@ -151,14 +151,11 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 ### Design deviations
 - Fixed help lines under fields are left out; only error messages appear there. The phone status
   bar is not drawn.
-- Not shown until their spec exists: Synced / Pending sync pill, "Chờ đồng bộ" count on the Home
-  card, pending badges and the pending chip, the offline note under the sheets list and the
-  offline sentence in Sheet · no expenses (004); Statistics quick action and tab (003); Settle up
+- Not shown until their spec exists: Statistics quick action and tab (003); Settle up
   quick action and owed / owe amounts (007); the invitation link and the username tip (009);
   notifications bell (010); Home search button; Settings tab (012); the "split with friends" card
   and the Private / Shared tabs on the sheets list (005).
-- Sheet · no expenses says "Thêm khoản chi đầu tiên của bạn." instead of the offline sentence, and
-  shows no floating add button. Home · no sheets only mentions a private sheet, since sheets are
+- Sheet · no expenses shows no floating add button. Home · no sheets only mentions a private sheet, since sheets are
   private in this spec.
 - The Add expense form also has "Ghi chú (không bắt buộc)", taken from `AddExpense.dc.html`.
 - The sheet total card gets previous / next month arrows; the design shows only the current month.

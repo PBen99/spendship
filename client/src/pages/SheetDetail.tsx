@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { dayLabel, isMonth, localToday, monthName, monthOf, nextMonth, prevMonth } from "@shared/dates";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category, isCategory } from "@shared/expense";
 import { formatMoney, sumReady } from "@shared/money";
@@ -11,6 +11,7 @@ import { Alert, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, NotFound, u
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
+import { usePending, type PendingExpense } from "../sync";
 
 /** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
 function rowSub(e: Expense, payer: string): string {
@@ -134,6 +135,32 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
   );
 }
 
+/** An expense still on this device (spec 004): opens its form, counts nowhere yet. */
+export function PendingRow({ pending: p }: { pending: PendingExpense }) {
+  const category = isCategory(p.body.category) ? p.body.category : null;
+  const sub = category ? `${CATEGORY_LABELS[category]} · lưu trên thiết bị này` : "Lưu trên thiết bị này";
+  return (
+    <Link className="expense-row" href={`/expenses/${p.id}/edit`}>
+      <span className="sheet-icon">{category ? <CategoryIcon category={category} /> : <Icon name="note" />}</span>
+      <div>
+        <div className="expense-item">
+          <span>{p.body.item ?? "Không tên"}</span>
+          {p.error ? (
+            <span className="badge refused">Không đồng bộ được</span>
+          ) : (
+            <span className="badge pending">
+              <Icon name="sync" size={12} />
+              Chờ đồng bộ
+            </span>
+          )}
+        </div>
+        <div className="sheet-sub">{sub}</div>
+      </div>
+      <div className="expense-amount">{p.body.amount === null ? "—" : formatMoney(p.body.amount)}</div>
+    </Link>
+  );
+}
+
 /** Shared sheet header (spec 007): the viewer's balance, the people, the all-time total and the actions. */
 function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: string[] }) {
   const base = `/sheets/${encodeURIComponent(id)}`;
@@ -203,6 +230,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const withBalances = hasBalances({ members, settled });
   const peopleRes = useApi<{ participants: Participant[] }>(shared ? `/api/sheets/${encodeURIComponent(id)}/participants` : null);
   const [query, setQuery] = useState("");
+  const waiting = usePending().filter((p) => p.sheetId === id && monthOf(p.body.spentOn) === month);
   const askedCategory = search.get("category");
   const picked: Category | null = isCategory(askedCategory) ? askedCategory : null;
 
@@ -227,9 +255,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const byId = new Map(people.map((p) => [p.id, p]));
 
   const isCurrent = month === monthOf(today);
-  const present = all ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c)) : [];
+  const present = all
+    ? CATEGORY_KEYS.filter((c) => all.some((e) => e.category === c) || waiting.some((p) => p.body.category === c))
+    : [];
   const category = picked && present.includes(picked) ? picked : null;
-  const showEmpty = all !== undefined && all.length === 0 && category === null && query.trim() === "" && isCurrent;
+  const showEmpty =
+    all !== undefined && all.length === 0 && waiting.length === 0 && category === null && query.trim() === "" && isCurrent;
 
   let body = null;
   if (failed) {
@@ -256,6 +287,14 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         (needle === "" || (e.item ?? "").toLowerCase().includes(needle) || (e.note ?? "").toLowerCase().includes(needle)),
     );
 
+    const waitingRows = waiting
+      .filter(
+        (p) =>
+          (category === null || p.body.category === category) &&
+          (needle === "" || (p.body.item ?? "").toLowerCase().includes(needle) || (p.body.note ?? "").toLowerCase().includes(needle)),
+      )
+      .sort((a, b) => b.savedAt - a.savedAt);
+
     const totals = sumReady(rows);
     const total = (
       <section className="total-card" aria-label={`Tổng ${monthName(month)}`}>
@@ -267,6 +306,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           <div className="total-amount">
             <AnimatedMoney id={`month-total:${id}`} value={totals.VND ?? 0} />
           </div>
+          {waiting.length > 0 ? (
+            <div className="total-pending">
+              <Icon name="sync" size={16} />
+              {waiting.length} chờ đồng bộ
+            </div>
+          ) : null}
         </div>
         <button type="button" className="step-btn" aria-label="Tháng sau" onClick={() => step(nextMonth(month))}>
           <Icon name="chevronRight" />
@@ -274,12 +319,18 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
       </section>
     );
 
-    const groups: { date: string; items: Expense[] }[] = [];
-    for (const e of rows) {
-      const last = groups[groups.length - 1];
-      if (last && last.date === e.spentOn) last.items.push(e);
-      else groups.push({ date: e.spentOn, items: [e] });
-    }
+    // Newest day first; on a day, expenses still on the device come first (they are the newest).
+    type Item = { date: string; key: string; node: ReactNode };
+    const items: Item[] = [
+      ...waitingRows.map((p) => ({ date: p.body.spentOn, key: `p-${p.id}`, node: <PendingRow pending={p} /> })),
+      ...rows.map((e) => ({
+        date: e.spentOn,
+        key: e.id,
+        node: <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />,
+      })),
+    ];
+    const dates = [...new Set(items.map((i) => i.date))].sort().reverse();
+    const groups = dates.map((date) => ({ date, items: items.filter((i) => i.date === date) }));
 
     body = (
       <>
@@ -306,7 +357,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
           </div>
         ) : null}
         {total}
-        {all.length === 0 && !filtering && isCurrent ? (
+        {all.length === 0 && waiting.length === 0 && !filtering && isCurrent ? (
           <section className="empty" aria-labelledby="sheet-empty">
             <span className="empty-icon">
               <Icon name="note" size={32} />
@@ -314,7 +365,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
             <h2 id="sheet-empty">Chưa có khoản chi nào</h2>
             {canAdd ? (
               <>
-                <p>Thêm khoản chi đầu tiên của bạn.</p>
+                <p>Thêm khoản chi đầu tiên của bạn. Khoản chi được lưu trên thiết bị này kể cả khi ngoại tuyến.</p>
                 <Link className="btn primary inline" href={`/sheets/${encodeURIComponent(id)}/expenses/new`} style={{ marginTop: 10 }}>
                   <Icon name="plus" />
                   Thêm khoản chi đầu tiên
@@ -322,19 +373,19 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
               </>
             ) : null}
           </section>
-        ) : rows.length === 0 ? (
-          <p className="center-text">{all.length === 0 && !filtering ? `Không có khoản chi nào trong ${monthName(month)}.` : "Không có khoản chi phù hợp."}</p>
+        ) : items.length === 0 ? (
+          <p className="center-text">
+            {all.length === 0 && waiting.length === 0 && !filtering
+              ? `Không có khoản chi nào trong ${monthName(month)}.`
+              : "Không có khoản chi phù hợp."}
+          </p>
         ) : (
           <ul className="expense-list">
             {groups.flatMap((g) => [
               <li key={`d-${g.date}`} className="day-head">
                 {dayLabel(g.date, today)}
               </li>,
-              ...g.items.map((e) => (
-                <li key={e.id}>
-                  <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />
-                </li>
-              )),
+              ...g.items.map((i) => <li key={i.key}>{i.node}</li>),
             ])}
           </ul>
         )}
