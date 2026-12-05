@@ -17,6 +17,9 @@ export function SheetList() {
 
   const needle = query.trim().toLowerCase();
   const sheets = (data?.sheets ?? []).filter((s) => s.name.toLowerCase().includes(needle));
+  // Refused expenses whose sheet is gone have no sheet to show them in (spec 004).
+  const mine = new Set((data?.sheets ?? []).map((s) => s.id));
+  const orphans = pending.filter((p) => p.error !== null && !mine.has(p.sheetId));
 
   return (
     <main className="screen with-nav with-fab">
@@ -52,18 +55,15 @@ export function SheetList() {
             ))}
           </ul>
           {/* Refused expenses of a sheet that is gone have no sheet to show them in (spec 004). */}
-          {(() => {
-            const orphans = pending.filter((p) => p.error !== null && !(data?.sheets ?? []).some((s) => s.id === p.sheetId));
-            return orphans.length > 0 ? (
-              <ul className="expense-list">
-                {orphans.map((p) => (
-                  <li key={p.id}>
-                    <PendingRow pending={p} />
-                  </li>
-                ))}
-              </ul>
-            ) : null;
-          })()}
+          {orphans.length > 0 ? (
+            <ul className="expense-list">
+              {orphans.map((p) => (
+                <li key={p.id}>
+                  <PendingRow pending={p} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {offline ? (
             <p className="offline-note">Sổ trên thiết bị này dùng được khi ngoại tuyến. Thay đổi sẽ đồng bộ khi có mạng lại.</p>
           ) : null}

@@ -107,8 +107,39 @@ function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
   );
 }
 
+type DayItem = { date: string; key: string; node: ReactNode };
+
+/** The row layout shared by saved and pending expenses. */
+function RowShell(props: {
+  href: string;
+  category: Category | null;
+  item: string | null;
+  badges: ReactNode;
+  sub: string | null;
+  amount: number | null;
+  under?: string | null;
+  muted?: boolean;
+}) {
+  const v = props.muted ? " void" : "";
+  return (
+    <Link className="expense-row" href={props.href}>
+      <span className="sheet-icon">{props.category ? <CategoryIcon category={props.category} /> : <Icon name="note" />}</span>
+      <div>
+        <div className={`expense-item${v}`}>
+          <span>{props.item ?? "Không tên"}</span>
+          {props.badges}
+        </div>
+        {props.sub ? <div className="sheet-sub">{props.sub}</div> : null}
+      </div>
+      <div className={`expense-amount${v}`}>
+        {props.amount === null ? "—" : formatMoney(props.amount)}
+        {props.under ? <small className="expense-share">{props.under}</small> : null}
+      </div>
+    </Link>
+  );
+}
+
 function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) {
-  const sub = rowSub(e, payer);
   const muted = e.status === "void";
   // Under the amount on a shared sheet: your part, or "chưa tính" while the split does not add up.
   let under: string | null = null;
@@ -116,49 +147,30 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
     if (e.status === "draft" && !e.balanced) under = "chưa tính";
     else if (e.myShare !== null) under = `phần của bạn ${formatMoney(e.myShare)}`;
   }
+  const badges = (
+    <>
+      {e.status === "draft" ? <span className="badge draft">Nháp</span> : null}
+      {muted ? <span className="badge void">Đã hủy</span> : null}
+    </>
+  );
   return (
-    <Link className="expense-row" href={`/expenses/${e.id}`}>
-      <span className="sheet-icon">{e.category ? <CategoryIcon category={e.category} /> : <Icon name="note" />}</span>
-      <div>
-        <div className={`expense-item${muted ? " void" : ""}`}>
-          <span>{e.item ?? "Không tên"}</span>
-          {e.status === "draft" ? <span className="badge draft">Nháp</span> : null}
-          {muted ? <span className="badge void">Đã hủy</span> : null}
-        </div>
-        {sub ? <div className="sheet-sub">{sub}</div> : null}
-      </div>
-      <div className={`expense-amount${muted ? " void" : ""}`}>
-        {e.amount === null ? "—" : formatMoney(e.amount)}
-        {under ? <small className="expense-share">{under}</small> : null}
-      </div>
-    </Link>
+    <RowShell href={`/expenses/${e.id}`} category={e.category} item={e.item} badges={badges} sub={rowSub(e, payer)} amount={e.amount} under={under} muted={muted} />
   );
 }
 
 /** An expense still on this device (spec 004): opens its form, counts nowhere yet. */
 export function PendingRow({ pending: p }: { pending: PendingExpense }) {
-  const category = isCategory(p.body.category) ? p.body.category : null;
+  const category = p.body.category;
   const sub = category ? `${CATEGORY_LABELS[category]} · lưu trên thiết bị này` : "Lưu trên thiết bị này";
-  return (
-    <Link className="expense-row" href={`/expenses/${p.id}/edit`}>
-      <span className="sheet-icon">{category ? <CategoryIcon category={category} /> : <Icon name="note" />}</span>
-      <div>
-        <div className="expense-item">
-          <span>{p.body.item ?? "Không tên"}</span>
-          {p.error ? (
-            <span className="badge refused">Không đồng bộ được</span>
-          ) : (
-            <span className="badge pending">
-              <Icon name="sync" size={12} />
-              Chờ đồng bộ
-            </span>
-          )}
-        </div>
-        <div className="sheet-sub">{sub}</div>
-      </div>
-      <div className="expense-amount">{p.body.amount === null ? "—" : formatMoney(p.body.amount)}</div>
-    </Link>
+  const badge = p.error ? (
+    <span className="badge refused">Không đồng bộ được</span>
+  ) : (
+    <span className="badge pending">
+      <Icon name="sync" size={12} />
+      Chờ đồng bộ
+    </span>
   );
+  return <RowShell href={`/expenses/${p.id}/edit`} category={category} item={p.body.item} badges={badge} sub={sub} amount={p.body.amount} />;
 }
 
 /** Shared sheet header (spec 007): the viewer's balance, the people, the all-time total and the actions. */
@@ -280,20 +292,12 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   } else {
     const needle = query.trim().toLowerCase();
     const filtering = category !== null || needle !== "";
+    const matches = (x: { category: Category | null; item: string | null; note: string | null }) =>
+      (category === null || x.category === category) &&
+      (needle === "" || (x.item ?? "").toLowerCase().includes(needle) || (x.note ?? "").toLowerCase().includes(needle));
     // Already newest first from the server (spent_on DESC, created_at DESC).
-    const rows = all.filter(
-      (e) =>
-        (category === null || e.category === category) &&
-        (needle === "" || (e.item ?? "").toLowerCase().includes(needle) || (e.note ?? "").toLowerCase().includes(needle)),
-    );
-
-    const waitingRows = waiting
-      .filter(
-        (p) =>
-          (category === null || p.body.category === category) &&
-          (needle === "" || (p.body.item ?? "").toLowerCase().includes(needle) || (p.body.note ?? "").toLowerCase().includes(needle)),
-      )
-      .sort((a, b) => b.savedAt - a.savedAt);
+    const rows = all.filter(matches);
+    const waitingRows = waiting.filter((p) => matches(p.body)).sort((a, b) => b.savedAt - a.savedAt);
 
     const totals = sumReady(rows);
     const total = (
@@ -319,18 +323,22 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
       </section>
     );
 
-    // Newest day first; on a day, expenses still on the device come first (they are the newest).
-    type Item = { date: string; key: string; node: ReactNode };
-    const items: Item[] = [
+    // Newest day first; on a day, expenses still on the device come first (they are the newest). The
+    // sort is stable, so each day keeps that order.
+    const items: DayItem[] = [
       ...waitingRows.map((p) => ({ date: p.body.spentOn, key: `p-${p.id}`, node: <PendingRow pending={p} /> })),
       ...rows.map((e) => ({
         date: e.spentOn,
         key: e.id,
         node: <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />,
       })),
-    ];
-    const dates = [...new Set(items.map((i) => i.date))].sort().reverse();
-    const groups = dates.map((date) => ({ date, items: items.filter((i) => i.date === date) }));
+    ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const groups: { date: string; items: DayItem[] }[] = [];
+    for (const item of items) {
+      const last = groups[groups.length - 1];
+      if (last?.date === item.date) last.items.push(item);
+      else groups.push({ date: item.date, items: [item] });
+    }
 
     body = (
       <>

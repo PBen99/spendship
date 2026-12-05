@@ -45,39 +45,40 @@ export const deviceGet = <T>(key: string) => run<unknown>("readonly", (s) => s.g
 export const deviceSet = (key: string, value: unknown) => run("readwrite", (s) => s.put(value, key)).then(() => undefined);
 export const deviceDelete = (key: string) => run("readwrite", (s) => s.delete(key)).then(() => undefined);
 
+const prefixRange = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}￿`);
+
+/** Every key that starts with `prefix`. */
+export async function deviceKeys(prefix: string): Promise<string[]> {
+  return ((await run<IDBValidKey[]>("readonly", (s) => s.getAllKeys(prefixRange(prefix)))) ?? []).map(String);
+}
+
 /** Every entry whose key starts with `prefix`. */
 export async function deviceEntries(prefix: string): Promise<[string, unknown][]> {
-  const range = IDBKeyRange.bound(prefix, `${prefix}￿`);
-  const [keys, values] = await Promise.all([
-    run<IDBValidKey[]>("readonly", (s) => s.getAllKeys(range)),
-    run<unknown[]>("readonly", (s) => s.getAll(range)),
-  ]);
-  if (!keys || !values) return [];
-  return keys.map((k, i) => [String(k), values[i]]);
+  const [keys, values] = await Promise.all([deviceKeys(prefix), run<unknown[]>("readonly", (s) => s.getAll(prefixRange(prefix)))]);
+  if (!values) return [];
+  return keys.map((k, i) => [k, values[i]]);
 }
 
 export async function deviceDeletePrefix(prefix: string): Promise<void> {
-  await run("readwrite", (s) => s.delete(IDBKeyRange.bound(prefix, `${prefix}￿`)));
+  await run("readwrite", (s) => s.delete(prefixRange(prefix)));
 }
 
 // Online state: offline when the browser says so or a request finds no connection; online again
 // once a request gets an answer.
 let offline = typeof navigator !== "undefined" && navigator.onLine === false;
 const offlineListeners = new Set<() => void>();
+const backOnline = new Set<() => void>();
 
 export function setOffline(next: boolean) {
   if (next === offline) return;
   offline = next;
   for (const f of offlineListeners) f();
+  if (!next) for (const f of backOnline) f();
 }
-
-export const isOffline = () => offline;
 
 /** Calls `f` each time the app finds the server again after being offline. */
 export function onBackOnline(f: () => void) {
-  offlineListeners.add(() => {
-    if (!offline) f();
-  });
+  backOnline.add(f);
 }
 
 export function useOffline(): boolean {

@@ -1,22 +1,20 @@
 import { useSyncExternalStore } from "react";
 import { localToday, monthOf } from "@shared/dates";
+import type { Category, ExpenseFields } from "@shared/expense";
+import type { SplitInput } from "@shared/splits";
 import type { Sheet } from "@shared/types";
-import { ApiError, FAILED, api, forgetReads, refreshAll, remember } from "./api";
+import { ApiError, FAILED, api, forgetReads, isNetworkFailure, refreshAll, remember } from "./api";
 import { deviceDelete, deviceDeletePrefix, deviceGet, deviceSet, onBackOnline } from "./device";
 
 // Spec 004: expenses saved on this device and not yet on the server ("chờ đồng bộ"), the sync that
 // sends them, and the refresh that keeps every sheet readable offline.
 
 /** What a new expense sends to `POST /api/sheets/:id/expenses`, without its id. */
-export type PendingBody = {
+export type PendingBody = Pick<ExpenseFields, "amount" | "item" | "spentOn" | "note"> & {
+  category: Category | null;
   status: "draft" | "ready";
-  amount: number | null;
-  item: string | null;
-  category: string | null;
-  spentOn: string;
-  note: string | null;
   paidBy?: string;
-  split?: unknown;
+  split?: SplitInput;
 };
 
 export type PendingExpense = {
@@ -31,8 +29,8 @@ export type PendingExpense = {
   gone: boolean;
 };
 
-export const REFUSED_GONE = "Sổ này không còn hoặc bạn không còn trong sổ.";
-export const REFUSED_ROLE = "Bạn không còn quyền thêm khoản chi vào sổ này.";
+const REFUSED_GONE = "Sổ này không còn hoặc bạn không còn trong sổ.";
+const REFUSED_ROLE = "Bạn không còn quyền thêm khoản chi vào sổ này.";
 
 let userId: string | null = null;
 let pending: PendingExpense[] = [];
@@ -49,7 +47,6 @@ function subscribe(f: () => void) {
 
 export const usePending = () => useSyncExternalStore(subscribe, () => pending);
 export const useLastSync = () => useSyncExternalStore(subscribe, () => lastSync);
-export const pendingNow = () => pending;
 
 function persist() {
   if (userId) void deviceSet(`p|${userId}`, pending);
@@ -132,7 +129,7 @@ async function run() {
       sent = true;
     } catch (err) {
       // No connection, a server failure or an ended session: try again later.
-      if (!(err instanceof ApiError) || err.status === 0 || err.status === 401 || err.status >= 500) {
+      if (!(err instanceof ApiError) || isNetworkFailure(err) || err.status === 401 || err.status >= 500) {
         if (sent) refreshAll();
         return;
       }

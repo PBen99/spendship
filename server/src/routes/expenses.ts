@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../env";
 import { badMonth, notFound, readJson } from "../lib/json";
 import { requireUser } from "../middleware/require-user";
+import { isUuid } from "../lib/validate";
 import { isMonth, monthRange } from "../shared/dates";
 import {
   READY_MESSAGES,
@@ -97,8 +98,6 @@ const rowFields = (f: ExpenseFields) => ({
   paid_by: f.paidBy,
 });
 
-/** A client-made expense id (spec 004): a UUID in its usual text form. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Drafts are seen only by the user who created them (spec 009). */
 const MY_DRAFTS = "(e.status <> 'draft' OR e.created_by = ?)";
@@ -187,7 +186,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   const db = c.env.DB;
   // Spec 004: the client may name the expense, so sending a pending expense twice makes one.
   const given = body.id;
-  if (given !== undefined && (typeof given !== "string" || !UUID.test(given))) return c.json({ error: "id" }, 400);
+  if (given !== undefined && !isUuid(given)) return c.json({ error: "id" }, 400);
   if (given !== undefined) {
     const userId = c.var.user.id;
     const existing = await db

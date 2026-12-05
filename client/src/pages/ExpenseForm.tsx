@@ -4,8 +4,8 @@ import { CATEGORY_KEYS, CATEGORY_LABELS, checkSheetName, validateExpenseBody, ty
 import { formatAmount, parseAmount } from "@shared/money";
 import type { SplitInput } from "@shared/splits";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
-import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, remembered, useApi, type FieldErrors } from "../api";
-import { isOffline, useOffline } from "../device";
+import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, isNetworkFailure, remembered, useApi, type FieldErrors } from "../api";
+import { useOffline } from "../device";
 import { dropPending, putPending, syncNow, usePending, type PendingBody, type PendingExpense } from "../sync";
 import {
   Alert,
@@ -51,7 +51,7 @@ function pendingValues(p: PendingExpense): Values {
   return {
     amount: p.body.amount !== null ? formatAmount(p.body.amount) : "",
     item: p.body.item ?? "",
-    category: (p.body.category as Category | null) ?? null,
+    category: p.body.category,
     spentOn: p.body.spentOn,
     note: p.body.note ?? "",
   };
@@ -300,7 +300,7 @@ function FormBody({
   const [creating, setCreating] = useState(false);
   // The step-2 choices, kept for going back and forth; they belong to one sheet.
   const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(() =>
-    pending?.body.split ? { sheetId: pending.sheetId, split: pending.body.split as SplitInput } : null,
+    pending?.body.split ? { sheetId: pending.sheetId, split: pending.body.split } : null,
   );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);
@@ -343,7 +343,7 @@ function FormBody({
         const path = `/api/sheets/${encodeURIComponent(dest)}/participants`;
         const res = await api<{ participants: Participant[] }>(path).catch((err: unknown) => {
           const kept = remembered<{ participants: Participant[] }>(path);
-          if (kept && !(err instanceof ApiError && err.status !== 0)) return kept;
+          if (kept && isNetworkFailure(err)) return kept;
           throw err;
         });
         payerId = res.participants.find((p) => p.isMe && !p.removed)?.id ?? null;
@@ -359,15 +359,6 @@ function FormBody({
       } else {
         const body: PendingBody = { ...fields, ...paidBy, status: target, ...(split ? { split } : {}) };
         const there = `/sheets/${encodeURIComponent(dest)}?month=${monthOf(fields.spentOn)}`;
-        // Offline, or the request finds no connection: the expense waits on the device (spec 004).
-        const keep = () => {
-          navigate(there, { replace: true });
-          putPending({ id: newId, sheetId: dest, body, savedAt: pending?.savedAt ?? Date.now(), error: null, gone: false });
-        };
-        if (isOffline()) {
-          keep();
-          return;
-        }
         let res: { expense: Expense };
         try {
           res = await api<{ expense: Expense }>(`/api/sheets/${encodeURIComponent(dest)}/expenses`, {
@@ -375,8 +366,10 @@ function FormBody({
             body: { ...body, id: newId },
           });
         } catch (err) {
-          if (err instanceof ApiError && err.status !== 0) throw err;
-          keep();
+          if (!isNetworkFailure(err)) throw err;
+          // No connection: the expense waits on the device (spec 004).
+          navigate(there, { replace: true });
+          putPending({ id: newId, sheetId: dest, body, savedAt: pending?.savedAt ?? Date.now(), error: null, gone: false });
           return;
         }
         navigate(there, { replace: true });
@@ -393,7 +386,7 @@ function FormBody({
         // Anything but a split problem at step 2 belongs to a step-1 field.
         if (step !== 2 || Object.keys(server).some((k) => k !== "split")) setStep(1);
       } else if (guard(err)) return;
-      else if (!(err instanceof ApiError) || err.status === 0) setFailed("offline");
+      else if (!(err instanceof ApiError) || isNetworkFailure(err)) setFailed("offline");
       else setFailed(err.status === 409 ? "conflict" : "other");
     } finally {
       inFlight.current = false;

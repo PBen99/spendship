@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError, clearApiCache, openDeviceCopy, type User } from "./api";
+import { api, ApiError, clearApiCache, isNetworkFailure, openDeviceCopy, type User } from "./api";
 import { deviceDelete, deviceGet, deviceSet } from "./device";
 import { forgetUser, openPending, syncNow } from "./sync";
 
@@ -19,7 +19,7 @@ const AuthContext = createContext<AuthState | null>(null);
 async function openDevice(user: User) {
   const previous = await deviceGet<User>("user");
   if (previous && previous.id !== user.id) await forgetUser(previous.id);
-  await deviceSet("user", user);
+  if (JSON.stringify(previous) !== JSON.stringify(user)) await deviceSet("user", user);
   await Promise.all([openDeviceCopy(user.id), openPending(user.id)]);
 }
 
@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void syncNow();
       } catch (err) {
         // Offline: the user signed in last on this device opens the app from what the device keeps.
-        const stored = err instanceof ApiError && err.status !== 0 ? undefined : await deviceGet<User>("user");
+        const stored = isNetworkFailure(err) ? await deviceGet<User>("user") : undefined;
         if (stored) {
           await openDevice(stored);
           setUserState(stored);

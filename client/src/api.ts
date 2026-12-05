@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { deviceDelete, deviceEntries, deviceSet, setOffline } from "./device";
+import { deviceDelete, deviceEntries, deviceKeys, deviceSet, setOffline } from "./device";
 
 // JSON calls to the same-origin API. Non-2xx answers throw ApiError carrying the response body.
 
@@ -14,6 +14,11 @@ export class ApiError extends Error {
 
 export const OFFLINE = "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.";
 export const FAILED = "Đã có lỗi. Hãy thử lại.";
+
+/** True when a request got no answer (no connection); `api()` throws those as status 0. */
+export function isNetworkFailure(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 0;
+}
 
 /** Offline text only for network failures (no response); other errors get the generic text. */
 export function failureText(err: unknown): string {
@@ -34,9 +39,9 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       headers: options.body === undefined ? undefined : { "content-type": "application/json" },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
-  } catch (err) {
+  } catch {
     setOffline(true);
-    throw err;
+    throw new ApiError(0, null);
   }
   setOffline(false);
   const data = res.status === 204 ? null : await res.json().catch(() => null);
@@ -89,7 +94,7 @@ export async function openDeviceCopy(userId: string) {
 /** Device copies of `userId` whose path matches `drop` (a sheet the user no longer has). */
 export async function forgetReads(userId: string, drop: (path: string) => boolean) {
   const prefix = readKey(userId, "");
-  for (const [key] of await deviceEntries(prefix)) {
+  for (const key of await deviceKeys(prefix)) {
     const path = key.slice(prefix.length);
     if (drop(path)) {
       cache.delete(path);
