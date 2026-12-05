@@ -114,16 +114,16 @@ sentences on `Statistics.dc.html` / `StatsEmpty.dc.html`, and the "Ngoại tuy�
       offline, and trying shows the offline error.
 - [x] Back online, pending expenses sync without user action, oldest first, and then count like
       any other expense; sending the same one twice creates one expense.
-- [ ] A refused expense shows "Không đồng bộ được" and the server's message; it can be fixed and
+- [x] A refused expense shows "Không đồng bộ được" and the server's message; it can be fixed and
       synced, or removed; the others still sync.
-- [ ] A save that fails for lack of a connection while online is kept as pending, not lost.
+- [x] A save that fails for lack of a connection while online is kept as pending, not lost.
 - [x] Settings shows sync status and the number of sheets kept; the sheets list and empty sheet
       show the offline sentences.
 - [x] Signing out with pending expenses asks first; signing out always clears the device copy; a
       different user signing in on the device sees none of the previous user's data.
 - [x] `POST /api/sheets/:id/expenses` with a client `id` is idempotent for the same user and
       sheet and answers `409` for an id used elsewhere; without `id` it behaves as before.
-- [ ] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
+- [x] Every screen matches its `design/canvas` counterpart in layout and copy, in light and dark
       theme; spec 002, 003 and 012 deviations about offline parts are removed.
 - [x] Typecheck, tests and build pass; the service worker still denies `/api/*` to the SPA shell.
 
