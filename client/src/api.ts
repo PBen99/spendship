@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { deviceDelete, deviceEntries, deviceKeys, deviceSet, setOffline } from "./device";
 
 // JSON calls to the same-origin API. Non-2xx answers throw ApiError carrying the response body.
 
@@ -14,6 +15,11 @@ export class ApiError extends Error {
 export const OFFLINE = "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại.";
 export const FAILED = "Đã có lỗi. Hãy thử lại.";
 
+/** True when a request got no answer (no connection); `api()` throws those as status 0. */
+export function isNetworkFailure(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 0;
+}
+
 /** Offline text only for network failures (no response); other errors get the generic text. */
 export function failureText(err: unknown): string {
   return err instanceof ApiError && err.status !== 0 ? FAILED : OFFLINE;
@@ -25,12 +31,19 @@ export function lockedText(seconds: number): string {
 }
 
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-  const res = await fetch(path, {
-    method: options.method ?? "GET",
-    credentials: "same-origin",
-    headers: options.body === undefined ? undefined : { "content-type": "application/json" },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: options.method ?? "GET",
+      credentials: "same-origin",
+      headers: options.body === undefined ? undefined : { "content-type": "application/json" },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    });
+  } catch {
+    setOffline(true);
+    throw new ApiError(0, null);
+  }
+  setOffline(false);
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.status === 401) clearApiCache();
   if (!res.ok) throw new ApiError(res.status, data);
@@ -49,13 +62,68 @@ export function fieldErrors(err: unknown): FieldErrors | null {
 /** Background refreshes when the tab comes back happen at most this often. */
 const REFRESH_GAP_MS = 5000;
 
-// The last answer for each GET path, kept for the session so a page opened again shows it at once
-// (and slides in with its content, spec 015) while the fresh answer loads.
+// The last answer for each GET path, so a page opened again shows it at once (and slides in with its
+// content, spec 015) while the fresh answer loads. Spec 004 also keeps it on the device for the
+// signed-in user, so pages open from it offline.
 const cache = new Map<string, unknown>();
+let deviceUser: string | null = null;
 
-/** Forget every cached answer: on sign-out and when the session ends. */
+const readKey = (userId: string, path: string) => `r|${userId}|${path}`;
+
+/** Remembers a GET answer in memory and, for the signed-in user, on the device. */
+export function remember(path: string, data: unknown) {
+  cache.set(path, data);
+  if (deviceUser) void deviceSet(readKey(deviceUser, path), data);
+}
+
+/** The remembered answer for a path, if any. */
+export function remembered<T>(path: string): T | undefined {
+  return cache.get(path) as T | undefined;
+}
+
+/** Starts keeping answers for `userId` and loads what the device already has for them. */
+export async function openDeviceCopy(userId: string) {
+  deviceUser = userId;
+  const prefix = readKey(userId, "");
+  for (const [key, value] of await deviceEntries(prefix)) {
+    const path = key.slice(prefix.length);
+    if (!cache.has(path)) cache.set(path, value);
+  }
+}
+
+/** Device copies of `userId` whose path matches `drop` (a sheet the user no longer has). */
+export async function forgetReads(userId: string, drop: (path: string) => boolean) {
+  const prefix = readKey(userId, "");
+  for (const key of await deviceKeys(prefix)) {
+    const path = key.slice(prefix.length);
+    if (drop(path)) {
+      cache.delete(path);
+      void deviceDelete(key);
+    }
+  }
+}
+
+/** Forget every cached answer in memory: on sign-out and when the session ends. */
 export function clearApiCache() {
   cache.clear();
+  deviceUser = null;
+}
+
+// Bumped when data changed behind the pages' back (pending expenses synced), so every page re-reads.
+let version = 0;
+const versionListeners = new Set<() => void>();
+export function refreshAll() {
+  version += 1;
+  for (const f of versionListeners) f();
+}
+function useVersion(): number {
+  return useSyncExternalStore(
+    (f) => {
+      versionListeners.add(f);
+      return () => versionListeners.delete(f);
+    },
+    () => version,
+  );
 }
 
 /**
@@ -78,12 +146,13 @@ export function useApi<T>(path: string | null, { fresh = false }: { fresh?: bool
     error: null,
   });
   const [tick, setTick] = useState(0);
+  const changed = useVersion();
   useEffect(() => {
     if (path === null) return;
     let live = true;
     api<T>(path)
       .then((data) => {
-        cache.set(path, data);
+        remember(path, data);
         if (live) setState({ path, data, error: null });
       })
       .catch((err) => {
@@ -98,7 +167,7 @@ export function useApi<T>(path: string | null, { fresh = false }: { fresh?: bool
     return () => {
       live = false;
     };
-  }, [path, tick, fresh]);
+  }, [path, tick, fresh, changed]);
 
   useEffect(() => {
     if (path === null) return;

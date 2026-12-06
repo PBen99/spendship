@@ -26,7 +26,8 @@ export default defineConfig({
         ],
       },
       // API calls must never be answered by the SPA shell.
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      // Images too, so the installed app looks the same offline (spec 004).
+      workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ["**/*.{js,css,html,png,svg,webp}"] },
     }),
   ],
   server: {

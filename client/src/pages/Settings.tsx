@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { checkPassword } from "@shared/account";
-import { ApiError, api, failureText, fieldErrors, lockedText, type FieldErrors } from "../api";
+import { localToday, monthOf } from "@shared/dates";
+import type { Sheet } from "@shared/types";
+import { ApiError, api, failureText, fieldErrors, lockedText, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
-import { Alert, BottomNav, Icon, PasswordField, initials, useSessionGuard } from "../components";
+import { Alert, BottomNav, ConfirmDialog, Icon, PasswordField, initials, useSessionGuard } from "../components";
+import { useOffline } from "../device";
+import { useLastSync, usePending } from "../sync";
 import { THEME_LABELS, nextTheme, setTheme, useTheme } from "../theme";
 import { setBuddyEnabled, setBuddyPersona, useBuddy } from "../buddy";
 import { PERSONA_FACES } from "../buddyFaces";
@@ -20,6 +24,57 @@ const PROBLEMS: Record<string, string> = {
   google_failed: "Đăng nhập Google không thành công. Hãy thử lại.",
 };
 
+/** "Đã đồng bộ 2 phút trước", or "Đã đồng bộ vừa xong" under a minute. */
+function syncedAgo(at: number, now: number): string {
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return "Đã đồng bộ vừa xong";
+  if (minutes < 60) return `Đã đồng bộ ${minutes} phút trước`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Đã đồng bộ ${hours} giờ trước`;
+  return `Đã đồng bộ ${Math.floor(hours / 24)} ngày trước`;
+}
+
+/** "Ngoại tuyến & đồng bộ" (spec 004): sync state and the number of sheets kept. Nothing to open. */
+function SyncSection() {
+  const waiting = usePending().length;
+  const offline = useOffline();
+  const lastSync = useLastSync();
+  const sheets = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`).data?.sheets.length;
+  const [now] = useState(() => Date.now());
+  const status =
+    waiting > 0
+      ? { text: `${waiting} thay đổi chờ đồng bộ`, tone: " waiting" }
+      : offline
+        ? { text: "Ngoại tuyến", tone: " off" }
+        : lastSync !== null
+          ? { text: syncedAgo(lastSync, Math.max(now, lastSync)), tone: "" }
+          : null;
+  return (
+    <section className="settings-group">
+      <p className="settings-label">Ngoại tuyến &amp; đồng bộ</p>
+      <div className="settings-row static">
+        <span className="settings-name">
+          <Icon name="sync" />
+          Trạng thái đồng bộ
+        </span>
+        {status ? (
+          <span className={`settings-value sync-status${status.tone}`}>
+            <span className="sync-dot" aria-hidden="true" />
+            {status.text}
+          </span>
+        ) : null}
+      </div>
+      <div className="settings-row static">
+        <span className="settings-name">
+          <Icon name="phone" />
+          Sổ trên thiết bị này
+        </span>
+        <span className="settings-value">{sheets ?? "—"}</span>
+      </div>
+    </section>
+  );
+}
+
 /** "Cài đặt" (spec 012): account, theme, password, payment info and sign out. */
 export function Settings() {
   const { user, signOut } = useAuth();
@@ -27,6 +82,8 @@ export function Settings() {
   const theme = useTheme();
   const buddy = useBuddy();
   const [busy, setBusy] = useState(false);
+  const waiting = usePending().length;
+  const [asking, setAsking] = useState(false);
   if (!user) return null;
 
   const next = nextTheme(theme);
@@ -34,6 +91,7 @@ export function Settings() {
   const problem = PROBLEMS[search.get("error") ?? ""];
 
   async function handleSignOut() {
+    setAsking(false);
     setBusy(true);
     try {
       await signOut();
@@ -127,6 +185,7 @@ export function Settings() {
           </div>
         ) : null}
       </section>
+      <SyncSection />
       <section className="settings-group">
         <p className="settings-label">Tài khoản</p>
         <Link className="settings-row" href="/settings/password">
@@ -159,13 +218,24 @@ export function Settings() {
             <Icon name="chevronRight" size={16} />
           </span>
         </Link>
-        <button type="button" className="settings-row danger" onClick={handleSignOut} disabled={busy}>
+        <button type="button" className="settings-row danger" onClick={() => (waiting > 0 ? setAsking(true) : void handleSignOut())} disabled={busy}>
           <span className="settings-name">
             <Icon name="logout" />
             Đăng xuất
           </span>
         </button>
       </section>
+      {asking ? (
+        <ConfirmDialog
+          title="Đăng xuất?"
+          text={`Còn ${waiting} khoản chi chưa đồng bộ. Đăng xuất sẽ xóa chúng khỏi thiết bị này.`}
+          confirmLabel="Vẫn đăng xuất"
+          cancelLabel="Hủy"
+          busy={busy}
+          onConfirm={() => void handleSignOut()}
+          onCancel={() => setAsking(false)}
+        />
+      ) : null}
       <BottomNav current="settings" />
     </main>
   );

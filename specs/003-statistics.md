@@ -89,7 +89,6 @@ liệu).
 - No phone status bar; no fixed help text.
 - The header back arrow is left out: Statistics is a tab, so the bottom navigation is the way out.
   The title stays centred, with "Chọn sổ" on the right.
-- The pending-sync part of the note and of the empty-state text is not shown until spec 004.
 - The bottom navigation shows "Trang chủ", "Sổ" and "Thống kê"; "Cài đặt" arrives with spec 012.
   Home shows "Thêm khoản chi", "Sổ mới" and "Thống kê"; "Thanh toán" arrives with spec 007.
 - The design's chips show five months; the app shows twelve in a scrollable row.
