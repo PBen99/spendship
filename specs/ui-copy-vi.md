@@ -175,6 +175,28 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Sign out with pending expenses: "Đăng xuất?" / "Còn ‹n› khoản chi chưa đồng bộ. Đăng xuất sẽ
   xóa chúng khỏi thiết bị này." with "Vẫn đăng xuất" and "Hủy".
 
+## Offline edits and sync conflicts (spec 011)
+- Edit a saved expense, offline note: "Bạn đang ngoại tuyến. Thay đổi được lưu trên thiết bị này và
+  sẽ đồng bộ khi có mạng lại."
+- Pending change: badge "Chờ đồng bộ", sub-line "‹danh mục› · sửa trên thiết bị này"; conflict badge
+  "Xung đột". Expense page: "Bạn có thay đổi chưa đồng bộ cho khoản chi này." with "Xem thay đổi";
+  "Khoản chi này có hai phiên bản." with "Xử lý xung đột"; refused: "Thay đổi của bạn cho khoản chi này
+  không đồng bộ được." with "Xem thay đổi".
+- Remove a pending change: button "Bỏ thay đổi"; confirm "Bỏ thay đổi này?" / "Thay đổi chưa được
+  đồng bộ sẽ bị xóa khỏi thiết bị này. Khoản chi giữ nguyên như đã đồng bộ." with "Bỏ" and "Giữ lại".
+- Refused change, no field message: "Khoản chi hoặc sổ này không còn." / "Bạn không còn quyền sửa
+  khoản chi trong sổ này."
+- "Xử lý xung đột": intro "Bạn và ‹tên› cùng sửa "‹nội dung›" khi bạn đang ngoại tuyến. Hãy chọn
+  phiên bản cần giữ. Sẽ không mất gì cho đến khi bạn quyết định." (without "khi bạn đang ngoại
+  tuyến" online; "Khoản chi "‹nội dung›" đã được sửa trên thiết bị khác." for the user's other
+  device); context "‹sổ› · ‹người trả› trả · ‹n› người"; cards "Bản của bạn" ("thiết bị này ·
+  ‹d/m, hh:mm›"), "Bản của ‹tên›" / "Bản đã đồng bộ" ("đã đồng bộ · ‹d/m, hh:mm›"), lines "Phần
+  của bạn ‹số tiền›", "không có ghi chú" / "ghi chú: "‹ghi chú›"", "Giữ cả hai" ("Lưu bản của bạn
+  thành một nháp riêng để so sánh sau. Khoản nháp không được tính."); disabled "Khoản chi đã bị hủy
+  nên không giữ được bản của bạn.", the other card then with the badge "Đã hủy"; buttons "Giữ bản của bạn" / "Giữ bản của ‹tên›" / "Giữ bản đã
+  đồng bộ" / "Giữ cả hai".
+- Settings "Trạng thái đồng bộ": "‹n› xung đột cần xử lý".
+
 ## Participants (spec 005)
 - Sheet type sub-line: "Chung · 4 thành viên" (shared), "Riêng tư" (private). Count "‹N› thành viên"
   includes the owner.

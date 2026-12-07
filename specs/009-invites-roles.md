@@ -186,7 +186,7 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
   same limit per user per sheet.
 - **Several writers.** Expense status changes are guarded (`AND status = ?`, and the history line
   is written only when a row changed); a lost race answers `409` with the existing notice of
-  spec 002. Edits to the same Ready expense are last-write-wins until spec 011. A payment is
+  spec 002. Edits to the same expense no longer overwrite each other: spec 011 guards them by version. A payment is
   checked against the balances inside the same batch that saves it.
 - Every write by a member bumps the sheet's `activity_at`, like the owner's.
 - Endpoints (session, `Origin` check on writes):
