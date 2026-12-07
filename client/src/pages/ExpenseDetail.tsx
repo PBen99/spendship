@@ -7,6 +7,7 @@ import { ApiError, api, failureText, fieldErrors, useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
 import { Alert, ConfirmDialog, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
+import { isChange, usePending } from "../sync";
 
 const STATUS_LABEL: Record<Status, string> = { draft: "Nháp", ready: "Đã chốt", void: "Đã hủy" };
 
@@ -31,6 +32,8 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const guard = useSessionGuard();
+  // Spec 011: a change to this expense still on the device.
+  const change = usePending().find((p) => p.id === id && isChange(p));
 
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
@@ -125,6 +128,21 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
         <span className={`badge ${e.status}`}>{STATUS_LABEL[e.status]}</span>
       </div>
       {message ? <Alert>{message}</Alert> : null}
+      {change ? (
+        <div className={`banner ${change.error ? "refused" : "pending"}`} role="status">
+          <Icon name="sync" />
+          <span>
+            {change.conflict
+              ? "Khoản chi này có hai phiên bản."
+              : change.error
+                ? "Thay đổi của bạn cho khoản chi này không đồng bộ được."
+                : "Bạn có thay đổi chưa đồng bộ cho khoản chi này."}{" "}
+            <Link href={`/expenses/${encodeURIComponent(id)}/${change.conflict ? "conflict" : "edit"}`}>
+              {change.conflict ? "Xử lý xung đột" : "Xem thay đổi"}
+            </Link>
+          </span>
+        </div>
+      ) : null}
       <div className={`banner ${e.status}`} role="status">
         <Icon name="alert" />
         {banner(e)}

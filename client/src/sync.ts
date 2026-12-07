@@ -2,12 +2,13 @@ import { useSyncExternalStore } from "react";
 import { localToday, monthOf } from "@shared/dates";
 import type { Category, ExpenseFields } from "@shared/expense";
 import type { SplitInput } from "@shared/splits";
-import type { Sheet } from "@shared/types";
-import { ApiError, FAILED, api, forgetReads, isNetworkFailure, refreshAll, remember } from "./api";
+import type { Expense, ExpenseDetail, Sheet } from "@shared/types";
+import { ApiError, FAILED, api, forgetReads, isNetworkFailure, refreshAll, remember, remembered } from "./api";
 import { deviceDelete, deviceDeletePrefix, deviceGet, deviceSet, onBackOnline } from "./device";
 
 // Spec 004: expenses saved on this device and not yet on the server ("chờ đồng bộ"), the sync that
-// sends them, and the refresh that keeps every sheet readable offline.
+// sends them, and the refresh that keeps every sheet readable offline. Spec 011: changes to saved
+// expenses wait the same way, and one that meets a newer version on the server is a conflict.
 
 /** What a new expense sends to `POST /api/sheets/:id/expenses`, without its id. */
 export type PendingBody = Pick<ExpenseFields, "amount" | "item" | "spentOn" | "note"> & {
@@ -27,10 +28,22 @@ export type PendingExpense = {
   error: string | null;
   /** Refused because the sheet is gone or no longer the user's: it can only be removed. */
   gone: boolean;
+  /** Spec 011: a change to a saved expense, made on this version of it. Absent for a new expense. */
+  base?: ExpenseDetail;
+  /** The change was kept because there was no connection (not because of a conflict met online). */
+  offline?: boolean;
+  /** The newer version on the server the change met: not sent again until the user chooses. */
+  conflict?: ExpenseDetail | null;
 };
+
+/** A change to a saved expense waiting on the device (spec 011). */
+export type PendingChange = PendingExpense & { base: ExpenseDetail };
+export const isChange = (p: PendingExpense): p is PendingChange => p.base !== undefined;
 
 const REFUSED_GONE = "Sổ này không còn hoặc bạn không còn trong sổ.";
 const REFUSED_ROLE = "Bạn không còn quyền thêm khoản chi vào sổ này.";
+const REFUSED_CHANGE_GONE = "Khoản chi hoặc sổ này không còn.";
+const REFUSED_CHANGE_ROLE = "Bạn không còn quyền sửa khoản chi trong sổ này.";
 
 let userId: string | null = null;
 let pending: PendingExpense[] = [];
@@ -94,16 +107,71 @@ function markSynced() {
   changed();
 }
 
-/** The message shown on a refused expense. */
-function refusal(err: ApiError): string {
+/** The message shown on a refused expense or change. */
+function refusal(err: ApiError, change: boolean): string {
   const errors = err.data?.errors;
   if (errors && typeof errors === "object") {
     const first = Object.values(errors as Record<string, unknown>).find((m) => typeof m === "string");
     if (typeof first === "string") return first;
   }
-  if (err.status === 404) return REFUSED_GONE;
-  if (err.status === 403) return REFUSED_ROLE;
+  if (err.status === 404) return change ? REFUSED_CHANGE_GONE : REFUSED_GONE;
+  if (err.status === 403) return change ? REFUSED_CHANGE_ROLE : REFUSED_ROLE;
   return FAILED;
+}
+
+/** The server answered that the expense changed since the version a change was made on. */
+export const isConflict = (err: unknown) => err instanceof ApiError && err.status === 409 && err.data?.error === "conflict";
+
+/** What `PATCH /api/expenses/:id` gets for a change made on `base`. */
+export function changeBody(body: PendingBody, base: Expense) {
+  const { status, ...fields } = body;
+  return { ...fields, ...(status === "ready" && base.status !== "ready" ? { status } : {}), baseUpdatedAt: base.updatedAt };
+}
+
+/** No connection, a server failure or an ended session: worth trying again later. */
+const retryLater = (err: unknown) =>
+  !(err instanceof ApiError) || isNetworkFailure(err) || err.status === 401 || err.status >= 500;
+
+/**
+ * A change that met a newer version (spec 011), with that version kept on it so the user can choose,
+ * or refused when the expense is gone. Without an answer it comes back unchanged, to try again later.
+ */
+export async function withConflict(p: PendingChange): Promise<PendingExpense> {
+  try {
+    const res = await api<{ expense: ExpenseDetail }>(`/api/expenses/${encodeURIComponent(p.id)}`);
+    return { ...p, conflict: res.expense, error: null, gone: false };
+  } catch (err) {
+    if (retryLater(err)) return p;
+    const refused = err as ApiError;
+    return { ...p, error: refusal(refused, true), gone: refused.status === 404 };
+  }
+}
+
+/** What the user chose in "Xử lý xung đột". */
+export type Choice = "mine" | "theirs" | "both";
+
+/** Applies a choice; what it sends waits like any pending item. */
+export function resolveConflict(p: PendingChange, choice: Choice) {
+  const theirs = p.conflict;
+  if (!theirs) return;
+  if (choice === "mine") {
+    // Made again on the newest version.
+    putPending({ ...p, base: theirs, conflict: null, error: null, gone: false });
+  } else {
+    dropPending(p.id);
+    if (choice === "both") {
+      const { paidBy, ...rest } = p.body;
+      putPending({
+        id: crypto.randomUUID(),
+        sheetId: p.sheetId,
+        body: { ...rest, paidBy: paidBy ?? p.base.paidBy ?? undefined, status: "draft" },
+        savedAt: Date.now(),
+        error: null,
+        gone: false,
+      });
+    }
+  }
+  void syncNow();
 }
 
 let syncing: Promise<void> | null = null;
@@ -120,22 +188,35 @@ async function run() {
   const me = userId;
   if (!me) return;
   let sent = false;
-  const queue = [...pending].filter((p) => p.error === null).sort((a, b) => a.savedAt - b.savedAt);
+  const queue = [...pending].filter((p) => p.error === null && !p.conflict).sort((a, b) => a.savedAt - b.savedAt);
   for (const p of queue) {
     try {
-      await api(`/api/sheets/${encodeURIComponent(p.sheetId)}/expenses`, { method: "POST", body: { ...p.body, id: p.id } });
+      if (isChange(p)) {
+        await api(`/api/expenses/${encodeURIComponent(p.id)}`, { method: "PATCH", body: changeBody(p.body, p.base) });
+      } else {
+        await api(`/api/sheets/${encodeURIComponent(p.sheetId)}/expenses`, { method: "POST", body: { ...p.body, id: p.id } });
+      }
       if (userId !== me) return;
-      dropPending(p.id);
+      // Saved again while it was on its way: the newer save waits for the next round.
+      if (pending.find((x) => x.id === p.id) === p) dropPending(p.id);
       sent = true;
     } catch (err) {
-      // No connection, a server failure or an ended session: try again later.
-      if (!(err instanceof ApiError) || isNetworkFailure(err) || err.status === 401 || err.status >= 500) {
+      if (retryLater(err)) {
         if (sent) refreshAll();
         return;
       }
       if (userId !== me) return;
       const still = pending.find((x) => x.id === p.id);
-      if (still) putPending({ ...still, error: refusal(err), gone: err.status === 404 });
+      if (!still) continue;
+      if (isChange(still) && isConflict(err)) {
+        const kept = await withConflict(still);
+        if (userId !== me) return;
+        if (kept === still) {
+          if (sent) refreshAll();
+          return;
+        }
+        if (pending.some((x) => x.id === p.id)) putPending(kept);
+      } else putPending({ ...still, error: refusal(err as ApiError, isChange(still)), gone: (err as ApiError).status === 404 });
     }
   }
   if (sent) refreshAll();
@@ -169,7 +250,19 @@ async function refreshDevice(me: string) {
   });
   const results = await Promise.allSettled(paths.map((p) => api(p).then((data) => [p, data] as const)));
   if (userId !== me) return;
-  for (const r of results) if (r.status === "fulfilled") remember(r.value[0], r.value[1]);
+  // Spec 011: the details of this month's expenses, so they can be edited offline; only the ones the
+  // device has no copy of, or an older one. Fetched after the sync is marked, so it never waits on them.
+  const stale: string[] = [];
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    const [path, data] = r.value;
+    remember(path, data);
+    if (!path.includes("/expenses?")) continue;
+    for (const e of (data as { expenses: Expense[] }).expenses) {
+      const detail = `/api/expenses/${encodeURIComponent(e.id)}`;
+      if (e.status !== "void" && remembered<{ expense: Expense }>(detail)?.expense.updatedAt !== e.updatedAt) stale.push(detail);
+    }
+  }
   // A sheet the user no longer has leaves the device.
   const kept = new Set(sheets.map((s) => encodeURIComponent(s.id)));
   await forgetReads(me, (path) => {
@@ -177,6 +270,24 @@ async function refreshDevice(me: string) {
     return m !== null && m[1] !== "new" && !kept.has(m[1]!);
   });
   if (results.every((r) => r.status === "fulfilled")) markSynced();
+  void keepDetails(me, stale);
+}
+
+/** Fetches and keeps `paths`, a few at a time. */
+async function keepDetails(me: string, paths: string[]) {
+  const next = paths.values();
+  async function worker() {
+    for (const path of next) {
+      try {
+        const data = await api(path);
+        if (userId !== me) return;
+        remember(path, data);
+      } catch (err) {
+        if (isNetworkFailure(err)) return;
+      }
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
 }
 
 // When to sync: on start (called by auth), when the connection comes back, when the app comes back

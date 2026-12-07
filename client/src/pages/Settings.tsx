@@ -34,36 +34,52 @@ function syncedAgo(at: number, now: number): string {
   return `Đã đồng bộ ${Math.floor(hours / 24)} ngày trước`;
 }
 
-/** "Ngoại tuyến & đồng bộ" (spec 004): sync state and the number of sheets kept. Nothing to open. */
+/**
+ * "Ngoại tuyến & đồng bộ" (spec 004): sync state and the number of sheets kept. While there are
+ * conflicts (spec 011), the state counts them and opens the oldest.
+ */
 function SyncSection() {
-  const waiting = usePending().length;
+  const pending = usePending();
+  const waiting = pending.length;
+  const conflicts = pending.filter((p) => p.conflict).sort((a, b) => a.savedAt - b.savedAt);
   const offline = useOffline();
   const lastSync = useLastSync();
   const sheets = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`).data?.sheets.length;
   const [now] = useState(() => Date.now());
   const status =
-    waiting > 0
+    conflicts.length > 0
+      ? { text: `${conflicts.length} xung đột cần xử lý`, tone: " waiting" }
+      : waiting > 0
       ? { text: `${waiting} thay đổi chờ đồng bộ`, tone: " waiting" }
       : offline
         ? { text: "Ngoại tuyến", tone: " off" }
         : lastSync !== null
           ? { text: syncedAgo(lastSync, Math.max(now, lastSync)), tone: "" }
           : null;
+  const statusRow = (
+    <>
+      <span className="settings-name">
+        <Icon name="sync" />
+        Trạng thái đồng bộ
+      </span>
+      {status ? (
+        <span className={`settings-value sync-status${status.tone}`}>
+          <span className="sync-dot" aria-hidden="true" />
+          {status.text}
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <section className="settings-group">
       <p className="settings-label">Ngoại tuyến &amp; đồng bộ</p>
-      <div className="settings-row static">
-        <span className="settings-name">
-          <Icon name="sync" />
-          Trạng thái đồng bộ
-        </span>
-        {status ? (
-          <span className={`settings-value sync-status${status.tone}`}>
-            <span className="sync-dot" aria-hidden="true" />
-            {status.text}
-          </span>
-        ) : null}
-      </div>
+      {conflicts[0] ? (
+        <Link className="settings-row" href={`/expenses/${encodeURIComponent(conflicts[0].id)}/conflict`}>
+          {statusRow}
+        </Link>
+      ) : (
+        <div className="settings-row static">{statusRow}</div>
+      )}
       <div className="settings-row static">
         <span className="settings-name">
           <Icon name="phone" />

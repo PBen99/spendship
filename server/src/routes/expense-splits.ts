@@ -1,4 +1,4 @@
-import { resolveSplit, splitEqually, type Share, type SplitInput, type SplitMethod } from "../shared/splits";
+import type { Share, SplitContext, SplitMethod } from "../shared/splits";
 import { sheetOrder } from "./access";
 import { ownerParticipant } from "./sheets";
 
@@ -13,17 +13,6 @@ export const SHARE_COLUMNS = `
   (SELECT COALESCE(SUM(x.amount), 0) FROM expense_shares x WHERE x.expense_id = e.id) AS share_sum`;
 
 export type ShareColumns = { my_share: number | null; share_count: number; share_sum: number };
-
-export type SplitContext = {
-  /** Every participant of the sheet in sheet order (owner first, then created_at, then rowid). */
-  order: string[];
-  active: Set<string>;
-  /** The stored split of the expense, null for a new expense. */
-  current: { method: SplitMethod; shares: Share[] } | null;
-  ownerId: string;
-  /** More than one active participant, or the expense still holds a part of someone but the owner. */
-  shared: boolean;
-};
 
 export async function loadSplitContext(db: D1Database, sheetId: string, expenseId: string | null): Promise<SplitContext> {
   const ownerId = await ownerParticipant(db, sheetId);
@@ -56,38 +45,19 @@ export async function loadSplitContext(db: D1Database, sheetId: string, expenseI
   };
 }
 
-export type Plan = { ok: true; method: SplitMethod; shares: Share[] } | { ok: false; error: string };
-
 /**
- * The split to store. A private sheet always stores the owner alone; otherwise the requested split,
- * or (none requested) equal between the stored people (all active people for a new expense or one
- * without parts), with an exact split kept as it is.
+ * Replaces the split of an expense; run in the same batch as the expense write that set its
+ * `updated_at` to `writtenAt`. Each statement runs only when that write went through (spec 011).
  */
-export function planSplit(ctx: SplitContext, input: SplitInput | null, amount: number | null, storedAmount: number | null = null): Plan {
-  if (!ctx.shared) {
-    return { ok: true, method: "equal", shares: amount === null ? [] : [{ participantId: ctx.ownerId, amount }] };
-  }
-  const stored = ctx.current?.shares ?? [];
-  if (input) {
-    const allowed = new Set([...ctx.active, ...stored.map((s) => s.participantId)]);
-    const r = resolveSplit(input, amount, ctx.order, allowed);
-    return r.ok ? { ok: true, method: input.method, shares: r.shares } : r;
-  }
-  if (amount === null) return { ok: true, method: ctx.current?.method ?? "equal", shares: [] };
-  // An unchanged amount keeps the stored parts, so an unrelated edit never moves the leftover đồng.
-  if (ctx.current && stored.length > 0 && amount === storedAmount) return { ok: true, method: ctx.current.method, shares: stored };
-  if (ctx.current?.method === "exact" && stored.length > 0) return { ok: true, method: "exact", shares: stored };
-  const ids = stored.length > 0 ? stored.map((s) => s.participantId) : ctx.order.filter((id) => ctx.active.has(id));
-  return { ok: true, method: "equal", shares: splitEqually(amount, ids) };
-}
-
-/** Replaces the split of an expense; run in the same batch as the expense write. */
-export function splitWrites(db: D1Database, expenseId: string, method: SplitMethod, shares: readonly Share[]): D1PreparedStatement[] {
+export function splitWrites(db: D1Database, expenseId: string, method: SplitMethod, shares: readonly Share[], writtenAt: number): D1PreparedStatement[] {
+  const written = "EXISTS (SELECT 1 FROM expenses WHERE id = ?1 AND updated_at = ?2)";
   return [
-    db.prepare("UPDATE expenses SET split_method = ? WHERE id = ?").bind(method, expenseId),
-    db.prepare("DELETE FROM expense_shares WHERE expense_id = ?").bind(expenseId),
+    db.prepare("UPDATE expenses SET split_method = ?3 WHERE id = ?1 AND updated_at = ?2").bind(expenseId, writtenAt, method),
+    db.prepare(`DELETE FROM expense_shares WHERE expense_id = ?1 AND ${written}`).bind(expenseId, writtenAt),
     ...shares.map((s) =>
-      db.prepare("INSERT INTO expense_shares (expense_id, participant_id, amount) VALUES (?, ?, ?)").bind(expenseId, s.participantId, s.amount),
+      db
+        .prepare(`INSERT INTO expense_shares (expense_id, participant_id, amount) SELECT ?1, ?3, ?4 WHERE ${written}`)
+        .bind(expenseId, writtenAt, s.participantId, s.amount),
     ),
   ];
 }

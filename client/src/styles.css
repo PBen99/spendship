@@ -253,6 +253,7 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .badge.pending { gap: 4px; background: var(--primary-soft); color: var(--primary-text); }
 .badge.pending svg.i { stroke-width: 2.2; }
 .badge.refused { background: var(--error-soft); color: var(--error-text); }
+.badge.conflict { background: var(--warning-soft); color: var(--warning); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .amount-block { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; text-align: center; }
@@ -279,6 +280,8 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: .8rem; font-weight: 500; }
 .banner.draft { background: var(--warning-soft); color: var(--warning); }
 .banner.ready { background: var(--primary-soft); color: var(--primary-text); }
+.banner.pending { background: var(--primary-soft); color: var(--primary-text); }
+.banner.refused { background: var(--error-soft); color: var(--error-text); }
 .banner.void { background: var(--surface-2); color: var(--muted); }
 .detail-card { background: var(--surface); border-radius: 18px; padding: 4px 16px; display: flex; flex-direction: column; }
 .detail-row { display: flex; justify-content: space-between; align-items: center; min-height: 48px; gap: 12px; border-bottom: 1px solid var(--line); font-size: .9rem; }
@@ -580,3 +583,19 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .people-hint { margin: 0; font-size: .78rem; color: var(--muted); }
 .role-choices { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
 .invite-note { margin: 0 0 12px; font-size: .78rem; color: var(--muted); }
+
+/* Spec 011: "Xử lý xung đột" */
+.conflict-context { font-size: .78rem; color: var(--muted); }
+.conflict-choices { display: flex; flex-direction: column; gap: 10px; }
+.conflict-card { display: flex; gap: 12px; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; }
+.conflict-card[aria-checked="true"] { border-color: var(--primary); }
+.conflict-card:disabled { cursor: default; opacity: .6; }
+.conflict-dot { flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--line-strong); }
+.conflict-card[aria-checked="true"] .conflict-dot { border: 6px solid var(--primary); }
+.conflict-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.conflict-body b { font-size: .92rem; }
+.conflict-head { display: flex; justify-content: space-between; gap: 8px; }
+.conflict-head > span { font-size: .72rem; color: var(--muted); }
+.conflict-amount { font-size: 1.15rem; font-weight: 700; }
+.conflict-diff { display: inline-flex; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: .68rem; font-weight: 700; vertical-align: 2px; background: var(--primary-soft); color: var(--primary-text); }
+.conflict-sub { font-size: .78rem; color: var(--muted); }

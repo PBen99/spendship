@@ -6,6 +6,7 @@ import { GoogleUsername } from "./pages/GoogleUsername";
 import { LinkGoogle } from "./pages/LinkGoogle";
 import { ExpenseDetail } from "./pages/ExpenseDetail";
 import { EditExpense, NewExpense } from "./pages/ExpenseForm";
+import { SyncConflict } from "./pages/SyncConflict";
 import { GuestView } from "./pages/GuestView";
 import { Join } from "./pages/Join";
 import { waitingReturn } from "./join";
@@ -62,6 +63,7 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/expenses/new", NewExpense, 1],
   ["/expenses/:id", ExpenseDetail, 2],
   ["/expenses/:id/edit", EditExpense, 3],
+  ["/expenses/:id/conflict", SyncConflict, 3],
   ["/stats", Stats, 0],
   ["/settings", Settings, 0],
   ["/settings/password", PasswordPage, 1],

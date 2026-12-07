@@ -5,7 +5,7 @@ import { formatMoney } from "@shared/money";
 import { chartLabel, donutSegments, draftHint, share, wholePercent } from "@shared/stats";
 import type { Sheet, Stats as StatsData, StatsCategory } from "@shared/types";
 import { useApi } from "../api";
-import { usePending } from "../sync";
+import { isChange, usePending } from "../sync";
 import { BottomNav, Icon, LoadFailed, Loading, NotFound, useDismiss } from "../components";
 import { AnimatedMoney } from "../motion";
 import { Link, navigate, useLocation } from "../router";
@@ -174,7 +174,7 @@ export function Stats() {
   const chipsRef = useRef<HTMLDivElement>(null);
   // Ready expenses still on the device (spec 004): previewed in the note, never counted.
   const waiting = usePending().filter(
-    (p) => p.body.status === "ready" && monthOf(p.body.spentOn) === month && (sheet === null || p.sheetId === sheet),
+    (p) => !isChange(p) && p.body.status === "ready" && monthOf(p.body.spentOn) === month && (sheet === null || p.sheetId === sheet),
   );
   const waitingSum = waiting.reduce((n, p) => n + (p.body.amount ?? 0), 0);
 

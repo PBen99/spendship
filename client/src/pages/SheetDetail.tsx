@@ -11,7 +11,7 @@ import { Alert, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, NotFound, u
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
-import { usePending, type PendingExpense } from "../sync";
+import { isChange, usePending, type PendingExpense } from "../sync";
 
 /** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
 function rowSub(e: Expense, payer: string): string {
@@ -158,11 +158,17 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
   );
 }
 
-/** An expense still on this device (spec 004): opens its form, counts nowhere yet. */
+/**
+ * An expense still on this device (spec 004), or a change to a saved one (spec 011): opens its form,
+ * or "Xử lý xung đột" for a conflict; counts nowhere yet.
+ */
 export function PendingRow({ pending: p }: { pending: PendingExpense }) {
   const category = p.body.category;
-  const sub = category ? `${CATEGORY_LABELS[category]} · lưu trên thiết bị này` : "Lưu trên thiết bị này";
-  const badge = p.error ? (
+  const where = isChange(p) ? "sửa trên thiết bị này" : "lưu trên thiết bị này";
+  const sub = category ? `${CATEGORY_LABELS[category]} · ${where}` : where.charAt(0).toUpperCase() + where.slice(1);
+  const badge = p.conflict ? (
+    <span className="badge conflict">Xung đột</span>
+  ) : p.error ? (
     <span className="badge refused">Không đồng bộ được</span>
   ) : (
     <span className="badge pending">
@@ -170,7 +176,7 @@ export function PendingRow({ pending: p }: { pending: PendingExpense }) {
       Chờ đồng bộ
     </span>
   );
-  return <RowShell href={`/expenses/${p.id}/edit`} category={category} item={p.body.item} badges={badge} sub={sub} amount={p.body.amount} />;
+  return <RowShell href={`/expenses/${p.id}/${p.conflict ? "conflict" : "edit"}`} category={category} item={p.body.item} badges={badge} sub={sub} amount={p.body.amount} />;
 }
 
 /** Shared sheet header (spec 007): the viewer's balance, the people, the all-time total and the actions. */
@@ -242,7 +248,10 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
   const withBalances = hasBalances({ members, settled });
   const peopleRes = useApi<{ participants: Participant[] }>(shared ? `/api/sheets/${encodeURIComponent(id)}/participants` : null);
   const [query, setQuery] = useState("");
-  const waiting = usePending().filter((p) => p.sheetId === id && monthOf(p.body.spentOn) === month);
+  const pendingAll = usePending();
+  const waiting = pendingAll.filter((p) => p.sheetId === id && monthOf(p.body.spentOn) === month);
+  // A saved expense with a change waiting shows as that change (spec 011), wherever its date moved.
+  const changed = new Set(pendingAll.filter(isChange).map((p) => p.id));
   const askedCategory = search.get("category");
   const picked: Category | null = isCategory(askedCategory) ? askedCategory : null;
 
@@ -299,7 +308,9 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
     const rows = all.filter(matches);
     const waitingRows = waiting.filter((p) => matches(p.body)).sort((a, b) => b.savedAt - a.savedAt);
 
+    // Totals keep counting the saved version until a change syncs.
     const totals = sumReady(rows);
+    const shownRows = rows.filter((e) => !changed.has(e.id));
     const total = (
       <section className="total-card" aria-label={`Tổng ${monthName(month)}`}>
         <button type="button" className="step-btn" aria-label="Tháng trước" onClick={() => step(prevMonth(month))}>
@@ -327,7 +338,7 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
     // sort is stable, so each day keeps that order.
     const items: DayItem[] = [
       ...waitingRows.map((p) => ({ date: p.body.spentOn, key: `p-${p.id}`, node: <PendingRow pending={p} /> })),
-      ...rows.map((e) => ({
+      ...shownRows.map((e) => ({
         date: e.spentOn,
         key: e.id,
         node: <ExpenseRow expense={e} payer={shared && e.paidBy ? payerName(byId.get(e.paidBy)) : ""} />,
