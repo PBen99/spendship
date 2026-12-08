@@ -157,3 +157,31 @@ describe("0008_invites", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM invites").get()).toMatchObject({ n: 0 });
   });
 });
+
+describe("0011_friends", () => {
+  it("keeps notifications, allows friend notices without a sheet and defaults to unlisted", () => {
+    const { sqlite } = dbUpTo("0010_avatars.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1), ('u2', 'huy', 'Huy', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Trip', 'VND', 1, 1)`);
+    db.exec(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at, read_at)
+      VALUES ('n1', 'u1', 'joined', 's1', 'p1', 'Huy đã tham gia Trip', 'Vai trò: Người xem', 5, 6)`);
+
+    db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0011_friends.sql"), "utf8"));
+
+    expect(db.prepare("SELECT * FROM notifications").get()).toEqual({
+      id: "n1", user_id: "u1", kind: "joined", sheet_id: "s1", target_id: "p1",
+      title: "Huy đã tham gia Trip", sub: "Vai trò: Người xem", created_at: 5, read_at: 6,
+    });
+    db.exec(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at)
+      VALUES ('n2', 'u2', 'friend_request', NULL, 'u1', 'Linh Tran muốn kết bạn với bạn', '@linh', 7)`);
+    expect(() => db.exec(`INSERT INTO notifications (id, user_id, kind, target_id, title, sub, created_at) VALUES ('n3', 'u2', 'poke', 'u1', 't', 's', 1)`)).toThrow();
+    db.exec("DELETE FROM sheets WHERE id = 's1'");
+    expect(db.prepare("SELECT id FROM notifications").all()).toEqual([{ id: "n2" }]);
+
+    expect(db.prepare("SELECT visibility FROM users WHERE id = 'u1'").get()).toEqual({ visibility: "unlisted" });
+    expect(() => db.exec("UPDATE users SET visibility = 'secret' WHERE id = 'u1'")).toThrow();
+    expect(() => db.exec("INSERT INTO friendships (user_a, user_b, created_at) VALUES ('u2', 'u1', 1)")).toThrow();
+    expect(() => db.exec("INSERT INTO friend_requests (from_user, to_user, created_at) VALUES ('u1', 'u1', 1)")).toThrow();
+  });
+});

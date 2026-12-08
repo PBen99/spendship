@@ -14,7 +14,7 @@ import {
 import { formatMoney } from "@shared/money";
 import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
-import { ApiError, failureText } from "./api";
+import { ApiError, failureText, useApi } from "./api";
 import { balanceTone, signedMoney } from "./balances";
 import { useAuth } from "./auth";
 import { reducedMotion } from "./motion";
@@ -54,9 +54,18 @@ export type IconName =
   | "sync"
   | "phone"
   | "bell"
-  | "handshake";
+  | "handshake"
+  | "people";
 
 const paths: Record<IconName, ReactNode> = {
+  people: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -350,18 +359,37 @@ const NAV_ITEMS = [
   { key: "home", href: "/", label: "Trang chủ", icon: "home" },
   { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
   { key: "stats", href: "/stats", label: "Thống kê", icon: "stats" },
+  { key: "friends", href: "/friends", label: "Bạn bè", icon: "people" },
   { key: "settings", href: "/settings", label: "Cài đặt", icon: "settings" },
 ] as const;
 
-export function BottomNav({ current }: { current: (typeof NAV_ITEMS)[number]["key"] }) {
+/**
+ * The tab bar. "Bạn bè" shows the count of received friend requests (spec 019): `received` when the
+ * page already knows it, otherwise one cheap count request.
+ */
+export function BottomNav({ current, received }: { current: (typeof NAV_ITEMS)[number]["key"]; received?: number }) {
+  const counted = useApi<{ received: number }>(received === undefined ? "/api/friends/requests/count" : null).data;
+  const requests = received ?? counted?.received ?? 0;
+  const count = requests > 99 ? "99+" : String(requests);
   return (
     <nav className="bottom-nav" aria-label="Điều hướng chính">
-      {NAV_ITEMS.map((it) => (
-        <Link key={it.key} href={it.href} aria-current={it.key === current ? "page" : undefined}>
-          <Icon name={it.icon} />
-          {it.label}
-        </Link>
-      ))}
+      {NAV_ITEMS.map((it) => {
+        const badge = it.key === "friends" && requests > 0;
+        return (
+          <Link
+            key={it.key}
+            href={it.href}
+            aria-current={it.key === current ? "page" : undefined}
+            aria-label={badge ? `Bạn bè, ${count} lời mời` : undefined}
+          >
+            <span className="nav-icon">
+              <Icon name={it.icon} />
+              {badge ? <span className="nav-badge" aria-hidden="true">{count}</span> : null}
+            </span>
+            {it.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -563,6 +591,38 @@ export function useDismiss(open: boolean, close: () => void): RefObject<HTMLDivE
     };
   }, [open]);
   return ref;
+}
+
+export type MenuItem = { label: string; icon: IconName; danger?: boolean; onSelect: () => void };
+
+/** A "⋯" button with a popup menu that opens and closes with motion (spec 015); mounted and inert while closed. */
+export function MenuButton({ label, items }: { label: string; items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <button type="button" className="icon-btn" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="more" />
+      </button>
+      <div className={open ? "menu end pop open" : "menu end pop"} role="menu" inert={!open}>
+        {items.map((it) => (
+          <button
+            key={it.label}
+            type="button"
+            role="menuitem"
+            className={it.danger ? "danger" : undefined}
+            onClick={() => {
+              setOpen(false);
+              it.onSelect();
+            }}
+          >
+            <Icon name={it.icon} />
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 // Closes the surrounding Dialog with its exit animation (spec 015).

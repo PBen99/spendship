@@ -25,6 +25,8 @@ const ICONS: Record<NoticeKind, IconName> = {
   payment: "check",
   joined: "user",
   kept: "edit",
+  friend_request: "people",
+  friend_accepted: "people",
 };
 
 const GROUPS = ["Hôm nay", "Hôm qua", "Trước đó"] as const;

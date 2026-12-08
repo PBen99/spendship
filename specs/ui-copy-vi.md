@@ -59,7 +59,7 @@ Food = Ăn uống, Groceries = Đi chợ, Transport = Đi lại, Home = Nhà c�
 Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 
 ## Navigation and common
-- Bottom navigation: Trang chủ, Sổ, Thống kê, Cài đặt.
+- Bottom navigation: Trang chủ, Sổ, Thống kê, Bạn bè (spec 019), Cài đặt.
 - Back: "Quay lại". Loading: "Đang tải…". Retry: "Thử lại". Save changes: "Lưu thay đổi".
 - Offline: "Không kết nối được Spendship. Kiểm tra mạng rồi thử lại."
 - Other failure: "Đã có lỗi. Hãy thử lại."
@@ -439,3 +439,52 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Fields "Tên hiển thị" and "Tên người dùng" (messages as in spec 001); username hint "Bạn bè dùng
   tên này để mời bạn vào sổ."; email sub-line "Email: ‹email›".
 - Button "Lưu thay đổi"; success "Đã lưu hồ sơ."
+
+## Friends (spec 019)
+- Navigation item "Bạn bè"; label with requests "Bạn bè, ‹n› lời mời"; count "99+" above 99.
+- Page "Bạn bè": tabs "Bạn bè", "Lời mời" / "Lời mời (‹n›)".
+- Search field "Tìm theo tên hoặc @username"; no match "Không tìm thấy ai." with hint "Người dùng
+  ở chế độ Riêng tư không xuất hiện khi tìm kiếm."
+- Section "Gợi ý kết bạn"; sub-lines "Chung sổ ‹tên sổ›", "Chung ‹n› sổ", "@username"; buttons
+  "Kết bạn", "Ẩn".
+- Section "Bạn bè · ‹n›"; empty "Chưa có bạn bè" / "Tìm bạn theo tên người dùng, hoặc kết bạn với
+  người chung sổ ở phần gợi ý."; row menu label "Tùy chọn cho ‹tên›" with "Hủy kết bạn", "Chặn".
+- Relation buttons: "Kết bạn", "Đã gửi", "Chấp nhận", "Bạn bè".
+- Tab "Lời mời": sections "Đã nhận · ‹n›" ("Chấp nhận", "Từ chối", "Chặn") and "Đã gửi · ‹n›"
+  ("Thu hồi"); empty "Không có lời mời nào."
+- Errors: "Bạn đã gửi quá nhiều lời mời hôm nay. Hãy thử lại vào ngày mai.", "Lời mời này không còn
+  nữa.", "Không tìm thấy người dùng này."
+- Unfriend: "Hủy kết bạn với ‹tên›?" / "Hai bạn vẫn ở chung các sổ hiện có." with "Hủy kết bạn"
+  (danger) and "Giữ lại".
+- Block: "Chặn ‹tên›?" / "‹tên› sẽ không tìm thấy bạn và không gửi được lời mời kết bạn cho bạn.
+  Hai bạn vẫn ở chung các sổ hiện có." with "Chặn" (danger) and "Giữ lại".
+- Row "Đã chặn · ‹n›"; page "Đã chặn" with "Bỏ chặn"; empty "Bạn chưa chặn ai."
+- "Hồ sơ" section "Ai tìm thấy bạn": "Công khai" / "Ai cũng tìm thấy bạn và bạn có thể xuất hiện
+  trong gợi ý kết bạn."; "Chỉ qua username" / "Người khác chỉ tìm thấy bạn khi nhập đúng tên người
+  dùng."; "Riêng tư" / "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn."; saved "Đã
+  lưu."; offline "Cần kết nối mạng để đổi chế độ."
+- Notifications: "‹tên› muốn kết bạn với bạn" / "@‹username›"; "‹tên› đã chấp nhận lời mời kết
+  bạn" / "@‹username›".
+
+## Recurring expenses (spec 020)
+- Sheet options menu item (owner only): "Khoản chi định kỳ".
+- Page "Khoản chi định kỳ", sub-line "‹sổ›"; button "Thêm khoản định kỳ"; empty "Chưa có khoản chi
+  định kỳ" / "Tiền nhà, điện nước, gói cước… sẽ tự được thêm vào sổ khi đến hạn."; offline "Cần kết
+  nối mạng để sửa khoản định kỳ."
+- Row: schedule "Hàng ngày", "Hàng tháng · ngày 5", "Hàng năm · 15/3"; no amount "Điền khi đến hạn";
+  "Lần tới: T6 · 5/12"; badges "Đã tạm dừng", "Đã kết thúc".
+- Form titles "Khoản định kỳ mới" / "Sửa khoản định kỳ"; fields "Số tiền" (hint "Để trống nếu mỗi lần
+  một khác. Bạn sẽ được nhắc điền khi đến hạn."), "Nội dung", "Danh mục", "Ghi chú", "Lặp lại"
+  ("Hàng ngày", "Hàng tháng", "Hàng năm"), "Bắt đầu từ", "Kết thúc" ("Không kết thúc", "Vào ngày"),
+  "Người trả", "Chia tiền".
+- Form lines: "Khoản chưa có số tiền chỉ chia đều được.", "Tháng nào không có ngày ‹n› sẽ dùng ngày
+  cuối tháng.", "Năm không nhuận sẽ dùng ngày 28/2."
+- Form errors: "Ngày bắt đầu không được trước hôm nay.", "Ngày kết thúc phải sau ngày bắt đầu.",
+  "Hãy sửa người trả và cách chia trước khi tiếp tục."
+- Buttons: "Tạo khoản định kỳ", "Lưu thay đổi", "Tạm dừng", "Tiếp tục", "Xóa".
+- Delete: "Xóa khoản định kỳ ‹nội dung›?" / "Các khoản chi đã tạo vẫn ở lại trong sổ. Sẽ không có
+  khoản mới." with "Xóa" (danger) and "Giữ lại".
+- Expense: repeat icon label "Khoản chi định kỳ"; history "Tự tạo từ khoản định kỳ".
+- Notifications: "Đã thêm ‹nội dung› định kỳ" / "‹số tiền› · ‹sổ›"; "Đến hạn ‹nội dung›: hãy điền
+  số tiền" / "Khoản nháp · ‹sổ›"; "Đã tạm dừng ‹nội dung› định kỳ" / "‹tên› không còn trong sổ ·
+  ‹sổ›".

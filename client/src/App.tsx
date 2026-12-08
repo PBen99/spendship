@@ -10,6 +10,7 @@ import { SyncConflict } from "./pages/SyncConflict";
 import { GuestView } from "./pages/GuestView";
 import { Join } from "./pages/Join";
 import { waitingReturn } from "./join";
+import { BlockedPage, Friends } from "./pages/Friends";
 import { Home } from "./pages/Home";
 import { Notifications } from "./pages/Notifications";
 import { PaymentInfo } from "./pages/PaymentInfo";
@@ -67,6 +68,8 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/expenses/:id/edit", EditExpense, 3],
   ["/expenses/:id/conflict", SyncConflict, 3],
   ["/stats", Stats, 0],
+  ["/friends", Friends, 0],
+  ["/friends/blocked", BlockedPage, 1],
   ["/settings", Settings, 0],
   ["/notifications", Notifications, 1],
   ["/settings/password", PasswordPage, 1],

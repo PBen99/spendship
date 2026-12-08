@@ -4,6 +4,7 @@ import { originCheck } from "./middleware/origin";
 import { auth } from "./routes/auth";
 import { balances } from "./routes/balances";
 import { buddy } from "./routes/buddy";
+import { friends } from "./routes/friends";
 import { google } from "./routes/google";
 import { invites } from "./routes/invites";
 import { links } from "./routes/links";
@@ -41,5 +42,6 @@ app.route("/api", links);
 app.route("/api", view);
 app.route("/api", invites);
 app.route("/api", notices);
+app.route("/api", friends);
 
 export default app;

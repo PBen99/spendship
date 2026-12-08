@@ -181,7 +181,7 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .buddy img { pointer-events: none; -webkit-user-drag: none; }
 .settings-sub { display: block; font-size: .76rem; color: var(--muted); margin-top: 2px; }
 
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; max-width: 440px; margin: 0 auto; z-index: 10; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; max-width: 440px; margin: 0 auto; z-index: 10; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
 .bottom-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 12px; font-size: .72rem; text-decoration: none; color: var(--muted); }
 .bottom-nav a[aria-current="page"] { color: var(--primary-text); font-weight: 600; }
 
@@ -676,3 +676,20 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .notice-empty h2 { margin: 4px 0 0; font-size: 1.05rem; font-weight: 600; }
 .notice-empty p { margin: 0; font-size: .85rem; color: var(--muted); }
 .notice-empty-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--positive-soft); color: var(--positive); }
+
+/* Friends (spec 019). */
+.nav-icon { position: relative; display: inline-flex; }
+.nav-badge { position: absolute; top: -5px; left: calc(100% - 8px); min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--negative); color: #ffffff; font-size: .6rem; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); }
+.friend-row .friend-avatar { width: 40px; height: 40px; font-size: .82rem; }
+.friend-row .menu-wrap .icon-btn { width: 40px; height: 40px; }
+.friends-section { display: flex; flex-direction: column; gap: 10px; }
+.friends-empty { padding: 20px 8px; text-align: center; }
+.friends-empty h3 { margin: 0 0 4px; font-size: .95rem; font-weight: 600; }
+.friends-empty p { margin: 0; font-size: .8rem; color: var(--muted); }
+.friends-blocked-row { padding: 0 4px; border-top: 1px solid var(--line); border-bottom: 0; color: var(--muted); }
+.menu button.danger { color: var(--negative); }
+/* A row menu pops open and closed (spec 015); it stays mounted and inert while closed. */
+.menu.pop { top: 44px; transform-origin: top right; opacity: 0; transform: translateY(-4px) scale(.96); visibility: hidden;
+  transition: opacity .16s ease, transform .22s var(--ease-out), visibility 0s linear .22s; }
+.menu.pop.open { opacity: 1; transform: none; visibility: visible; transition: opacity .16s ease, transform .22s var(--ease-out), visibility 0s; }
+.visibility-list { border-bottom: 0; padding-top: 4px; }
