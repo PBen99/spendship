@@ -6,6 +6,7 @@ import { avatarFromFile, UnreadableImage } from "../avatarImage";
 import { Alert, Avatar, ConfirmDialog, Field, Icon, useSessionGuard } from "../components";
 import { useOffline } from "../device";
 import { Link } from "../router";
+import type { Visibility } from "@shared/friends";
 
 type Check = { state: "idle" | "checking" | "ok" } | { state: "bad"; reason: string };
 
@@ -196,6 +197,7 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
           </button>
         </div>
       </form>
+      <VisibilityPicker user={user} setUser={setUser} />
       {confirm ? (
         <ConfirmDialog
           title="Xóa ảnh đại diện?"
@@ -208,5 +210,73 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
         />
       ) : null}
     </main>
+  );
+}
+
+const MODES: { id: Visibility; label: string; sub: string; icon: "globe" | "user" | "lock" }[] = [
+  { id: "public", label: "Công khai", sub: "Ai cũng tìm thấy bạn và bạn có thể xuất hiện trong gợi ý kết bạn.", icon: "globe" },
+  { id: "unlisted", label: "Chỉ qua username", sub: "Người khác chỉ tìm thấy bạn khi nhập đúng tên người dùng.", icon: "user" },
+  { id: "private", label: "Riêng tư", sub: "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn.", icon: "lock" },
+];
+
+/** "Ai tìm thấy bạn" (spec 019): saved as soon as a mode is picked. */
+function VisibilityPicker({ user, setUser }: { user: User; setUser: (u: User) => void }) {
+  const guard = useSessionGuard();
+  const offline = useOffline();
+  const [saving, setSaving] = useState<Visibility | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const current = saving ?? user.visibility;
+
+  async function pick(visibility: Visibility) {
+    if (visibility === user.visibility) return;
+    setSaving(visibility);
+    setSaved(false);
+    setFailed(null);
+    try {
+      const res = await api<{ user: User }>("/api/me/profile", { method: "PATCH", body: { visibility } });
+      setUser({ ...res.user, avatarUrl: user.avatarUrl });
+      setSaved(true);
+    } catch (err) {
+      if (!guard(err)) setFailed(failureText(err));
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  return (
+    <section className="settings-group" aria-labelledby="pf-visibility">
+      <h2 id="pf-visibility" className="settings-label">
+        Ai tìm thấy bạn
+      </h2>
+      <div className="persona-list visibility-list" role="radiogroup" aria-labelledby="pf-visibility">
+        {MODES.map((m) => (
+          <label key={m.id} className={m.id === current ? "persona-option selected" : "persona-option"}>
+            <input
+              type="radio"
+              className="sr-only"
+              name="visibility"
+              checked={m.id === current}
+              disabled={offline || saving !== null}
+              onChange={() => void pick(m.id)}
+            />
+            <span className="theme-icon">
+              <Icon name={m.icon} />
+            </span>
+            <span>
+              <b>{m.label}</b>
+              <span className="settings-sub">{m.sub}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {offline ? <p className="offline-note">Cần kết nối mạng để đổi chế độ.</p> : null}
+      {saved ? (
+        <p className="help ok" role="status">
+          Đã lưu.
+        </p>
+      ) : null}
+      {failed ? <Alert>{failed}</Alert> : null}
+    </section>
   );
 }

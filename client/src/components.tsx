@@ -16,6 +16,7 @@ import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
 import { ApiError, failureText } from "./api";
 import { balanceTone, signedMoney } from "./balances";
+import { useFriends } from "./friends";
 import { useAuth } from "./auth";
 import { reducedMotion } from "./motion";
 import { Link, navigate } from "./router";
@@ -54,9 +55,18 @@ export type IconName =
   | "sync"
   | "phone"
   | "bell"
-  | "handshake";
+  | "handshake"
+  | "people";
 
 const paths: Record<IconName, ReactNode> = {
+  people: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+      <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+      <path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -350,18 +360,33 @@ const NAV_ITEMS = [
   { key: "home", href: "/", label: "Trang chủ", icon: "home" },
   { key: "sheets", href: "/sheets", label: "Sổ", icon: "sheets" },
   { key: "stats", href: "/stats", label: "Thống kê", icon: "stats" },
+  { key: "friends", href: "/friends", label: "Bạn bè", icon: "people" },
   { key: "settings", href: "/settings", label: "Cài đặt", icon: "settings" },
 ] as const;
 
 export function BottomNav({ current }: { current: (typeof NAV_ITEMS)[number]["key"] }) {
+  // Received friend requests (spec 019) show as a count on "Bạn bè".
+  const requests = useFriends().data?.received.length ?? 0;
+  const count = requests > 99 ? "99+" : String(requests);
   return (
     <nav className="bottom-nav" aria-label="Điều hướng chính">
-      {NAV_ITEMS.map((it) => (
-        <Link key={it.key} href={it.href} aria-current={it.key === current ? "page" : undefined}>
-          <Icon name={it.icon} />
-          {it.label}
-        </Link>
-      ))}
+      {NAV_ITEMS.map((it) => {
+        const badge = it.key === "friends" && requests > 0;
+        return (
+          <Link
+            key={it.key}
+            href={it.href}
+            aria-current={it.key === current ? "page" : undefined}
+            aria-label={badge ? `Bạn bè, ${count} lời mời` : undefined}
+          >
+            <span className="nav-icon">
+              <Icon name={it.icon} />
+              {badge ? <span className="nav-badge" aria-hidden="true">{count}</span> : null}
+            </span>
+            {it.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import type { Visibility } from "@shared/friends";
 import { deviceDelete, deviceEntries, deviceKeys, deviceSet, setOffline } from "./device";
 
 // JSON calls to the same-origin API. Non-2xx answers throw ApiError carrying the response body.
@@ -61,6 +62,8 @@ export type User = {
   hasGoogle: boolean;
   /** The profile picture (spec 018), or null to show initials. */
   avatarUrl: string | null;
+  /** Who can find the account (spec 019). */
+  visibility: Visibility;
 };
 export type FieldErrors = Partial<Record<string, string>>;
 
