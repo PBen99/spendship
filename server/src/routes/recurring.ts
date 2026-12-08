@@ -4,20 +4,23 @@ import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import type { RuleRow } from "../lib/recurring";
 import { requireUser } from "../middleware/require-user";
-import { vietnamDay } from "../shared/dates";
+import { vietnamDay, vietnamTime } from "../shared/dates";
 import { PAYER_MESSAGE } from "../shared/participants";
 import {
   RECURRING_MESSAGES,
-  dueFrom,
+  nextAt,
   validateRuleBody,
   type RecurringRule,
   type RuleFields,
   type RuleSplit,
+  type VietnamNow,
 } from "../shared/recurring";
 import { SPLIT_MESSAGES, isBalanced, parseSplit, resolveSplit } from "../shared/splits";
 import { allows, loadSheet, sheetOrder, type SheetAccess } from "./access";
 import { loadSplitContext } from "./expense-splits";
 import { touchSheet } from "./sheets";
+
+const vietnamNow = (ms: number): VietnamNow => ({ day: vietnamDay(ms), time: vietnamTime(ms) });
 
 type ShareRow = { rule_id: string; participant_id: string; amount: number | null; removed_at: number | null };
 
@@ -70,6 +73,7 @@ function toRule(r: RuleRow, shares: readonly ShareRow[]): RecurringRule {
     split,
     frequency: r.frequency,
     startOn: r.start_on,
+    atTime: r.at_time,
     endOn: r.end_on,
     nextOn: r.next_on,
     paused: r.paused_at !== null,
@@ -81,9 +85,9 @@ function toRule(r: RuleRow, shares: readonly ShareRow[]): RecurringRule {
 type Checked = { ok: true; fields: RuleFields; paidBy: string; split: RuleSplit } | { ok: false; errors: Record<string, string> };
 
 /** The body as a rule of `sheet`: its fields, payer and split, or the messages per field. */
-async function checkBody(c: AppContext, sheet: SheetAccess, body: Record<string, unknown>, keptStart: string | null): Promise<Checked> {
+async function checkBody(c: AppContext, sheet: SheetAccess, body: Record<string, unknown>, kept: RuleRow | null): Promise<Checked> {
   const db = c.env.DB;
-  const checked = validateRuleBody(body, vietnamDay(Date.now()), keptStart);
+  const checked = validateRuleBody(body, vietnamNow(Date.now()), kept && { startOn: kept.start_on, atTime: kept.at_time });
   if (!checked.ok) return checked;
   const f = checked.value;
   const ctx = await loadSplitContext(db, sheet.id, null);
@@ -138,11 +142,11 @@ recurring.get("/sheets/:id/recurring", async (c) => {
   if (!sheet) return notFound(c);
   const { results } = await c.env.DB.prepare("SELECT * FROM recurring_rules WHERE sheet_id = ?").bind(sheet.id).all<RuleRow>();
   const shares = await sharesOf(c.env.DB, results.map((r) => r.id));
-  // The nearest next date first; paused and ended ones last.
+  // The nearest next moment first; paused and ended ones last.
   const rank = (r: RecurringRule) => (r.paused || r.ended ? 1 : 0);
   const rules = results
     .map((r) => toRule(r, shares))
-    .sort((a, b) => rank(a) - rank(b) || a.nextOn.localeCompare(b.nextOn) || a.item.localeCompare(b.item));
+    .sort((a, b) => rank(a) - rank(b) || a.nextOn.localeCompare(b.nextOn) || a.atTime.localeCompare(b.atTime) || a.item.localeCompare(b.item));
   return c.json({ rules });
 });
 
@@ -158,11 +162,11 @@ recurring.post("/sheets/:id/recurring", async (c) => {
   await db.batch([
     db
       .prepare(
-        `INSERT INTO recurring_rules (id, sheet_id, item, category, amount, note, paid_by, split_method, frequency, start_on, end_on,
-                                      next_on, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO recurring_rules (id, sheet_id, item, category, amount, note, paid_by, split_method, frequency, start_on, at_time,
+                                      end_on, next_on, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, sheet.id, f.item, f.category, f.amount, f.note, paidBy, methodOf(split), f.frequency, f.startOn, f.endOn, f.startOn, now, now),
+      .bind(id, sheet.id, f.item, f.category, f.amount, f.note, paidBy, methodOf(split), f.frequency, f.startOn, f.atTime, f.endOn, f.startOn, now, now),
     ...shareWrites(db, id, split),
     touchSheet(db, sheet.id, now),
   ]);
@@ -182,7 +186,6 @@ recurring.patch("/recurring/:id", async (c) => {
   const db = c.env.DB;
   const body = await readJson(c);
   const now = Date.now();
-  const today = vietnamDay(now);
 
   // "Tạm dừng" / "Tiếp tục".
   if (Object.keys(body).length === 1 && typeof body.paused === "boolean") {
@@ -199,8 +202,8 @@ recurring.patch("/recurring/:id", async (c) => {
       ]);
       const broken = !payer || payer.removed_at !== null || shares.some((s) => s.removed_at !== null);
       if (broken) return c.json({ errors: { form: RECURRING_MESSAGES.resume } }, 409);
-      // Dates missed while paused are not added: carry on from today.
-      const next = dueFrom(rule.frequency, rule.start_on, today);
+      // Dates missed while paused are not added: carry on from the next moment ahead.
+      const next = nextAt(rule.frequency, rule.start_on, rule.at_time, vietnamNow(now));
       await db.prepare("UPDATE recurring_rules SET paused_at = NULL, pause_reason = NULL, next_on = ?, updated_at = ? WHERE id = ?")
         .bind(next, now, rule.id)
         .run();
@@ -208,19 +211,19 @@ recurring.patch("/recurring/:id", async (c) => {
     return c.json({ rule: await ruleJson(db, rule.id) });
   }
 
-  const checked = await checkBody(c, sheet, body, rule.start_on);
+  const checked = await checkBody(c, sheet, body, rule);
   if (!checked.ok) return c.json({ errors: checked.errors }, 400);
   const { fields: f, paidBy, split } = checked;
-  // A new start or schedule starts over from the new start; otherwise the next date stays.
-  const reschedule = f.startOn !== rule.start_on || f.frequency !== rule.frequency;
-  const next = reschedule ? dueFrom(f.frequency, f.startOn, today) : rule.next_on;
+  // A new start, schedule or time starts over from the next moment ahead; otherwise the next date stays.
+  const reschedule = f.startOn !== rule.start_on || f.frequency !== rule.frequency || f.atTime !== rule.at_time;
+  const next = reschedule ? nextAt(f.frequency, f.startOn, f.atTime, vietnamNow(now)) : rule.next_on;
   await db.batch([
     db
       .prepare(
         `UPDATE recurring_rules SET item = ?, category = ?, amount = ?, note = ?, paid_by = ?, split_method = ?, frequency = ?,
-                start_on = ?, end_on = ?, next_on = ?, updated_at = ? WHERE id = ?`,
+                start_on = ?, at_time = ?, end_on = ?, next_on = ?, updated_at = ? WHERE id = ?`,
       )
-      .bind(f.item, f.category, f.amount, f.note, paidBy, methodOf(split), f.frequency, f.startOn, f.endOn, next, now, rule.id),
+      .bind(f.item, f.category, f.amount, f.note, paidBy, methodOf(split), f.frequency, f.startOn, f.atTime, f.endOn, next, now, rule.id),
     ...shareWrites(db, rule.id, split),
   ]);
   return c.json({ rule: await ruleJson(db, rule.id) });

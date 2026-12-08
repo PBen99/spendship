@@ -15,6 +15,11 @@ export function vietnamDay(ms: number): string {
   return new Date(ms + VIETNAM_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** The time of day in Vietnam of an instant, as HH:MM. */
+export function vietnamTime(ms: number): string {
+  return new Date(ms + VIETNAM_OFFSET_MS).toISOString().slice(11, 16);
+}
+
 /** Epoch ms of 00:00 in Vietnam on the day of `ms`. */
 export function vietnamDayStart(ms: number): number {
   return Math.floor((ms + VIETNAM_OFFSET_MS) / DAY_MS) * DAY_MS - VIETNAM_OFFSET_MS;

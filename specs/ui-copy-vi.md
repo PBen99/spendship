@@ -489,3 +489,9 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Notifications: "Đã thêm ‹nội dung› định kỳ" / "‹số tiền› · ‹sổ›"; "Đến hạn ‹nội dung›: hãy điền
   số tiền" / "Khoản nháp · ‹sổ›"; "Đã tạm dừng ‹nội dung› định kỳ" / "‹tên› không còn trong sổ ·
   ‹sổ›".
+
+## Recurring expenses: weekly and time (spec 021)
+- "Lặp lại" adds "Hàng tuần" (after "Hàng ngày"); row schedule "Hàng tuần · Thứ Hai".
+- Field "Giờ" next to "Bắt đầu từ"; schedules and next dates end with the time: "Hàng ngày · 8:00",
+  "Lần tới: T6 · 5/12 · 8:00".
+- Errors: "Giờ này đã qua. Chọn giờ muộn hơn.", "Nhập giờ hợp lệ."

@@ -3,10 +3,10 @@ import { splitWrites } from "../routes/expense-splits";
 import { expenseNotices } from "../routes/notices";
 import { ownerParticipant, sheetOrder } from "../routes/access";
 import { touchSheet } from "../routes/sheets";
-import { vietnamDay } from "../shared/dates";
+import { vietnamDay, vietnamTime } from "../shared/dates";
 import type { Category } from "../shared/expense";
 import { formatMoney } from "../shared/money";
-import { datesDue, type Frequency } from "../shared/recurring";
+import { datesDue, type Frequency, type VietnamNow } from "../shared/recurring";
 import { splitEqually, type Share, type SplitMethod } from "../shared/splits";
 import { notice, noticeWrites, sheetPeople, type NewNotice } from "./notify";
 
@@ -22,6 +22,7 @@ export type RuleRow = {
   split_method: SplitMethod;
   frequency: Frequency;
   start_on: string;
+  at_time: string;
   end_on: string | null;
   next_on: string;
   paused_at: number | null;
@@ -48,29 +49,30 @@ function sharesFor(rule: DueRule, people: { participant_id: string; amount: numb
 }
 
 /**
- * Adds every due date of every active rule up to today (Vietnam), each rule in one batch, and returns
- * the stored notifications to push. A date already in `recurring_runs` is never added again, so two
- * runs on the same day add nothing twice.
+ * Adds every due date of every active rule whose moment has come (Vietnam: before today, or today at
+ * or after the rule's time), each rule in one batch, and returns the stored notifications to push. A
+ * date already in `recurring_runs` is never added again, so overlapping runs add nothing twice.
  */
 export async function runRecurring(db: D1Database, now: number): Promise<NewNotice[]> {
-  const today = vietnamDay(now);
+  const at: VietnamNow = { day: vietnamDay(now), time: vietnamTime(now) };
   const { results: rules } = await db
     .prepare(
       `SELECT r.*, s.owner_id AS owner_id FROM recurring_rules r JOIN sheets s ON s.id = r.sheet_id
-        WHERE r.paused_at IS NULL AND r.next_on <= ? AND (r.end_on IS NULL OR r.next_on <= r.end_on)`,
+        WHERE r.paused_at IS NULL AND r.next_on <= ?1 AND (r.next_on < ?1 OR r.at_time <= ?2)
+          AND (r.end_on IS NULL OR r.next_on <= r.end_on)`,
     )
-    .bind(today)
+    .bind(at.day, at.time)
     .all<DueRule>();
   const told: NewNotice[] = [];
-  for (const rule of rules) told.push(...(await runRule(db, rule, today, now)));
+  for (const rule of rules) told.push(...(await runRule(db, rule, at, now)));
   return told;
 }
 
 /** One rule's due dates in one batch; returns the notifications of the dates this run added. */
-async function runRule(db: D1Database, rule: DueRule, today: string, now: number): Promise<NewNotice[]> {
+async function runRule(db: D1Database, rule: DueRule, at: VietnamNow, now: number): Promise<NewNotice[]> {
   const { dates, next } = datesDue(
-    { frequency: rule.frequency, startOn: rule.start_on, endOn: rule.end_on, nextOn: rule.next_on },
-    today,
+    { frequency: rule.frequency, startOn: rule.start_on, atTime: rule.at_time, endOn: rule.end_on, nextOn: rule.next_on },
+    at,
   );
   if (dates.length === 0) return [];
   const [{ results: people }, sheet] = await Promise.all([

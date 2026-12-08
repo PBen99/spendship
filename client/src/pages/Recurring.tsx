@@ -1,9 +1,10 @@
 // Spec 020: the owner's recurring expenses of a sheet: the list and the form.
 import { useState, type FormEvent } from "react";
-import { vietnamDay } from "@shared/dates";
+import { addDays, isDate, vietnamDay, vietnamTime } from "@shared/dates";
 import type { Category } from "@shared/expense";
 import { formatMoney, parseAmount } from "@shared/money";
 import {
+  DEFAULT_TIME,
   FREQUENCIES,
   FREQUENCY_LABELS,
   RECURRING_MESSAGES,
@@ -11,6 +12,7 @@ import {
   ruleParticipants,
   scheduleLabel,
   shortMonthLine,
+  startErrors,
   validateRuleBody,
   type Frequency,
   type RecurringRule,
@@ -90,11 +92,11 @@ export function RecurringList({ params }: { params: Params }) {
                 </span>
                 <div>
                   <div className="member-name">{r.item}</div>
-                  <div className="member-sub">{scheduleLabel(r.frequency, r.startOn)}</div>
+                  <div className="member-sub">{scheduleLabel(r.frequency, r.startOn, r.atTime)}</div>
                   {r.paused || r.ended ? (
                     <span className="member-badge">{r.paused ? "Đã tạm dừng" : "Đã kết thúc"}</span>
                   ) : (
-                    <div className="member-sub">{nextLabel(r.nextOn, today)}</div>
+                    <div className="member-sub">{nextLabel(r.nextOn, today, r.atTime)}</div>
                   )}
                 </div>
                 <div className={`recurring-amount${r.amount === null ? " open" : ""}`}>
@@ -105,7 +107,7 @@ export function RecurringList({ params }: { params: Params }) {
           ))}
         </ul>
       )}
-      <button className="btn" type="button" disabled={offline} onClick={() => navigate(`${listPath(id)}/new`)}>
+      <button className="btn primary" type="button" disabled={offline} onClick={() => navigate(`${listPath(id)}/new`)}>
         <Icon name="plus" />
         Thêm khoản định kỳ
       </button>
@@ -144,6 +146,9 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
   const guard = useSessionGuard();
   const offline = useOffline();
   const today = vietnamDay(Date.now());
+  /** Now in Vietnam, read fresh: the form may stay open past a time. */
+  const vietnamNow = () => ({ day: vietnamDay(Date.now()), time: vietnamTime(Date.now()) });
+  const kept = rule && { startOn: rule.startOn, atTime: rule.atTime };
   const owner = people.find((p) => p.isOwner) ?? people[0];
   const shared = people.length > 1;
   const [amount, setAmount] = useState(rule?.amount ? String(rule.amount) : "");
@@ -151,7 +156,9 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
   const [category, setCategory] = useState<Category | null>(rule?.category ?? null);
   const [note, setNote] = useState(rule?.note ?? "");
   const [frequency, setFrequency] = useState<Frequency>(rule?.frequency ?? "monthly");
-  const [startOn, setStartOn] = useState(rule?.startOn ?? today);
+  // A new rule starts at 08:00 today, or tomorrow once 08:00 has passed.
+  const [startOn, setStartOn] = useState(rule?.startOn ?? (vietnamTime(Date.now()) <= DEFAULT_TIME ? today : addDays(today, 1)));
+  const [atTime, setAtTime] = useState(rule?.atTime ?? DEFAULT_TIME);
   const [ends, setEnds] = useState(rule?.endOn != null);
   const [endOn, setEndOn] = useState(rule?.endOn ?? "");
   const [payer, setPayer] = useState(rule?.paidBy ?? owner?.id ?? null);
@@ -170,6 +177,14 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
   const parsedAmount = amount.trim() === "" ? null : parseAmount(amount);
   const amountValue = parsedAmount?.ok ? parsedAmount.minor : null;
   const monthLine = shortMonthLine(frequency, startOn);
+
+  /** Says at once when the picked start date and time are before now. */
+  function checkStart(date: string, time: string) {
+    setErrors((e) => {
+      const { startOn: _s, atTime: _t, endOn: _e, ...rest } = e;
+      return isDate(date) && /^\d{2}:\d{2}$/.test(time) ? { ...rest, ...startErrors(date, time, vietnamNow(), kept) } : rest;
+    });
+  }
 
   function fail(err: unknown) {
     if (guard(err)) return;
@@ -190,6 +205,7 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
       note,
       frequency,
       startOn,
+      atTime,
       endOn: ends ? endOn || null : null,
       paidBy: shared ? payer : undefined,
       split,
@@ -208,7 +224,7 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
   function submit(e: FormEvent) {
     e.preventDefault();
     // The server's own checks, without the amount: the form parses its text itself.
-    const checked = validateRuleBody({ item, category, frequency, startOn, endOn: ends ? endOn || null : null }, today, rule?.startOn ?? null);
+    const checked = validateRuleBody({ item, category, frequency, startOn, atTime, endOn: ends ? endOn || null : null }, vietnamNow(), kept);
     const found: FieldErrors = checked.ok ? {} : { ...checked.errors };
     if (parsedAmount && !parsedAmount.ok) found.amount = parsedAmount.error;
     if (shared && amountValue === null && chosen.length === 0) found.split = SPLIT_MESSAGES.none;
@@ -362,20 +378,34 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
         {errors.frequency ? <FieldError id="rc-freq-help">{errors.frequency}</FieldError> : null}
       </div>
 
-      <Field
-        id="rc-start"
-        label="Bắt đầu từ"
-        icon="calendar"
-        type="date"
-        min={rule ? undefined : today}
-        value={startOn}
-        error={errors.startOn}
-        help={monthLine ?? undefined}
-        onChange={(e) => {
-          setStartOn(e.target.value);
-          clear("startOn", "endOn");
-        }}
-      />
+      <div className="field-pair">
+        <Field
+          id="rc-start"
+          label="Bắt đầu từ"
+          icon="calendar"
+          type="date"
+          min={kept && kept.startOn < today ? kept.startOn : today}
+          value={startOn}
+          error={errors.startOn}
+          onChange={(e) => {
+            setStartOn(e.target.value);
+            checkStart(e.target.value, atTime);
+          }}
+        />
+        <Field
+          id="rc-time"
+          label="Giờ"
+          icon="clock"
+          type="time"
+          value={atTime}
+          error={errors.atTime}
+          onChange={(e) => {
+            setAtTime(e.target.value);
+            checkStart(startOn, e.target.value);
+          }}
+        />
+      </div>
+      {monthLine ? <p className="help field-pair-help">{monthLine}</p> : null}
 
       <div className="field">
         <span className="label" id="rc-end">
@@ -470,7 +500,7 @@ function RuleEditor({ sheetId, people, rule }: { sheetId: string; people: Partic
         }}
       />
 
-      <button className="btn" type="submit" disabled={busy || offline}>
+      <button className="btn primary" type="submit" disabled={busy || offline}>
         {rule ? "Lưu thay đổi" : "Tạo khoản định kỳ"}
       </button>
       {rule ? (

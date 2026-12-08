@@ -142,13 +142,13 @@ hand: they go to the owner although the rule is theirs. They are pushed like eve
 - [x] Typecheck, tests and build pass.
 
 ## Out of scope
-- Weekly or "every N days/months" schedules, several days per month, working days only.
+- Weekly schedules (added by spec 021), "every N days/months" schedules, several days per month, working days only.
 - Rules for anyone but the owner, and showing rules to members.
 - Creating a rule from the expense form ("Lặp lại" while adding an expense) or from an existing
   expense.
 - Reminders before the due date, and reminders for drafts that stay unfilled.
 - Backfilling dates before today, or dates missed while paused.
-- A different time than 08:00, or per-user time zones.
+- A different time than 08:00 (added by spec 021), or per-user time zones.
 
 ## Data model and API
 - Migration `0012_recurring.sql`:
