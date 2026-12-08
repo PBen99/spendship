@@ -85,7 +85,7 @@ export function keptNotices(
 type NoticeRow = {
   id: string;
   kind: NoticeKind;
-  sheet_id: string;
+  sheet_id: string | null;
   target_id: string;
   title: string;
   sub: string;

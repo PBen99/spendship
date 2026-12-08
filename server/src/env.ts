@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import type { Visibility } from "./shared/friends";
 
 export type Bindings = {
   DB: D1Database;
@@ -18,6 +19,8 @@ export type UserRow = {
   display_name: string;
   password_hash: string | null;
   google_sub: string | null;
+  /** Who can find the account (spec 019); every account has one. */
+  visibility: Visibility;
   /** The profile picture's version (spec 018), when the query selected it. */
   avatar_version?: number | null;
 };
@@ -34,6 +37,8 @@ export type PublicUser = {
   hasGoogle: boolean;
   /** `/api/avatars/‹id›/‹version›`, or null without a picture (spec 018). */
   avatarUrl: string | null;
+  /** Who can find the account (spec 019). */
+  visibility: Visibility;
 };
 
 export function avatarUrl(userId: string, version: number): string {
@@ -52,6 +57,7 @@ export function publicUser(row: UserRow): PublicUser {
     hasPassword: row.password_hash !== null,
     hasGoogle: row.google_sub !== null,
     avatarUrl: row.avatar_version ? avatarUrl(row.id, row.avatar_version) : null,
+    visibility: row.visibility ?? "unlisted",
   };
 }
 

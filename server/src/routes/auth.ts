@@ -71,6 +71,7 @@ auth.post("/auth/signup", async (c) => {
     display_name: displayName,
     password_hash: await hashPassword(password),
     google_sub: null,
+    visibility: "unlisted",
   };
   await insertUser(c.env.DB, user).run();
   await createSession(c, user.id);

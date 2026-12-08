@@ -267,6 +267,7 @@ google.post("/complete", async (c) => {
     display_name: pending.name.slice(0, 50),
     password_hash: null,
     google_sub: pending.google_sub,
+    visibility: "unlisted",
   };
   await c.env.DB.batch([
     insertUser(c.env.DB, user),

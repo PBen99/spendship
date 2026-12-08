@@ -4,6 +4,7 @@ import { readJson } from "../lib/json";
 import { normalizeUsername, str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { checkDisplayName, checkUsername } from "../shared/account";
+import { searchKey, VISIBILITIES, type Visibility } from "../shared/friends";
 
 /** The largest picture the server keeps; the client sends 256 × 256 px, well below it. */
 export const AVATAR_MAX_BYTES = 100 * 1024;
@@ -67,12 +68,14 @@ profile.patch("/me/profile", async (c) => {
   const me = c.var.user;
   const displayName = body.displayName === undefined ? me.display_name : str(body.displayName).trim();
   const username = body.username === undefined ? me.username : normalizeUsername(body.username);
+  const visibility = body.visibility === undefined ? me.visibility : (body.visibility as Visibility);
 
   const errors: FieldErrors = {};
   const nameError = checkDisplayName(displayName);
   if (nameError) errors.displayName = nameError;
   const usernameError = checkUsername(username);
   if (usernameError) errors.username = usernameError;
+  if (!VISIBILITIES.includes(visibility)) errors.visibility = "Chọn một chế độ.";
   if (Object.keys(errors).length) return c.json({ errors }, 400);
 
   if (username !== me.username) {
@@ -81,7 +84,14 @@ profile.patch("/me/profile", async (c) => {
   }
 
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE users SET display_name = ?, username = ? WHERE id = ?").bind(displayName, username, me.id),
+    // The search key (spec 019) follows the name and username; only public accounts are searched by it.
+    c.env.DB.prepare("UPDATE users SET display_name = ?, username = ?, visibility = ?, search_key = ? WHERE id = ?").bind(
+      displayName,
+      username,
+      visibility,
+      searchKey(`${displayName} ${username}`),
+      me.id,
+    ),
     // The owner participant's name follows the display name (spec 005), except in a sheet where
     // another active participant already has that name.
     c.env.DB.prepare(
@@ -92,5 +102,5 @@ profile.patch("/me/profile", async (c) => {
              AND lower(o.name) = lower(?))`,
     ).bind(displayName, me.id, displayName),
   ]);
-  return c.json({ user: publicUser({ ...me, display_name: displayName, username }) });
+  return c.json({ user: publicUser({ ...me, display_name: displayName, username, visibility }) });
 });

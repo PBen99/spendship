@@ -8,14 +8,15 @@ export type NewNotice = {
   id: string;
   userId: string;
   kind: NoticeKind;
-  sheetId: string;
+  /** Null for notifications about friends (spec 019). */
+  sheetId: string | null;
   /** The expense, payment or claim, or the participant who joined; pushes about it replace each other. */
   targetId: string;
   title: string;
   sub: string;
 };
 
-export function notice(kind: NoticeKind, userId: string, sheetId: string, targetId: string, title: string, sub: string): NewNotice {
+export function notice(kind: NoticeKind, userId: string, sheetId: string | null, targetId: string, title: string, sub: string): NewNotice {
   return { id: crypto.randomUUID(), userId, kind, sheetId, targetId, title, sub };
 }
 

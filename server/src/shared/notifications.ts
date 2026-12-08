@@ -1,12 +1,14 @@
 // Spec 010: notifications, shared by the server (push targets) and the client (the list).
 
-export type NoticeKind = "expense" | "claim" | "payment" | "joined" | "kept";
+/** `friend_request` and `friend_accepted` come from spec 019 and belong to no sheet. */
+export type NoticeKind = "expense" | "claim" | "payment" | "joined" | "kept" | "friend_request" | "friend_accepted";
 
 export type Notice = {
   id: string;
   kind: NoticeKind;
-  sheetId: string;
-  /** The expense, payment or claim, or the participant who joined. */
+  /** Null for notifications about friends (spec 019). */
+  sheetId: string | null;
+  /** The expense, payment or claim, the participant who joined, or the other user (friends). */
   targetId: string;
   title: string;
   sub: string;
@@ -20,8 +22,12 @@ export const NOTICE_LIMIT = 100;
 
 /** The page a notification opens. */
 export function noticeHref(n: Pick<Notice, "kind" | "sheetId" | "targetId">): string {
-  const sheet = `/sheets/${encodeURIComponent(n.sheetId)}`;
+  const sheet = `/sheets/${encodeURIComponent(n.sheetId ?? "")}`;
   switch (n.kind) {
+    case "friend_request":
+      return "/friends?tab=requests";
+    case "friend_accepted":
+      return "/friends";
     case "expense":
     case "kept":
       return `/expenses/${encodeURIComponent(n.targetId)}`;
