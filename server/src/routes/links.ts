@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { base64Url } from "../lib/crypto";
 import { notFound, readJson } from "../lib/json";
+import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
 import { requireUser } from "../middleware/require-user";
 import { PAYMENT_MESSAGES, paymentLimit } from "../shared/balances";
 import { vietnamDayStart } from "../shared/dates";
@@ -10,6 +11,7 @@ import { CLAIM_LIMIT_PER_DAY, CLAIM_MESSAGES, DEFAULT_EXPIRY, expiresAt, isExpir
 import type { Claim, ShareLink } from "../shared/types";
 import { sheetFor } from "./access";
 import { balanceOf, isSettled, participantBalances } from "./balance-queries";
+import { claimNotices } from "./notices";
 
 export type LinkRow = {
   token: string;
@@ -197,6 +199,7 @@ links.post("/sheets/:id/claims", async (c) => {
   if ((today ?? 0) >= CLAIM_LIMIT_PER_DAY) return c.json({ errors: { amount: CLAIM_MESSAGES.tooMany } }, 429);
 
   const claim: Claim = { id: crypto.randomUUID(), participantId: from.id, to: to.id, amount, createdAt: now };
+  const told = claimNotices(await sheetPeople(db, sheet.id), sheet.id, { id: claim.id, from: from.id, to: to.id, amount });
   await db.batch([
     db.prepare(closeClaims("replaced", "participant_id = ? AND to_participant = ?")).bind(now, from.id, to.id),
     db
@@ -205,7 +208,9 @@ links.post("/sheets/:id/claims", async (c) => {
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(claim.id, sheet.id, from.id, to.id, amount, userId, now),
+    ...noticeWrites(db, told, now),
   ]);
+  pushLater(c, told);
   return c.json({ claim }, 201);
 });
 

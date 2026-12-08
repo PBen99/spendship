@@ -6,6 +6,9 @@ export type Bindings = {
   AI?: { run(model: string, input: unknown, options?: unknown): Promise<unknown> };
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Web Push (spec 010): the VAPID key pair; the private key is a JWK as JSON. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
 };
 
 export type UserRow = {

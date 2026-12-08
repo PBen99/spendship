@@ -262,13 +262,21 @@ function ClaimButton({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const open = view.claims[person.id];
 
   if (open) {
     return (
-      <p className="guest-claimed">
-        Đã báo trả {formatMoney(open.amount)} · chờ {ownerName} xác nhận.
-      </p>
+      <>
+        <p className="guest-claimed">
+          Đã báo trả {formatMoney(open.amount)} · chờ {ownerName} xác nhận.
+        </p>
+        {sent ? (
+          <p className="help" role="status">
+            Cảm ơn bạn. {ownerName} sẽ nhận được thông báo và xác nhận khoản thanh toán.
+          </p>
+        ) : null}
+      </>
     );
   }
 
@@ -281,6 +289,7 @@ function ClaimButton({
         body: { participantId: person.id, amount },
       });
       setAsking(false);
+      setSent(true);
       reload();
     } catch (err) {
       setAsking(false);

@@ -1,4 +1,5 @@
 import { localToday, monthName, monthOf, prevMonth } from "@shared/dates";
+import { NoticeBell } from "./Notifications";
 import { formatMoney, percentChange } from "@shared/money";
 import type { Sheet, Summary } from "@shared/types";
 import { useApi } from "../api";
@@ -74,6 +75,7 @@ export function Home() {
           <div className="help">{ready && !hasSheets ? "Chào mừng" : "Chào mừng trở lại"}</div>
           <b>{user.displayName}</b>
         </div>
+        <NoticeBell />
       </div>
       {error ? (
         <LoadFailed

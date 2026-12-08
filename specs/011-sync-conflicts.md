@@ -1,6 +1,6 @@
 # 011 – Offline edits and sync conflicts
 
-Status: in progress
+Status: done
 
 ## Goal
 Spec 004 lets the user add expenses offline, but an expense the server already has can only be
@@ -107,13 +107,13 @@ Designs: `SyncConflict.dc.html` ("Xử lý xung đột"), and the "Trạng thái
 - [x] Typecheck, tests and build pass.
 
 ## Deviations from the design
-- No "An sẽ được thông báo về lựa chọn của bạn." until notifications exist (spec 010), and no
+- "An sẽ được thông báo về lựa chọn của bạn." came later with spec 010. No
   "Bản còn lại vẫn nằm trong lịch sử khoản chi.": history keeps which fields changed, not values.
 
 ## Out of scope
 - Status actions and deleting offline; offline changes to sheets, members, payments or settings.
 - Merging field by field; conflicts on payments or participants.
-- Telling the other person about the choice (spec 010).
+- Telling the other person about the choice (built in spec 010 for "Giữ bản của bạn").
 
 ## Data model and API
 - No migration. `PATCH /api/expenses/:id` accepts an optional `baseUpdatedAt` (the `updatedAt` the
@@ -133,4 +133,4 @@ Designs: `SyncConflict.dc.html` ("Xử lý xung đột"), and the "Trạng thái
 - [x] Sheet rows, expense page note, Settings status.
 - [x] "Xử lý xung đột" screen and its three choices.
 - [x] Copy in `ui-copy-vi.md`; update spec 004 and 009 notes that pointed here.
-- [ ] Manual check in the browser (two users, one offline); set `Status: done`.
+- [x] Manual check in the browser (two users, one offline); set `Status: done`.

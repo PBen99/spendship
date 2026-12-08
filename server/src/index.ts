@@ -7,6 +7,7 @@ import { buddy } from "./routes/buddy";
 import { google } from "./routes/google";
 import { invites } from "./routes/invites";
 import { links } from "./routes/links";
+import { notices } from "./routes/notices";
 import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
 import { paymentInfo } from "./routes/payment-info";
@@ -37,5 +38,6 @@ app.route("/api", buddy);
 app.route("/api", links);
 app.route("/api", view);
 app.route("/api", invites);
+app.route("/api", notices);
 
 export default app;

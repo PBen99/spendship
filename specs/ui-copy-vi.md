@@ -197,6 +197,27 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   đồng bộ" / "Giữ cả hai".
 - Settings "Trạng thái đồng bộ": "‹n› xung đột cần xử lý".
 
+## Notifications (spec 010)
+- Home bell: label "Thông báo" / "Thông báo, ‹n› chưa đọc"; count "99+" above 99.
+- Screen "Thông báo": tabs "Tất cả", "Chưa đọc" / "Chưa đọc (‹n›)"; link "Đánh dấu đã đọc hết";
+  groups "Hôm nay", "Hôm qua", "Trước đó"; times "hh:mm", "T2"…"T7", "CN", "d/m"; unread label
+  prefix "Chưa đọc: "; empty "Bạn đã xem hết" / "Khoản chi mới, thanh toán và lỗi đồng bộ sẽ hiện ở
+  đây."
+- Screen buttons: "Quay lại", "Cài đặt thông báo".
+- Items (title / sub-line): "‹tên› đã thêm ‹nội dung›" / "Phần của bạn ‹số tiền› · ‹sổ›" or "Bạn
+  đã trả · ‹sổ›"; "‹tên› báo đã trả bạn ‹số tiền›" / "Xác nhận để tất toán số dư · ‹sổ›"; "‹tên›
+  đã trả bạn ‹số tiền›" or "Bạn đã trả ‹tên› ‹số tiền›" / "Thanh toán · ‹sổ›"; "‹tên› đã tham gia ‹sổ›" / "Vai trò: Người chỉnh sửa"
+  or "Vai trò: Người xem"; "‹tên› đã giữ bản của mình cho ‹nội dung›" / "‹số tiền› · ‹sổ›"; local
+  conflict "‹nội dung› có 2 phiên bản" / "Chọn phiên bản cần giữ · ‹sổ›".
+- Settings section "Thông báo": switch "Thông báo đẩy", sub-line "Trên thiết bị này"; disabled
+  sub-lines "Bạn đã chặn thông báo. Hãy bật lại trong cài đặt của trình duyệt.", "Trên iPhone, hãy
+  thêm Spendship vào Màn hình chính để nhận thông báo.", "Trình duyệt này không hỗ trợ thông báo
+  đẩy."
+- Lines elsewhere: "‹A› sẽ nhận được thông báo." / "‹A› và ‹B› sẽ nhận được thông báo." (Ghi nhận
+  thanh toán); "Cảm ơn bạn. ‹chủ sổ› sẽ
+  nhận được thông báo và xác nhận khoản thanh toán." (read-only link); "‹tên› sẽ được thông báo về
+  lựa chọn của bạn." (Xử lý xung đột).
+
 ## Participants (spec 005)
 - Sheet type sub-line: "Chung · 4 thành viên" (shared), "Riêng tư" (private). Count "‹N› thành viên"
   includes the owner.
@@ -285,6 +306,8 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   account menu item "Thông tin thanh toán"; saved "Đã lưu thông tin thanh toán."
 - Payment info messages: "Chọn ngân hàng.", "Số tài khoản gồm 6–19 chữ số.", "Nhập tên chủ tài
   khoản.", "Tối đa 50 ký tự."
+- Bank dropdown (spec 018): placeholder "Chọn ngân hàng", search "Tìm ngân hàng", no match
+  "Không tìm thấy ngân hàng."
 - "Chia sẻ tóm tắt": title "Chia sẻ tóm tắt", intro "Dành cho người chưa có tài khoản. Dán vào bất
   kỳ cuộc trò chuyện nào.", switch "Kèm mã QR thanh toán" with "Vietcombank •••• 4821", preview
   label "Xem trước tin nhắn", text "Chuyến Đà Nẵng · tổng 6.400.000 ₫" then "• Huy trả Linh
@@ -363,7 +386,7 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Page title and tab: "Cài đặt". Sections: "Chung", "Tài khoản".
 - Account card sub-line: "‹tên người dùng› · tài khoản cục bộ" / "‹tên người dùng› · tài khoản Google".
 - Theme row: "Giao diện" with "Sáng" / "Tối" / "Theo hệ thống"; aria label
-  "Giao diện: ‹hiện tại›. Chạm để chuyển sang ‹tiếp theo›."
+  "Giao diện: ‹hiện tại›" (picker, spec 018).
 - Rows: "Đổi mật khẩu", "Thông tin thanh toán", "Đăng xuất". Home avatar link label: "Cài đặt".
 - Change password page: title "Đổi mật khẩu", fields "Mật khẩu hiện tại" and "Mật khẩu mới",
   button "Đổi mật khẩu". Wrong current password: "Mật khẩu hiện tại không đúng." Success:
@@ -407,3 +430,12 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   khác.", "Đã đặt mật khẩu."
 - Set password page: title "Đặt mật khẩu", lead "Đặt mật khẩu để đăng nhập bằng tên người dùng,
   ngoài Google.", field "Mật khẩu mới", button "Đặt mật khẩu".
+
+## Profile (spec 018)
+- Page and account-card link label: "Hồ sơ".
+- Avatar: "Đổi ảnh đại diện", "Xóa ảnh"; confirmation "Xóa ảnh đại diện?" with "Xóa" (danger) and
+  "Giữ lại"; success "Đã cập nhật ảnh đại diện."; unreadable file "Không đọc được ảnh này. Hãy chọn
+  ảnh khác."; offline hint "Cần kết nối mạng để đổi ảnh."
+- Fields "Tên hiển thị" and "Tên người dùng" (messages as in spec 001); username hint "Bạn bè dùng
+  tên này để mời bạn vào sổ."; email sub-line "Email: ‹email›".
+- Button "Lưu thay đổi"; success "Đã lưu hồ sơ."

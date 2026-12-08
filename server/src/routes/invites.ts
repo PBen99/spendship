@@ -1,5 +1,7 @@
 // Invite links, claiming a spot and leaving a sheet (spec 009).
 import { Hono } from "hono";
+import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
+import { joinedNotices } from "./notices";
 import type { AppContext, AppEnv } from "../env";
 import { base64Url } from "../lib/crypto";
 import { notFound, readJson } from "../lib/json";
@@ -185,6 +187,8 @@ invites.post("/invites/:token/claim", async (c) => {
   const { participantId } = await readJson(c);
   if (typeof participantId !== "string") return c.json({ error: "bad_request" }, 400);
   const userId = c.var.user.id;
+  // Spec 010: the owner hears of it once the spot is really this user's.
+  const told = joinedNotices(await sheetPeople(db, invite.sheet_id), invite.sheet_id, participantId, invite.role);
   // Every condition sits in the UPDATE, so two people claiming at once cannot both win.
   let results: D1Result[];
   try {
@@ -207,11 +211,16 @@ invites.post("/invites/:token/claim", async (c) => {
         )
         .bind(now, userId, token, participantId),
       touchSheet(db, invite.sheet_id, now),
+      ...noticeWrites(db, told, now, {
+        sql: "EXISTS (SELECT 1 FROM participants WHERE id = ? AND user_id = ?)",
+        binds: [participantId, userId],
+      }),
     ]);
   } catch {
     return c.json({ error: "taken" }, 409);
   }
   if ((results[0]?.meta.changes ?? 0) === 0) return c.json({ error: "taken" }, 409);
+  pushLater(c, told);
   return c.json({ sheetId: invite.sheet_id });
 });
 

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api, ApiError, clearApiCache, isNetworkFailure, openDeviceCopy, type User } from "./api";
 import { deviceDelete, deviceGet, deviceSet } from "./device";
 import { forgetUser, openPending, syncNow } from "./sync";
+import { disablePush } from "./notifications";
 
 type AuthState = {
   user: User | null;
@@ -58,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Spec 010: this device stops getting the user's pushes.
+    await disablePush().catch(() => {});
     await api("/api/auth/signout", { method: "POST" });
     const stored = await deviceGet<User>("user");
     clearApiCache();

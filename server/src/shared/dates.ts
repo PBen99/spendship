@@ -89,10 +89,8 @@ export function longDate(date: string): string {
 export function updatedTime(ms: number, now: Date = new Date()): string {
   const d = new Date(ms);
   const time = `${d.getHours()}:${pad(d.getMinutes())}`;
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
   if (localToday(d) === localToday(now)) return `hôm nay ${time}`;
-  if (localToday(d) === localToday(yesterday)) return `hôm qua ${time}`;
+  if (localToday(d) === localToday(dayBefore(now))) return `hôm qua ${time}`;
   return `${d.getDate()}/${d.getMonth() + 1} ${time}`;
 }
 
@@ -107,6 +105,30 @@ export function eventTime(ms: number, now: Date = new Date()): string {
 export function savedTime(ms: number): string {
   const d = new Date(ms);
   return `${d.getDate()}/${d.getMonth() + 1}, ${d.getHours()}:${pad(d.getMinutes())}`;
+}
+
+/** The day before `now`, in local time. */
+function dayBefore(now: Date): Date {
+  const d = new Date(now);
+  d.setDate(now.getDate() - 1);
+  return d;
+}
+
+/** The day group of a notification (spec 010), in local time. */
+export function noticeGroup(ms: number, now: Date = new Date()): "Hôm nay" | "Hôm qua" | "Trước đó" {
+  const day = localToday(new Date(ms));
+  if (day === localToday(now)) return "Hôm nay";
+  return day === localToday(dayBefore(now)) ? "Hôm qua" : "Trước đó";
+}
+
+/** "9:12" today, "T5" within the last 7 days, otherwise "1/11": when a notification happened (spec 010). */
+export function noticeTime(ms: number, now: Date = new Date()): string {
+  const d = new Date(ms);
+  if (localToday(d) === localToday(now)) return `${d.getHours()}:${pad(d.getMinutes())}`;
+  const weekAgo = new Date(now);
+  weekAgo.setDate(now.getDate() - 6);
+  weekAgo.setHours(0, 0, 0, 0);
+  return d >= weekAgo ? WEEKDAYS_SHORT[d.getDay()]! : `${d.getDate()}/${d.getMonth() + 1}`;
 }
 
 /** The `n` months ending at `current`, oldest first. */

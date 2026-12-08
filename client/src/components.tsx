@@ -20,7 +20,7 @@ import { useAuth } from "./auth";
 import { reducedMotion } from "./motion";
 import { Link, navigate } from "./router";
 
-type IconName =
+export type IconName =
   | "user"
   | "lock"
   | "eye"
@@ -48,9 +48,24 @@ type IconName =
   | "settings"
   | "cloudOff"
   | "sync"
-  | "phone";
+  | "phone"
+  | "bell"
+  | "handshake";
 
 const paths: Record<IconName, ReactNode> = {
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+    </>
+  ),
+  handshake: (
+    <>
+      <path d="M3 12h4l3-3 4 4-2 2" />
+      <path d="M21 12h-4l-3-3" />
+      <path d="m7 12 5 5 2-2 2 2 3-3" />
+    </>
+  ),
   cloudOff: (
     <>
       <path d="m2 2 20 20" />

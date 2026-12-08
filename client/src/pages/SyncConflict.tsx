@@ -183,6 +183,7 @@ function ConflictBody({
           </span>
         </button>
       </div>
+      {choice === "mine" && name ? <p className="help">{`${name} sẽ được thông báo về lựa chọn của bạn.`}</p> : null}
       <div className="push-bottom form-actions single">
         <button className="btn primary" type="button" onClick={apply}>
           {cta}

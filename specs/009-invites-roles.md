@@ -256,7 +256,7 @@ of "18 · Home · no sheets yet" (`HomeEmpty.dc.html`).
 - Joining a sheet as a new participant, editors managing participants or invites, several owners,
   handing ownership to someone else.
 - Read-only link guests claiming a spot or signing up into one (the guest page stays as in 008).
-- Notifying anyone of invites, joins, claims or changes (spec 010).
+- Notifying anyone of invites, joins, claims or changes (spec 010 notifies joins and claims).
 - Offline saving and resolving edits made at the same time (specs 004 and 011).
 - Per-expense rights (e.g. only the creator may edit).
 

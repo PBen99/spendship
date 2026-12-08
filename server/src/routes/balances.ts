@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
+import { paymentNotices } from "./notices";
 import type { AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import { requireUser } from "../middleware/require-user";
@@ -146,6 +148,13 @@ balances.post("/sheets/:id/payments", async (c) => {
     created_by: c.var.user.id,
     created_at: now,
   };
+  // Spec 010: the payer and the receiver hear of it, apart from whoever recorded it.
+  const told = paymentNotices(await sheetPeople(db, sheet.id), c.var.user.id, sheet.id, {
+    id: row.id,
+    from: row.from_participant,
+    to: row.to_participant,
+    amount: row.amount,
+  });
   await db.batch([
     db
       .prepare(
@@ -157,7 +166,9 @@ balances.post("/sheets/:id/payments", async (c) => {
     ...(claimId === null
       ? []
       : [db.prepare(closeClaims("confirmed", "id = ?")).bind(now, claimId)]),
+    ...noticeWrites(db, told, now),
   ]);
+  pushLater(c, told);
   return c.json({ payment: toPayment(row, true) }, 201);
 });
 
