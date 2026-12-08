@@ -18,13 +18,12 @@ import {
 import type { Category } from "../shared/expense";
 import type { Currency } from "../shared/money";
 import { PAYER_MESSAGE } from "../shared/participants";
-import { SPLIT_MESSAGES, isBalanced, parseSplit, sameSplit, type SplitMethod } from "../shared/splits";
+import { SPLIT_MESSAGES, isBalanced, parseSplit, planSplit, sameSplit, type SplitMethod } from "../shared/splits";
 import type { Expense, ExpenseDetail, ExpenseEvent, Who } from "../shared/types";
 import { canEdit, forbidden, loadSheet, sheetFor, sheetOrder, type SheetAccess } from "./access";
 import {
   SHARE_COLUMNS,
   loadSplitContext,
-  planSplit,
   shareColumns,
   splitWrites,
   type ShareColumns,
@@ -149,15 +148,21 @@ function eventIfWritten(db: D1Database, expenseId: string, userId: string, kind:
     .bind(expenseId, userId, kind, detail, at, status);
 }
 
-/** Writes the fields and status, only while the expense still has the status it was read with. */
-function updateExpense(db: D1Database, id: string, from: Status, status: Status, f: ExpenseFields, now: number) {
+/**
+ * Writes the fields and status, only while the expense is still the version it was read as (same
+ * status and `updated_at`, spec 011), so two saves racing each other never both go through.
+ */
+function updateExpense(db: D1Database, row: ExpenseRow, status: Status, f: ExpenseFields, now: number) {
   return db
     .prepare(
       `UPDATE expenses SET status = ?, amount = ?, currency = ?, item = ?, category = ?, spent_on = ?, note = ?, paid_by = ?,
-          updated_at = ? WHERE id = ? AND status = ?`,
+          updated_at = ? WHERE id = ? AND status = ? AND updated_at = ?`,
     )
-    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, id, from);
+    .bind(status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, row.id, row.status, row.updated_at);
 }
+
+/** The expense changed since the version the client edited (spec 011). */
+const conflict = (c: AppContext) => c.json({ error: "conflict" }, 409);
 
 /** Rows changed by the first statement of a batch. */
 const firstChanges = (results: D1Result[]) => results[0]?.meta.changes ?? 0;
@@ -238,7 +243,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(id, sheet.id, c.var.user.id, status, f.amount, f.currency, f.item, f.category, f.spentOn, f.note, f.paidBy, now, now),
-    ...splitWrites(db, id, plan.method, plan.shares),
+    ...splitWrites(db, id, plan.method, plan.shares, now),
     insertEvent(db, id, c.var.user.id, status === "ready" ? "created_ready" : "created_draft", null, now),
     touchSheet(db, sheet.id, now),
   ]);
@@ -326,6 +331,10 @@ expenses.patch("/expenses/:id", async (c) => {
   if (found instanceof Response) return found;
   const { row, sheet } = found;
   const body = await readJson(c);
+  // Spec 011: a change made on an older version is not applied over a newer one.
+  const base = body.baseUpdatedAt;
+  if (base !== undefined && (typeof base !== "number" || !Number.isInteger(base))) return c.json({ error: "baseUpdatedAt" }, 400);
+  if (base !== undefined && base !== row.updated_at) return conflict(c);
   if (body.status !== undefined && body.status !== "ready") return invalidTransition(c);
   const toReady = body.status === "ready";
   // Void is not editable and can only go back to draft (through the status endpoint).
@@ -356,11 +365,11 @@ expenses.patch("/expenses/:id", async (c) => {
   const wrote = changed.length > 0 || statusChanged || splitChanged;
   if (wrote) {
     const userId = c.var.user.id;
-    const writes = [updateExpense(db, row.id, row.status, target, f, now), ...splitWrites(db, row.id, plan.method, plan.shares)];
+    const writes = [updateExpense(db, row, target, f, now), ...splitWrites(db, row.id, plan.method, plan.shares, now)];
     if (changed.length > 0) writes.push(eventIfWritten(db, row.id, userId, "edited", changed.join(","), now, target));
     if (statusChanged) writes.push(eventIfWritten(db, row.id, userId, transitionKind(row.status, target), null, now, target));
     writes.push(touchSheet(db, row.sheet_id, now));
-    if (firstChanges(await db.batch(writes)) === 0) return lostRace(c);
+    if (firstChanges(await db.batch(writes)) === 0) return base !== undefined ? conflict(c) : lostRace(c);
   }
   const updated: ExpenseRow = wrote
     ? { ...row, status: target, ...rowFields(f), split_method: plan.method, ...shareColumns(sheet.me, plan.shares), updated_at: now }

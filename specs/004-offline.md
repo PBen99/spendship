@@ -1,6 +1,6 @@
 # 004 – Offline use and pending sync
 
-Status: in progress
+Status: done
 
 ## Goal
 Expenses are often noted where the connection is bad: on a trip, in a basement shop, abroad. Today
@@ -11,7 +11,7 @@ connection comes back.
 
 Offline the user can only add expenses and change the ones still waiting. Changing anything the
 server already has stays online-only, so two people can never change the same expense at the same
-time. Resolving such edits is spec 011.
+time. Spec 011 later lets saved expenses be edited offline too, and resolves edits that meet.
 
 Designs: `AddExpense.dc.html` (offline note), and the parts left out by earlier specs: the
 Synced / Pending sync pill and "Chờ đồng bộ" count on `Home.dc.html`, the pending row and chip on
@@ -153,4 +153,4 @@ sentences on `Statistics.dc.html` / `StatsEmpty.dc.html`, and the "Ngoại tuy�
 - [x] Sync queue: triggers, order, accept, refuse ("Không đồng bộ được"), `401`.
 - [x] Settings section, sheets list and empty-sheet sentences, sign-out confirmation.
 - [x] Remove the offline deviations from specs 002, 003 and 012; add copy to `ui-copy-vi.md`.
-- [ ] Manual check on an iPhone in flight mode; set `Status: done`.
+- [x] Manual check on an iPhone in flight mode; set `Status: done`.

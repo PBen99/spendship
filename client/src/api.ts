@@ -128,7 +128,8 @@ function useVersion(): number {
 
 /**
  * GET a path and track its state. A path fetched before in this session starts from its last answer
- * and is refreshed in the background; `fresh` turns that off for forms, which seed their fields once. Responses for an older path, or after unmount, are ignored.
+ * and is refreshed in the background; `fresh` turns that off for forms, which seed their fields once
+ * (offline they still open from the device copy). Responses for an older path, or after unmount, are ignored.
  * The path is fetched again on `reload()` and when the tab becomes visible or gets focus (spec 007).
  * A re-fetch keeps the data on screen until new data arrives, and a failed one keeps it: the error
  * shows only when there is nothing to show. Forms seed their fields once from the data (useState
@@ -160,7 +161,8 @@ export function useApi<T>(path: string | null, { fresh = false }: { fresh?: bool
         const error = err instanceof ApiError ? err : new ApiError(0, null);
         setState((prev) => {
           if (prev.path === path && prev.data !== null) return prev;
-          const kept = fresh ? undefined : (cache.get(path) as T | undefined);
+          // A form (`fresh`) seeds from the device copy only when there is no connection (spec 011).
+          const kept = fresh && !isNetworkFailure(error) ? undefined : (cache.get(path) as T | undefined);
           return kept === undefined ? { path, data: null, error } : { path, data: kept, error: null };
         });
       });

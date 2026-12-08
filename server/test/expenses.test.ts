@@ -312,3 +312,52 @@ describe("expenses API", () => {
     });
   });
 });
+
+describe("edits made on an older version (spec 011)", () => {
+  const shares = (c: Client, id: string) =>
+    c.sqlite.db.prepare("SELECT participant_id, amount FROM expense_shares WHERE expense_id = ? ORDER BY amount").all(id);
+
+  it("applies a change made on the current version", async () => {
+    const client = await signedIn();
+    const created = (await add(client, await sheet(client), { ...full, status: "ready" })).json.expense;
+    const res = await client.patch(`/api/expenses/${created.id}`, { ...full, amount: 50000, baseUpdatedAt: created.updatedAt });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as Json).expense.amount).toBe(50000);
+    expect(kinds(await detail(client, created.id))).toEqual(["edited", "created_ready"]);
+  });
+
+  it("refuses a change made on an older version and writes nothing", async () => {
+    const client = await signedIn();
+    const created = (await add(client, await sheet(client), { ...full, status: "ready" })).json.expense;
+    client.sqlite.db.prepare("UPDATE expenses SET updated_at = updated_at + 5 WHERE id = ?").run(created.id);
+    const before = shares(client, created.id);
+    const res = await client.patch(`/api/expenses/${created.id}`, { ...full, amount: 50000, baseUpdatedAt: created.updatedAt });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as Json).error).toBe("conflict");
+    const now = await detail(client, created.id);
+    expect(now.amount).toBe(45000);
+    expect(kinds(now)).toEqual(["created_ready"]);
+    expect(shares(client, created.id)).toEqual(before);
+    expect((await client.patch(`/api/expenses/${created.id}`, { ...full, baseUpdatedAt: "x" })).status).toBe(400);
+  });
+
+  it("a save racing another one writes nothing, split rows included", async () => {
+    const client = await signedIn();
+    const created = (await add(client, await sheet(client), { ...full, status: "ready" })).json.expense;
+    const before = shares(client, created.id);
+    // Another writer gets in between this save's read and its batch.
+    const db = client.env.DB;
+    const batch = db.batch.bind(db);
+    db.batch = (async (statements: D1PreparedStatement[]) => {
+      client.sqlite.db.prepare("UPDATE expenses SET updated_at = updated_at + 5 WHERE id = ?").run(created.id);
+      return batch(statements);
+    }) as typeof db.batch;
+    const res = await client.patch(`/api/expenses/${created.id}`, { ...full, amount: 60000 });
+    db.batch = batch;
+    expect(res.status).toBe(409);
+    const now = await detail(client, created.id);
+    expect(now.amount).toBe(45000);
+    expect(kinds(now)).toEqual(["created_ready"]);
+    expect(shares(client, created.id)).toEqual(before);
+  });
+});

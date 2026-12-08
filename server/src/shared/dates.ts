@@ -103,6 +103,12 @@ export function eventTime(ms: number, now: Date = new Date()): string {
   return `${d.getDate()}/${d.getMonth() + 1} · ${time}`;
 }
 
+/** "3/11, 21:05": when a version of an expense was saved, in local time (spec 011). */
+export function savedTime(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getDate()}/${d.getMonth() + 1}, ${d.getHours()}:${pad(d.getMinutes())}`;
+}
+
 /** The `n` months ending at `current`, oldest first. */
 export function recentMonths(current: string, n = 12): string[] {
   return Array.from({ length: n }, (_, i) => shiftMonth(current, i - (n - 1)));

@@ -6,7 +6,18 @@ import type { SplitInput } from "@shared/splits";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
 import { ApiError, FAILED, OFFLINE, api, failureText, fieldErrors, isNetworkFailure, remembered, useApi, type FieldErrors } from "../api";
 import { useOffline } from "../device";
-import { dropPending, putPending, syncNow, usePending, type PendingBody, type PendingExpense } from "../sync";
+import {
+  changeBody,
+  dropPending,
+  isChange,
+  isConflict,
+  withConflict,
+  putPending,
+  syncNow,
+  usePending,
+  type PendingBody,
+  type PendingExpense,
+} from "../sync";
 import {
   Alert,
   ConfirmDialog,
@@ -121,6 +132,7 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
     pending ? null : `/api/expenses/${encodeURIComponent(id)}`,
     { fresh: true },
   );
+  if (pending?.conflict) return <Redirect to={`/expenses/${id}/conflict`} />;
   if (pending) return <PendingEdit pending={pending} />;
   if (error?.status === 404) return <NotFound />;
   if (error) return <LoadError error={error} reload={reload} />;
@@ -132,26 +144,36 @@ export function EditExpense({ params }: { params: Record<string, string> }) {
   return <FormBody expense={data.expense} wantReady={wantReady} wantSplit={wantSplit} />;
 }
 
-/** "Bỏ khoản chi": removes an expense that is still only on the device. */
+/** "Bỏ khoản chi" / "Bỏ thay đổi": removes an expense or a change that is still only on the device. */
 function DropPending({ pending }: { pending: PendingExpense }) {
   const [asking, setAsking] = useState(false);
+  const t = isChange(pending)
+    ? {
+        label: "Bỏ thay đổi",
+        title: "Bỏ thay đổi này?",
+        text: "Thay đổi chưa được đồng bộ sẽ bị xóa khỏi thiết bị này. Khoản chi giữ nguyên như đã đồng bộ.",
+        back: `/expenses/${pending.id}`,
+      }
+    : {
+        label: "Bỏ khoản chi",
+        title: "Bỏ khoản chi này?",
+        text: "Khoản chi chưa được đồng bộ sẽ bị xóa khỏi thiết bị này.",
+        back: `/sheets/${encodeURIComponent(pending.sheetId)}?month=${monthOf(pending.body.spentOn)}`,
+      };
   return (
     <>
       <button className="btn secondary danger" type="button" onClick={() => setAsking(true)}>
-        Bỏ khoản chi
+        {t.label}
       </button>
       {asking ? (
         <ConfirmDialog
-          title="Bỏ khoản chi này?"
-          text="Khoản chi chưa được đồng bộ sẽ bị xóa khỏi thiết bị này."
+          title={t.title}
+          text={t.text}
           confirmLabel="Bỏ"
           cancelLabel="Giữ lại"
           onConfirm={() => {
             // A sheet that is gone has nothing to go back to but the sheets list.
-            navigate(
-              pending.gone ? "/sheets" : `/sheets/${encodeURIComponent(pending.sheetId)}?month=${monthOf(pending.body.spentOn)}`,
-              { replace: true },
-            );
+            navigate(pending.gone ? "/sheets" : t.back, { replace: true });
             dropPending(pending.id);
           }}
           onCancel={() => setAsking(false)}
@@ -161,9 +183,10 @@ function DropPending({ pending }: { pending: PendingExpense }) {
   );
 }
 
-/** A pending expense: its form in its sheet, or only "Bỏ khoản chi" once the sheet is gone. */
+/** A pending expense or change: its form, or only "Bỏ khoản chi" / "Bỏ thay đổi" once it is gone. */
 function PendingEdit({ pending }: { pending: PendingExpense }) {
-  const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
+  const { data, error, reload } = useApi<{ sheets: Sheet[] }>(isChange(pending) ? null : `/api/sheets?month=${monthOf(localToday())}`);
+  if (isChange(pending) && !pending.gone) return <FormBody expense={pending.base} pending={pending} wantReady={false} wantSplit={false} />;
   if (error && !pending.gone) return <LoadError error={error} reload={reload} />;
   if (!data && !pending.gone) return <Loading full />;
   const sheet = data?.sheets.find((s) => s.id === pending.sheetId && s.role !== "viewer");
@@ -239,7 +262,7 @@ function NewSheetDialog({ onClose, onCreated }: { onClose: () => void; onCreated
 }
 
 function FormBody({
-  expense,
+  expense: given,
   pending,
   sheet,
   sheets,
@@ -249,7 +272,7 @@ function FormBody({
   wantSplit,
 }: {
   expense?: ExpenseDetail;
-  /** A new expense saved on the device and not synced yet (spec 004), opened again. */
+  /** An expense (spec 004) or a change to `expense` (spec 011) saved on the device and not synced yet, opened again. */
   pending?: PendingExpense;
   /** The sheet of a new expense; none yet when the form was opened without one. */
   sheet?: Sheet;
@@ -261,6 +284,9 @@ function FormBody({
   wantReady: boolean;
   wantSplit: boolean;
 }) {
+  // The version the form opened on (spec 011): the page may re-read the expense while the form is
+  // open, but a change is made on what the user saw, so a newer save meets a conflict.
+  const [expense] = useState(given);
   const sheetId = expense?.sheetId ?? sheet?.id ?? "";
   const back = expense ? `/expenses/${expense.id}` : home ? "/" : `/sheets/${sheetId}`;
   const offline = useOffline();
@@ -281,7 +307,7 @@ function FormBody({
   const payer =
     picked?.sheetId === sheetId
       ? picked.id
-      : (expense?.paidBy ?? pending?.body.paidBy ?? people.find((p) => p.isMe)?.id ?? null);
+      : (pending?.body.paidBy ?? expense?.paidBy ?? people.find((p) => p.isMe)?.id ?? null);
 
   const [initial] = useState(() => (pending ? pendingValues(pending) : toValues(expense)));
   const [amount, setAmount] = useState(initial.amount);
@@ -351,10 +377,39 @@ function FormBody({
       // Send a payer only when one was picked and it differs from the saved one, so a removed payer is kept.
       const paidBy = payerId !== null && payerId !== (expense?.paidBy ?? null) ? { paidBy: payerId } : {};
       if (expense) {
-        const changes = { ...fields, ...paidBy, ...(split ? { split } : {}) };
-        const body = target === "ready" && expense.status !== "ready" ? { ...changes, status: "ready" } : changes;
-        await api<{ expense: Expense }>(`/api/expenses/${encodeURIComponent(expense.id)}`, { method: "PATCH", body });
-        navigate(`/expenses/${expense.id}`, { replace: true });
+        // Spec 011: the change carries the version it was made on, so it never overwrites a newer one.
+        const body: PendingBody = { ...fields, ...paidBy, status: target, ...(split ? { split } : {}) };
+        const change = {
+          id: expense.id,
+          sheetId: expense.sheetId,
+          body,
+          savedAt: pending?.savedAt ?? Date.now(),
+          error: null,
+          gone: false,
+          base: expense,
+        };
+        const detail = `/expenses/${expense.id}`;
+        try {
+          await api<{ expense: Expense }>(`/api/expenses/${encodeURIComponent(expense.id)}`, { method: "PATCH", body: changeBody(body, expense) });
+        } catch (err) {
+          if (isNetworkFailure(err)) {
+            // No connection: the change waits on the device.
+            navigate(detail, { replace: true });
+            putPending({ ...change, offline: true });
+            return;
+          }
+          if (!isConflict(err)) throw err;
+          // Someone saved first: nothing is overwritten, the user chooses.
+          const kept = await withConflict({ ...change, offline: pending?.offline ?? false });
+          navigate(kept.conflict ? `${detail}/conflict` : kept.error ? `${detail}/edit` : detail, { replace: true });
+          putPending(kept);
+          return;
+        }
+        navigate(detail, { replace: true });
+        if (pending) {
+          dropPending(pending.id);
+          void syncNow();
+        }
         buddyNotice("edit");
       } else {
         const body: PendingBody = { ...fields, ...paidBy, status: target, ...(split ? { split } : {}) };
@@ -581,10 +636,13 @@ function FormBody({
           {expense || pending ? "Sửa khoản chi" : shared ? "Khoản chi chung mới" : "Khoản chi mới"}
         </h1>
       </div>
-      {offline && !expense ? (
+      {offline ? (
         <div className="banner draft" role="status">
           <Icon name="cloudOff" />
-          <span>Bạn đang ngoại tuyến. Khoản chi được lưu trên thiết bị này và sẽ đồng bộ khi có mạng lại.</span>
+          <span>
+            Bạn đang ngoại tuyến. {expense ? "Thay đổi" : "Khoản chi"} được lưu trên thiết bị này và sẽ đồng bộ khi có mạng
+            lại.
+          </span>
         </div>
       ) : null}
       {pending?.error ? <Alert>{pending.error}</Alert> : null}
