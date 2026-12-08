@@ -41,6 +41,15 @@ slowing anyone down.
   month, or coming back after adding an expense). The first time an amount is shown in a session it
   appears directly; after that it counts from the last value shown, even if the page reloaded it.
   Screen readers get the final value only.
+- **Dropdowns and expandable lists** (added with spec 018). Anything that opens below or over a
+  control animates both ways, opening and closing, in about 250 ms, and its chevron turns with it:
+  - a list that opens inside the page (theme picker, the buddy's personalities) unfolds and folds
+    with the `Collapse` component: the height grows from zero and the content fades and slides in by
+    a few pixels, so the rows below move smoothly instead of jumping;
+  - a panel that floats over the page (bank dropdown, `.select-panel`) unrolls from its field down
+    and rolls back up, with a fade.
+  Neither is mounted and unmounted on the spot: it stays in the page while closed, marked `inert`
+  so Tab and screen readers skip it, and the closing animation plays before it is hidden.
 - Everything above is turned off when the device asks for reduced motion.
 - No new UI copy.
 

@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Spec-driven, deliberately lightweight: every feature has a file in `specs/` (see `specs/README.md` for the rules and template). Read the relevant spec before coding, fix the spec before the code if it is wrong, and tick its tasks as they are completed. Repo documents are written in English. The app itself is Vietnamese-only and VND-only: every text a user sees (UI, API messages) follows `specs/ui-copy-vi.md`, and specs quote UI copy in Vietnamese.
 
+## UI rules
+
+- Motion follows `specs/015-motion.md`. Every dropdown, expandable list or popup panel animates opening **and** closing (about 250 ms, chevron turning with it): inline lists use `Collapse` from `client/src/components.tsx`, floating panels follow `.select-panel` in `client/src/styles.css`. Never show or hide them with a bare `open ? … : null`; keep them mounted and `inert` while closed. Reduced motion turns all of it off.
+
 ## Commands
 
 Run from the repo root (npm workspaces: `client`, `server`).
