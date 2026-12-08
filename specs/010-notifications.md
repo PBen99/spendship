@@ -27,6 +27,7 @@ never about the user's own action. It goes only to someone who is still a member
 | `joined` | someone accepts an invite | the owner | "‹tên› đã tham gia ‹sổ›" | "Vai trò: ‹Người chỉnh sửa / Người xem›" |
 | `kept` | someone resolves a conflict with "Giữ bản của bạn" (spec 011) on an expense another person changed | the person whose version was replaced (the newest change in the history before it) | "‹tên› đã giữ bản của mình cho ‹nội dung›" | "‹số tiền› · ‹sổ›" |
 
+- Spec 019 adds `friend_request` and `friend_accepted`, which belong to no sheet (see there).
 - ‹tên› is the person's name in that sheet (their participant name). From the read-only link it
   is the name of the spot that made the claim.
 - ‹nội dung› is the expense's item. An expense with no item shows "Không tên".
