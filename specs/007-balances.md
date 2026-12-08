@@ -183,8 +183,8 @@ balance parts those specs left out.
   section "Số dư từng người" and the "Mã QR" button are added; transfers between other
   participants also get "Chi tiết" and "Đánh dấu đã trả"; the history sub-line names the method
   ("1/11 · Chuyển khoản").
-- "Ghi nhận thanh toán": no "‹A› sẽ nhận được thông báo." (notifications are not built); the
-  header and labels follow who pays whom.
+- "Ghi nhận thanh toán": "‹A› sẽ nhận được thông báo." came later with spec 010; the header and
+  labels follow who pays whom.
 - "Chia sẻ tóm tắt": no "Kèm liên kết chỉ xem", "Liên kết hết hạn", "Xem trước những gì họ thấy"
   or "Thu hồi liên kết" (008).
 - "Thông tin thanh toán" has no design screen; it uses the form layout of "Sửa sổ".
@@ -201,7 +201,7 @@ balance parts those specs left out.
 - Several bank accounts, a different account per sheet, e-wallets (MoMo, ZaloPay), checking the
   account with the bank, or noticing incoming transfers automatically.
 - Payment info for participants other than the owner (they have no account until 009).
-- Read-only links in the summary (008); notifications (later); participants recording their own
+- Read-only links in the summary (008); notifications (spec 010); participants recording their own
   payments (009).
 - Closing or archiving a sheet ("Trạng thái"), reminders, recurring payments.
 - "Xóa hẳn ‹tên› và phần của ‹tên›": removing a person's parts would unbalance Ready expenses;

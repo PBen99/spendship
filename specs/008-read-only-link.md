@@ -119,8 +119,8 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
 - The guest list shows Ready expenses only; the design's draft row ("nháp, chưa tính") is left
   out, since drafts may be incomplete.
 - After "Tôi đã trả", the text reads "Đã báo trả ‹x› · chờ ‹tên chủ sổ› xác nhận." instead of
-  "Linh sẽ nhận được thông báo …" (no notifications before spec 010), and a confirmation step is
-  added before sending.
+  "Linh sẽ nhận được thông báo …", and a confirmation step is added before sending. Spec 010 adds
+  the notification line under it right after sending.
 - Nobody is picked on a first visit; the design's preselected person only happens through
   "Xem trước liên kết" (removed from "Thành viên" by spec 009; the page still accepts `?as=`).
 
@@ -153,7 +153,7 @@ link part of "29 · Share summary" (`ShareSummary.dc.html`) in row `007` of `des
 - Several links per sheet, links that show only one person, or a password on the link.
 - Guests adding or editing expenses, recording a payment directly, or anything else that writes
   besides the claim (spec 009 gives participants accounts and roles).
-- Notifying the owner of a claim (spec 010).
+- Notifying the owner of a claim (built in spec 010).
 - Links for private sheets.
 - Linking a guest who signs up to their participant (spec 009).
 

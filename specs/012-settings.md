@@ -15,7 +15,8 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
 - **Account card.** At the top: the initials avatar, the display name and a sub-line
   "‹tên người dùng› · tài khoản cục bộ" for a password account or "‹tên người dùng› · tài khoản
   Google" for a Google account.
-- **"Chung" section: theme.** A row "Giao diện" shows the current choice: "Sáng", "Tối" or
+- **"Chung" section: theme.** (Spec 018 replaces the tap-to-cycle row with a picker and makes the
+  account card a link to "Hồ sơ".) A row "Giao diện" shows the current choice: "Sáng", "Tối" or
   "Theo hệ thống". Tapping it moves to the next one in that order (as in the design); its label
   for screen readers is "Giao diện: ‹hiện tại›. Chạm để chuyển sang ‹tiếp theo›." The change
   applies at once to the whole app. The choice is kept on this device only (browser storage,
@@ -62,7 +63,7 @@ Design reference: Settings in row `012` of `design/canvas/` (`Settings.dc.html`)
 - [x] Typecheck, tests and build pass.
 
 ## Out of scope
-- Sync status and on-device sheets (004); notification settings (010).
+- Sync status and on-device sheets (004); notification settings (built in 010).
 - Linking Google or setting a password on a Google account (014); password reset by email (013).
 - Changing display name, username or email; deleting the account.
 - Storing the theme on the server or syncing it across devices.
