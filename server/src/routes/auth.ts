@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { publicUser, type AppContext, type AppEnv, type UserRow } from "../env";
+import { AVATAR_VERSION_SQL, publicUser, type AppContext, type AppEnv, type UserRow } from "../env";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "../lib/crypto";
 import { readJson } from "../lib/json";
 import { createSession, destroySession, getSessionUser } from "../lib/session";
@@ -123,7 +123,7 @@ auth.post("/auth/signin", async (c) => {
   const left = pauseLeft(attempt, now);
   if (left) return c.json({ error: "locked", retryAfterSeconds: left }, 429);
 
-  const user = await db.prepare("SELECT * FROM users WHERE username = ?").bind(username).first<UserRow>();
+  const user = await db.prepare(`SELECT u.*, ${AVATAR_VERSION_SQL} FROM users u WHERE u.username = ?`).bind(username).first<UserRow>();
   const ok = user?.password_hash
     ? await verifyPassword(password, user.password_hash)
     : (await burnPasswordCheck(password), false);

@@ -5,7 +5,7 @@ import type { Sheet, Summary } from "@shared/types";
 import { useApi } from "../api";
 import { useAuth } from "../auth";
 import { useState, type FormEvent } from "react";
-import { BottomNav, Dialog, DialogClose, Field, Icon, LoadFailed, Loading, MonthCard, SheetRow, initials } from "../components";
+import { Avatar, BottomNav, Dialog, DialogClose, Field, Icon, LoadFailed, Loading, MonthCard, SheetRow } from "../components";
 import { joinPath } from "../join";
 import { Link, navigate } from "../router";
 import { usePending } from "../sync";
@@ -68,8 +68,8 @@ export function Home() {
   return (
     <main className="screen with-nav">
       <div className="home-head">
-        <Link className="avatar avatar-btn" href="/settings" aria-label="Cài đặt">
-          {initials(user.displayName)}
+        <Link className="avatar-btn" href="/settings" aria-label="Cài đặt">
+          <Avatar name={user.displayName} url={user.avatarUrl} />
         </Link>
         <div className="who">
           <div className="help">{ready && !hasSheets ? "Chào mừng" : "Chào mừng trở lại"}</div>

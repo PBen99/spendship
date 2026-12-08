@@ -1,5 +1,5 @@
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { isSecureOrigin, type AppContext, type UserRow } from "../env";
+import { AVATAR_VERSION_SQL, isSecureOrigin, type AppContext, type UserRow } from "../env";
 import { randomToken, sha256Hex } from "./crypto";
 
 export const SESSION_COOKIE = "sid";
@@ -36,7 +36,7 @@ export async function getSessionUser(c: AppContext): Promise<UserRow | null> {
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
   const row = await c.env.DB.prepare(
-    `SELECT u.*, s.expires_at AS s_expires_at, s.refreshed_at AS s_refreshed_at
+    `SELECT u.*, ${AVATAR_VERSION_SQL}, s.expires_at AS s_expires_at, s.refreshed_at AS s_refreshed_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ?`,
   )

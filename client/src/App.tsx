@@ -13,6 +13,7 @@ import { waitingReturn } from "./join";
 import { Home } from "./pages/Home";
 import { Notifications } from "./pages/Notifications";
 import { PaymentInfo } from "./pages/PaymentInfo";
+import { Profile } from "./pages/Profile";
 import { People, RemovePerson } from "./pages/People";
 import { RecordPayment } from "./pages/RecordPayment";
 import { SettleChooser } from "./pages/SettleChooser";
@@ -69,6 +70,7 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/settings", Settings, 0],
   ["/notifications", Notifications, 1],
   ["/settings/password", PasswordPage, 1],
+  ["/settings/profile", Profile, 1],
 ];
 
 /** Pages the buddy may comment on after the user stays a moment (spec 016 part C). */

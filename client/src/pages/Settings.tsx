@@ -1,13 +1,13 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { checkPassword } from "@shared/account";
 import { localToday, monthOf } from "@shared/dates";
 import type { Sheet } from "@shared/types";
 import { ApiError, FAILED, api, failureText, fieldErrors, lockedText, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
-import { Alert, BottomNav, ConfirmDialog, Icon, PasswordField, initials, useSessionGuard } from "../components";
+import { Alert, Avatar, BottomNav, Collapse, ConfirmDialog, Icon, PasswordField, useSessionGuard, type IconName } from "../components";
 import { useOffline } from "../device";
 import { useLastSync, usePending } from "../sync";
-import { THEME_LABELS, nextTheme, setTheme, useTheme } from "../theme";
+import { THEME_LABELS, THEMES, setTheme, useTheme, type ThemeChoice } from "../theme";
 import { setBuddyEnabled, setBuddyPersona, useBuddy } from "../buddy";
 import { PERSONA_FACES } from "../buddyFaces";
 import { BUDDY_NAME, PERSONAS, PERSONA_IDS } from "@shared/buddy-lines";
@@ -160,18 +160,111 @@ function PushSection() {
   );
 }
 
+const THEME_ICONS: Record<ThemeChoice, IconName> = { light: "sun", dark: "moon", system: "monitor" };
+
+/**
+ * "Giao diện" (spec 018): the row opens a list of themes below it, like the buddy's personality list;
+ * picking one applies it and closes the list. Escape or the row closes it without a change.
+ */
+function ThemePicker() {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+  const options = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Opening moves focus to the current theme.
+  useEffect(() => {
+    if (open) options.current[THEMES.indexOf(theme)]?.focus();
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    row.current?.focus();
+  }
+
+  function pick(choice: ThemeChoice) {
+    setTheme(choice);
+    close();
+  }
+
+  // Arrow keys move between options; Enter or Space (a button click) picks one.
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+      return;
+    }
+    const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const at = Math.max(0, options.current.findIndex((o) => o === document.activeElement));
+    options.current[(at + step + THEMES.length) % THEMES.length]?.focus();
+  }
+
+  return (
+    <>
+      <button
+        ref={row}
+        type="button"
+        className="settings-row"
+        aria-label={`Giao diện: ${THEME_LABELS[theme]}`}
+        aria-expanded={open}
+        aria-controls="theme-list"
+        onClick={() => (open ? close() : setOpen(true))}
+      >
+        <span className="settings-name">
+          <Icon name={THEME_ICONS[theme]} />
+          Giao diện
+        </span>
+        <span className="settings-value">
+          {THEME_LABELS[theme]}
+          <span className={open ? "chevron open" : "chevron"}>
+            <Icon name="chevronDown" size={16} />
+          </span>
+        </span>
+      </button>
+      <Collapse open={open}>
+        <div id="theme-list" className="persona-list picker-list" role="radiogroup" aria-label="Giao diện" onKeyDown={onKey}>
+          {THEMES.map((choice, i) => (
+            <button
+              key={choice}
+              ref={(el) => {
+                options.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={choice === theme}
+              tabIndex={choice === theme ? 0 : -1}
+              className={choice === theme ? "persona-option selected" : "persona-option"}
+              onClick={() => pick(choice)}
+            >
+              <span className="theme-icon">
+                <Icon name={THEME_ICONS[choice]} />
+              </span>
+              <b>{THEME_LABELS[choice]}</b>
+              {choice === theme ? (
+                <span className="picked-check">
+                  <Icon name="check" size={18} />
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      </Collapse>
+    </>
+  );
+}
+
 /** "Cài đặt" (spec 012): account, theme, password, payment info and sign out. */
 export function Settings() {
   const { user, signOut } = useAuth();
   const { search } = useLocation();
-  const theme = useTheme();
   const buddy = useBuddy();
   const [busy, setBusy] = useState(false);
   const waiting = usePending().length;
   const [asking, setAsking] = useState(false);
   if (!user) return null;
 
-  const next = nextTheme(theme);
   const notice = NOTICES[search.get("changed") ?? search.get("linked") ?? ""];
   const problem = PROBLEMS[search.get("error") ?? ""];
 
@@ -198,11 +291,9 @@ export function Settings() {
         </p>
       ) : null}
       {problem ? <Alert>{problem}</Alert> : null}
-      <div className="account-card">
-        <div className="avatar" aria-hidden="true">
-          {initials(user.displayName)}
-        </div>
-        <div>
+      <Link className="account-card" href="/settings/profile" aria-label="Hồ sơ">
+        <Avatar name={user.displayName} url={user.avatarUrl} />
+        <div className="account-text">
           <div className="account-name">{user.displayName}</div>
           <div className="help">
             {user.username} ·{" "}
@@ -213,23 +304,11 @@ export function Settings() {
                 : "tài khoản Google"}
           </div>
         </div>
-      </div>
+        <Icon name="chevronRight" size={16} />
+      </Link>
       <section className="settings-group">
         <p className="settings-label">Chung</p>
-        <button
-          type="button"
-          className="settings-row"
-          aria-label={`Giao diện: ${THEME_LABELS[theme]}. Chạm để chuyển sang ${THEME_LABELS[next]}.`}
-          onClick={() => setTheme(next)}
-        >
-          <span className="settings-name">
-            <Icon name="moon" />
-            Giao diện
-          </span>
-          <span className="settings-value">
-            {THEME_LABELS[theme]} <Icon name="chevronRight" size={16} />
-          </span>
-        </button>
+        <ThemePicker />
         <label className="settings-row">
           <span className="settings-name">
             <img className="persona-face small" src={PERSONA_FACES[buddy.persona]} alt="" />
@@ -249,7 +328,7 @@ export function Settings() {
             onChange={(e) => setBuddyEnabled(e.target.checked)}
           />
         </label>
-        {buddy.enabled ? (
+        <Collapse open={buddy.enabled}>
           <div className="persona-list" role="radiogroup" aria-label="Nhân cách">
             {PERSONA_IDS.map((id) => (
               <label key={id} className={id === buddy.persona ? "persona-option selected" : "persona-option"}>
@@ -268,7 +347,7 @@ export function Settings() {
               </label>
             ))}
           </div>
-        ) : null}
+        </Collapse>
       </section>
       <PushSection />
       <SyncSection />

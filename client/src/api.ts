@@ -30,14 +30,16 @@ export function lockedText(seconds: number): string {
   return `Tạm khóa đăng nhập vì sai quá nhiều lần. Thử lại sau ${Math.max(1, Math.ceil(seconds / 60))} phút.`;
 }
 
+/** Calls the API with a JSON body, or sends a Blob (a picture, spec 018) as it is. */
 export async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  const { body } = options;
   let res: Response;
   try {
     res = await fetch(path, {
       method: options.method ?? "GET",
       credentials: "same-origin",
-      headers: options.body === undefined ? undefined : { "content-type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: body === undefined ? undefined : { "content-type": body instanceof Blob ? body.type : "application/json" },
+      body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
     });
   } catch {
     setOffline(true);
@@ -50,7 +52,16 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   return data as T;
 }
 
-export type User = { id: string; username: string; displayName: string; email: string | null; hasPassword: boolean; hasGoogle: boolean };
+export type User = {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  hasPassword: boolean;
+  hasGoogle: boolean;
+  /** The profile picture (spec 018), or null to show initials. */
+  avatarUrl: string | null;
+};
 export type FieldErrors = Partial<Record<string, string>>;
 
 export function fieldErrors(err: unknown): FieldErrors | null {

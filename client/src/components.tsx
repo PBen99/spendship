@@ -21,6 +21,10 @@ import { reducedMotion } from "./motion";
 import { Link, navigate } from "./router";
 
 export type IconName =
+  | "camera"
+  | "sun"
+  | "monitor"
+  | "chevronDown"
   | "user"
   | "lock"
   | "eye"
@@ -191,6 +195,25 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  monitor: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M8 20h8M12 16v4" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13.5" r="3.5" />
+    </>
+  ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
   qr: (
     <>
       <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -491,6 +514,32 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
+}
+
+/**
+ * A round avatar: the user's picture when they have one (spec 018), otherwise their initials. Size and
+ * extra classes come from `className`; the picture is decorative, the name is always shown nearby.
+ */
+export function Avatar({ name, url, className }: { name: string; url: string | null; className?: string }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const showPicture = url && broken !== url;
+  return (
+    <span className={`avatar${showPicture ? " has-picture" : ""}${className ? ` ${className}` : ""}`} aria-hidden="true">
+      {showPicture ? <img src={url} alt="" onError={() => setBroken(url)} /> : initials(name)}
+    </span>
+  );
+}
+
+/**
+ * Content that unfolds and folds (spec 018): its height and the content's opacity animate, and while
+ * folded it stays in the page but is `inert`, so Tab and screen readers skip it.
+ */
+export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className={open ? "collapse open" : "collapse"} inert={!open}>
+      <div className="collapse-inner">{children}</div>
+    </div>
+  );
 }
 
 /** Closes a popup on a mousedown outside the returned wrapper ref, or on Escape, while `open`. */

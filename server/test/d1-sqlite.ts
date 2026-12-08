@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-type Value = string | number | null;
+type Value = string | number | null | ArrayBuffer | Uint8Array;
 
 class Statement {
   constructor(
@@ -14,27 +14,29 @@ class Statement {
   ) {}
 
   bind(...params: Value[]) {
-    return new Statement(this.db, this.sql, params);
+    // D1 takes an ArrayBuffer for a BLOB; node:sqlite wants a typed array.
+    const values = params.map((p) => (p instanceof ArrayBuffer ? new Uint8Array(p) : p));
+    return new Statement(this.db, this.sql, values);
   }
 
   async first<T>(column?: string): Promise<T | null> {
-    const row = this.db.prepare(this.sql).get(...this.params) as Record<string, unknown> | undefined;
+    const row = this.db.prepare(this.sql).get(...(this.params as never[])) as Record<string, unknown> | undefined;
     if (!row) return null;
     return (column ? row[column] : { ...row }) as T;
   }
 
   async all<T>(): Promise<{ results: T[]; success: true }> {
-    const rows = this.db.prepare(this.sql).all(...this.params) as Record<string, unknown>[];
+    const rows = this.db.prepare(this.sql).all(...(this.params as never[])) as Record<string, unknown>[];
     return { results: rows.map((r) => ({ ...r })) as T[], success: true };
   }
 
   async run() {
-    const info = this.db.prepare(this.sql).run(...this.params);
+    const info = this.db.prepare(this.sql).run(...(this.params as never[]));
     return { success: true, meta: { changes: Number(info.changes) } };
   }
 
   runSync() {
-    const info = this.db.prepare(this.sql).run(...this.params);
+    const info = this.db.prepare(this.sql).run(...(this.params as never[]));
     return { success: true as const, meta: { changes: Number(info.changes) } };
   }
 }
