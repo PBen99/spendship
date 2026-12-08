@@ -16,7 +16,7 @@ notifications in `RecordPayment.dc.html`, `GuestView.dc.html` and `SyncConflict.
 
 ### What creates a notification
 A notification goes to a user who has an account, about something **another** person did. It is
-never about the user's own action. It goes only to someone who is still a member of the sheet
+never about the user's own action (except spec 020's recurring kinds, which nobody does by hand). It goes only to someone who is still a member of the sheet
 (spec 009), and never in a personal sheet with no other members.
 
 | Kind | When | Who receives it | Title | Sub-line |
@@ -123,7 +123,8 @@ never about the user's own action. It goes only to someone who is still a member
 - The design's draft notifications are not built. "Huy đã lưu Taxi sân bay dạng nháp" would
   point at a draft nobody else may see (spec 009).
 - The design's own-draft reminder ("Cà phê hạt vẫn là nháp" / "Chưa tính · Chi tiêu cá nhân")
-  is not built. It is not about another person, and it would need a scheduled job.
+  is not built. It is not about another person, and it would need a scheduled job. Spec 020 adds
+  that job for recurring expenses only.
 - The design's `payment` example is between two other people ("An đã trả Huy"). Here a payment
   notifies only the two people in it.
 - Settings has no notification row in its design. The section reuses the "Chung" row style with

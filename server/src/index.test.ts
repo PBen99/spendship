@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import app, { type Bindings } from "./index";
+import { app, type Bindings } from "./index";
 
 const fakeDb = {
   prepare: () => ({ first: async () => ({ ok: 1 }) }),

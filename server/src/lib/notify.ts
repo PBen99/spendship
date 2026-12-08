@@ -1,6 +1,6 @@
 // Spec 010: writing notifications next to the action that causes them, and pushing them afterwards.
 import { buildPushHTTPRequest } from "@pushforge/builder";
-import type { AppContext } from "../env";
+import type { AppContext, Bindings } from "../env";
 import { NOTICE_KEEP_MS, noticeHref, type NoticeKind, type PushPayload } from "../shared/notifications";
 
 export type NewNotice = {
@@ -71,8 +71,21 @@ export function noticeWrites(
  * in the list anyway; a subscription the push service no longer knows is deleted.
  */
 export function pushLater(c: AppContext, notices: readonly NewNotice[]): void {
-  if (notices.length === 0 || !c.env.VAPID_PRIVATE_KEY) return;
-  c.executionCtx.waitUntil(sendPushes(c.env.DB, c.env.VAPID_PRIVATE_KEY, new URL(c.req.url).origin, notices).catch(() => {}));
+  pushAfter(c.executionCtx, c.env, new URL(c.req.url).origin, notices);
+}
+
+/**
+ * The same for work without a request (the daily run of spec 020): `origin` is the app's address,
+ * the contact the push services see; without it nothing is pushed.
+ */
+export function pushAfter(
+  ctx: Pick<ExecutionContext, "waitUntil">,
+  env: Bindings,
+  origin: string | undefined,
+  notices: readonly NewNotice[],
+): void {
+  if (notices.length === 0 || !env.VAPID_PRIVATE_KEY || !origin) return;
+  ctx.waitUntil(sendPushes(env.DB, env.VAPID_PRIVATE_KEY, origin, notices).catch(() => {}));
 }
 
 async function sendPushes(db: D1Database, privateJWK: string, origin: string, notices: readonly NewNotice[]): Promise<void> {

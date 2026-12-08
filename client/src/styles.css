@@ -235,7 +235,7 @@ a.account-card > .i { color: var(--muted); }
 .settings-value { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .82rem; }
 .settings-row.static { cursor: default; }
 .offline-note { margin: 0; font-size: .78rem; color: var(--muted); }
-.menu { position: absolute; top: 52px; left: 0; z-index: 20; min-width: 170px; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 24px rgba(0, 0, 0, .18); }
+.menu { position: absolute; top: 52px; left: 0; z-index: 20; min-width: 170px; width: max-content; max-width: calc(100vw - 36px); padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 24px rgba(0, 0, 0, .18); }
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; font-size: .9rem; text-align: left; }
 .menu button:hover { background: var(--surface-2); }
 
@@ -387,6 +387,13 @@ a.cat-row:hover { background: var(--surface-2); }
 .member-name { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
 .member-sub { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
 .member-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+/* Spec 020: recurring expenses. */
+.recurring-row { color: inherit; text-decoration: none; }
+.recurring-row .member-badge { margin-top: 4px; }
+.recurring-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); }
+.recurring-amount { font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.recurring-amount.open { font-weight: 500; font-size: .76rem; color: var(--muted); }
+.recurring-mark { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--muted); }
 .member-badge.owner { padding: 6px 10px; font-size: .75rem; background: var(--primary-soft); color: var(--primary-text); }
 .remove-head { display: flex; align-items: center; gap: 12px; }
 .remove-head > div { min-width: 0; }

@@ -5,7 +5,7 @@ import { formatMoney } from "@shared/money";
 import type { ExpenseDetail as ExpenseDetailData } from "@shared/types";
 import { ApiError, api, failureText, fieldErrors, useApi } from "../api";
 import { CategoryIcon } from "../categoryIcons";
-import { Alert, ConfirmDialog, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Icon, RecurringMark, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Link, navigate } from "../router";
 import { isChange, usePending } from "../sync";
 
@@ -123,7 +123,12 @@ export function ExpenseDetail({ params }: { params: Record<string, string> }) {
       </div>
       <div className="detail-head">
         <span className="detail-icon">{e.category ? <CategoryIcon category={e.category} size={26} /> : <Icon name="note" size={26} />}</span>
-        <div className={`detail-item${muted ? " void" : ""}`}>{e.item ?? "Không tên"}</div>
+        <div className={`detail-item${muted ? " void" : ""}`}>
+          {e.item ?? "Không tên"}
+          {e.recurring ? (
+            <RecurringMark size={16} />
+          ) : null}
+        </div>
         <div className={`detail-amount${muted ? " void" : ""}`}>{e.amount === null ? "—" : formatMoney(e.amount)}</div>
         <span className={`badge ${e.status}`}>{STATUS_LABEL[e.status]}</span>
       </div>

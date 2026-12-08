@@ -6,7 +6,7 @@ const WEEKDAYS_LONG = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Th
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Vietnam is UTC+7 all year (no daylight saving). */
 export const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -34,7 +34,7 @@ export function isMonth(s: unknown): s is string {
 export const monthStart = (m: string): string => `${m}-01`;
 export const monthOf = (date: string): string => date.slice(0, 7);
 
-function shiftMonth(m: string, delta: number): string {
+export function shiftMonth(m: string, delta: number): string {
   const index = Number(m.slice(0, 4)) * 12 + (Number(m.slice(5, 7)) - 1) + delta;
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
 }
@@ -79,6 +79,17 @@ export function shortDate(date: string, today: string): string {
 
 /** "Thứ Ba", the day of the week of a date. */
 export const weekdayName = (date: string): string => parts(date).long;
+
+/** "T3", the short day of the week of a date. */
+export const weekdayShort = (date: string): string => parts(date).short;
+
+/** The date `n` days after `date` (before it for a negative `n`). */
+export function addDays(date: string, n: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Days in a month, `m` as YYYY-MM. */
+export const daysInMonth = (m: string): number => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
 
 export function longDate(date: string): string {
   const p = parts(date);

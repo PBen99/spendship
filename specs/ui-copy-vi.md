@@ -476,9 +476,10 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Form titles "Khoản định kỳ mới" / "Sửa khoản định kỳ"; fields "Số tiền" (hint "Để trống nếu mỗi lần
   một khác. Bạn sẽ được nhắc điền khi đến hạn."), "Nội dung", "Danh mục", "Ghi chú", "Lặp lại"
   ("Hàng ngày", "Hàng tháng", "Hàng năm"), "Bắt đầu từ", "Kết thúc" ("Không kết thúc", "Vào ngày"),
-  "Người trả", "Chia tiền".
+  "Người trả", "Chia tiền"; end date field "Đến ngày".
 - Form lines: "Khoản chưa có số tiền chỉ chia đều được.", "Tháng nào không có ngày ‹n› sẽ dùng ngày
   cuối tháng.", "Năm không nhuận sẽ dùng ngày 28/2."
+- Paused banner: "Khoản định kỳ đang tạm dừng." (or the resume error below when it paused by itself).
 - Form errors: "Ngày bắt đầu không được trước hôm nay.", "Ngày kết thúc phải sau ngày bắt đầu.",
   "Hãy sửa người trả và cách chia trước khi tiếp tục."
 - Buttons: "Tạo khoản định kỳ", "Lưu thay đổi", "Tạm dừng", "Tiếp tục", "Xóa".

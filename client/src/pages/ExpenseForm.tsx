@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { monthOf, localToday } from "@shared/dates";
-import { CATEGORY_KEYS, CATEGORY_LABELS, checkSheetName, validateExpenseBody, type Category } from "@shared/expense";
+import { checkSheetName, validateExpenseBody, type Category } from "@shared/expense";
 import { formatAmount, parseAmount } from "@shared/money";
 import type { SplitInput } from "@shared/splits";
 import type { Expense, ExpenseDetail, Participant, Sheet } from "@shared/types";
@@ -20,6 +20,7 @@ import {
 } from "../sync";
 import {
   Alert,
+  CategoryChips,
   ConfirmDialog,
   Dialog,
   DialogClose,
@@ -33,7 +34,7 @@ import {
   SheetRow,
   useSessionGuard,
 } from "../components";
-import { Avatar, payerName } from "../participants";
+import { PayerChips, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
 import { buddyNotice, buddyReactTo } from "../buddy";
 import { SplitStep } from "./SplitStep";
@@ -316,6 +317,11 @@ function FormBody({
   const [spentOn, setSpentOn] = useState(initial.spentOn);
   const [note, setNote] = useState(initial.note);
   const [errors, setErrors] = useState<FieldErrors>(() => (wantReady && expense ? check(initial, "ready") : {}));
+  const formRef = useRef<HTMLFormElement>(null);
+  // Opened to make it Ready ("Chốt khoản chi", or spec 020's "Đến hạn …"): start at the first field to fix.
+  useEffect(() => {
+    if (wantReady) formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], .invalid .chip')?.focus();
+  }, [wantReady]);
   // Step 2 ("Chia tiền") opens directly only when the expense is already complete.
   // "sheet" is "Chọn sổ": a new expense without a sheet asks for one before it is saved.
   const [step, setStep] = useState<1 | 2 | "sheet">(() =>
@@ -627,7 +633,7 @@ function FormBody({
   }
 
   return (
-    <form className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
+    <form ref={formRef} className="screen" onSubmit={submit} noValidate style={{ gap: 14 }}>
       <div className="topbar">
         <Link className="icon-btn" href={back} aria-label="Quay lại">
           <Icon name="chevronLeft" />
@@ -731,63 +737,27 @@ function FormBody({
           <LoadFailed error={peopleRes.error} text={failureText(peopleRes.error)} onRetry={peopleRes.reload} />
         </div>
       ) : people.length > 0 ? (
-        <div className="field">
-          <span className="label" aria-hidden="true">
-            Người trả
-          </span>
-          <div
-            className={`payer-chips${errors.paidBy ? " invalid" : ""}`}
-            role="group"
-            aria-label="Người trả"
-            aria-describedby={errors.paidBy ? "ex-payer-help" : undefined}
-          >
-            {people.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                className="chip payer-chip"
-                aria-pressed={payer === p.id}
-                onClick={() => {
-                  setPicked({ sheetId, id: p.id });
-                  clear("paidBy");
-                }}
-              >
-                <Avatar name={p.name} index={i} size={28} />
-                {payerName(p)}
-              </button>
-            ))}
-          </div>
-          {errors.paidBy ? <FieldError id="ex-payer-help">{errors.paidBy}</FieldError> : null}
-        </div>
+        <PayerChips
+          id="ex-payer"
+          people={people}
+          value={payer}
+          error={errors.paidBy}
+          onPick={(id) => {
+            setPicked({ sheetId, id });
+            clear("paidBy");
+          }}
+        />
       ) : null}
 
-      <div className="field">
-        <span className="label" id="ex-cat">
-          Danh mục
-        </span>
-        <div
-          className={`chips-scroll chips-pad${errors.category ? " invalid" : ""}`}
-          role="group"
-          aria-labelledby="ex-cat"
-          aria-describedby={errors.category ? "ex-cat-help" : undefined}
-        >
-          {CATEGORY_KEYS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className="chip"
-              aria-pressed={category === k}
-              onClick={() => {
-                setCategory(category === k ? null : k);
-                clear("category");
-              }}
-            >
-              {CATEGORY_LABELS[k]}
-            </button>
-          ))}
-        </div>
-        {errors.category ? <FieldError id="ex-cat-help">{errors.category}</FieldError> : null}
-      </div>
+      <CategoryChips
+        id="ex-cat"
+        value={category}
+        error={errors.category}
+        onChange={(c) => {
+          setCategory(c);
+          clear("category");
+        }}
+      />
 
       <Field
         id="ex-note"

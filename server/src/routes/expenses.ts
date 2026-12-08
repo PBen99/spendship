@@ -47,6 +47,7 @@ type ExpenseRow = {
   created_by: string;
   created_at: number;
   updated_at: number;
+  recurring_rule_id: string | null;
 } & ShareColumns;
 
 export const expenses = new Hono<AppEnv>();
@@ -73,6 +74,7 @@ const toExpense = (r: ExpenseRow): Expense => ({
   myShare: r.amount === null ? null : (r.my_share ?? 0),
   shareCount: r.share_count,
   balanced: r.amount !== null && r.share_sum === r.amount,
+  recurring: r.recurring_rule_id !== null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -246,6 +248,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
     note: f.note,
     paid_by: f.paidBy,
     split_method: plan.method,
+    recurring_rule_id: null,
     ...shareColumns(sheet.me, plan.shares),
     created_by: c.var.user.id,
     created_at: now,

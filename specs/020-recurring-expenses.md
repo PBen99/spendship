@@ -1,6 +1,6 @@
 # 020 – Recurring expenses
 
-Status: draft
+Status: done
 
 ## Goal
 Rent, electricity and water, phone plans and subscriptions come back every day, month or year,
@@ -44,24 +44,29 @@ this spec rebuilds it again.
 - Fields:
   - **"Số tiền"**: optional, with the money rules of spec 002. Hint under it: "Để trống nếu mỗi
     lần một khác. Bạn sẽ được nhắc điền khi đến hạn."
-  - **"Nội dung"** and **"Danh mục"**: required (spec 002's messages "Nhập nội dung." and "Chọn
-    danh mục."). They make every created expense complete except for its amount.
+  - **"Nội dung"** and **"Danh mục"**: required, with spec 002's messages ('Nhập tên ngắn, ví dụ
+    "Ăn trưa".' and "Chọn danh mục để khoản chi hiện trong thống kê."). They make every created
+    expense complete except for its amount.
   - **"Ghi chú"**: optional.
   - **"Lặp lại"**: "Hàng ngày", "Hàng tháng" or "Hàng năm". The default is "Hàng tháng".
   - **"Bắt đầu từ"**: a date, default today, not before today ("Ngày bắt đầu không được trước hôm
     nay."). It is the first due date and sets the day of the month or of the year.
-  - **"Kết thúc"**: "Không kết thúc" (default) or "Vào ngày" with a date after the start ("Ngày
-    kết thúc phải sau ngày bắt đầu."). The last expense is the one due on or before that date.
-- On a shared sheet the form also has "Người trả" (default "Bạn") and "Chia tiền", as in spec 006:
-  - With an amount: "Chia đều" or "Chia theo mục", and the exact split must add up to the amount
-    (spec 006's messages).
-  - Without an amount: only "Chia đều", among the members ticked. The line "Khoản chưa có số tiền
-    chỉ chia đều được." explains why. A private sheet has neither field.
+  - **"Kết thúc"**: "Không kết thúc" (default) or "Vào ngày", which opens "Đến ngày": a date after
+    the start ("Ngày kết thúc phải sau ngày bắt đầu."). The last expense is the one due on or before
+    that date.
+- On a shared sheet the form also has "Người trả" (default "Bạn") and a split, as in spec 006:
+  - With an amount: saving opens spec 006's "Chia tiền" step ("Chia đều" or "Chia theo mục"; the
+    exact split must add up to the amount), and "Lưu cách chia" saves the rule.
+  - Without an amount: only "Chia đều", among the members ticked in the form under "Chia tiền". The
+    line "Khoản chưa có số tiền chỉ chia đều được." explains why. The list opens and closes as the
+    amount is emptied or filled.
+  - A private sheet has neither field.
 - With "Hàng tháng" and a start day of 29, 30 or 31, the line "Tháng nào không có ngày ‹n› sẽ dùng
   ngày cuối tháng." shows under "Bắt đầu từ". With "Hàng năm" on 29/2: "Năm không nhuận sẽ dùng
   ngày 28/2."
 - Buttons: "Tạo khoản định kỳ" (new) or "Lưu thay đổi" (edit). Editing also offers "Tạm dừng" /
-  "Tiếp tục" and "Xóa".
+  "Tiếp tục" and "Xóa". A paused rule shows a banner: "Khoản định kỳ đang tạm dừng.", or "Hãy sửa
+  người trả và cách chia trước khi tiếp tục." when it paused by itself.
 
 ### Due dates
 - Dates are days in Vietnam (`Asia/Ho_Chi_Minh`, UTC+7).
@@ -83,17 +88,18 @@ this spec rebuilds it again.
   (spec 002). That changes neither the rule nor the next dates.
 
 ### Notifications
-This spec adds the kind `recurring` to spec 010. It is the one kind about something nobody did by
-hand: it goes to the owner although the rule is theirs. It is pushed like every other kind, and
-pushes of the same rule replace each other (tag per rule).
+This spec adds three kinds to spec 010. They are the only kinds about something nobody did by
+hand: they go to the owner although the rule is theirs. They are pushed like every other kind
+(a push from the daily run needs `APP_ORIGIN`, below).
 
-| When | Title | Sub-line | Opens |
-|---|---|---|---|
-| A Ready expense was added | "Đã thêm ‹nội dung› định kỳ" | "‹số tiền› · ‹sổ›" | the expense |
-| A Draft without amount was added | "Đến hạn ‹nội dung›: hãy điền số tiền" | "Khoản nháp · ‹sổ›" | the Draft's edit form, amount focused |
-| A rule was paused by itself (below) | "Đã tạm dừng ‹nội dung› định kỳ" | "‹tên› không còn trong sổ · ‹sổ›" | "Sửa khoản định kỳ" |
+| Kind | When | Title | Sub-line | Opens |
+|---|---|---|---|---|
+| `recurring` | a Ready expense was added | "Đã thêm ‹nội dung› định kỳ" | "‹số tiền› · ‹sổ›" | the expense |
+| `recurring_due` | a Draft without amount was added | "Đến hạn ‹nội dung›: hãy điền số tiền" | "Khoản nháp · ‹sổ›" | the Draft's edit form (`?ready=1`), amount focused |
+| `recurring_paused` | a rule paused by itself (below) | "Đã tạm dừng ‹nội dung› định kỳ" | "‹tên› không còn trong sổ · ‹sổ›" | "Sửa khoản định kỳ" |
 
 - When a run adds several dates of one rule, the owner gets one notification for the newest.
+- In the "Thông báo" list the first two show the repeat icon, the third the warning icon.
 - Members with a share or who paid also get spec 010's `expense` notification ("‹tên chủ sổ› đã
   thêm ‹nội dung›") when the expense becomes Ready: at once for a rule with an amount, and when
   the owner saves the Draft as Ready for one without.
@@ -115,25 +121,25 @@ pushes of the same rule replace each other (tag per rule).
 - Deleting the sheet deletes its rules.
 
 ## Acceptance criteria
-- [ ] Only the owner sees "Khoản chi định kỳ" in "Tùy chọn sổ"; an editor, a viewer and a
+- [x] Only the owner sees "Khoản chi định kỳ" in "Tùy chọn sổ"; an editor, a viewer and a
       stranger get `404` from every recurring API.
-- [ ] The form checks item, category, start and end dates and, on a shared sheet, the split; a
+- [x] The form checks item, category, start and end dates and, on a shared sheet, the split; a
       rule without amount only allows "Chia đều".
-- [ ] Due dates: daily; monthly on 31 gives 30/4, 28/2 (29/2 in a leap year) and 31/5; yearly
+- [x] Due dates: daily; monthly on 31 gives 30/4, 28/2 (29/2 in a leap year) and 31/5; yearly
       on 29/2 gives 28/2 in other years. Tested in Vietnam days, including a run at 00:30 UTC+7.
-- [ ] A run adds a Ready expense for a rule with an amount and a Draft without amount for one
+- [x] A run adds a Ready expense for a rule with an amount and a Draft without amount for one
       without, dated on the due date, created by the owner, with the rule's payer and split, and
       the history line "Tự tạo từ khoản định kỳ".
-- [ ] Running twice on the same day adds nothing the second time; a run after three missed days
+- [x] Running twice on the same day adds nothing the second time; a run after three missed days
       of a daily rule adds the three dates and sends one notification.
-- [ ] The owner gets the `recurring` notifications in the table, pushed, and each opens its
+- [x] The owner gets the `recurring` notifications in the table, pushed, and each opens its
       target; members with a share get the `expense` notification when the expense is Ready.
-- [ ] "Tạm dừng" / "Tiếp tục" work without backfilling; removing the payer or a split member
+- [x] "Tạm dừng" / "Tiếp tục" work without backfilling; removing the payer or a split member
       pauses the rule and notifies the owner; "Tiếp tục" is refused until it is fixed.
-- [ ] Editing changes only future expenses; deleting a rule keeps its expenses without the icon;
+- [x] Editing changes only future expenses; deleting a rule keeps its expenses without the icon;
       the end date stops the rule and the row shows "Đã kết thúc".
-- [ ] Offline, the page shows the message and changes nothing.
-- [ ] Typecheck, tests and build pass.
+- [x] Offline, the page shows the message and changes nothing.
+- [x] Typecheck, tests and build pass.
 
 ## Out of scope
 - Weekly or "every N days/months" schedules, several days per month, working days only.
@@ -155,11 +161,15 @@ pushes of the same rule replace each other (tag per rule).
   - `recurring_runs`: `rule_id` (cascade), `due_on`, `expense_id`, primary key (`rule_id`,
     `due_on`): the guard against adding a date twice.
   - `expenses.recurring_rule_id` → `recurring_rules(id) ON DELETE SET NULL`, for the icon.
-  - `notifications` rebuilt once more with `recurring` added to the `kind` check.
+  - `notifications` rebuilt once more with `recurring`, `recurring_due` and `recurring_paused` added
+    to the `kind` check.
+  - `recurring_rule_shares.participant_id` cascades and `recurring_rules.paid_by` is set to NULL
+    when a participant row is deleted (spec 005's merge), after the rule has been paused.
 - The owner of the rule is the sheet's owner; rules store no user.
 - API, all owner-only and through the `Origin` check:
-  - `GET /api/sheets/:id/recurring`, `POST /api/sheets/:id/recurring`,
-    `PATCH /api/recurring/:id` (fields, and `paused: true|false`), `DELETE /api/recurring/:id`.
+  - `GET /api/sheets/:id/recurring`, `POST /api/sheets/:id/recurring`, `GET /api/recurring/:id`,
+    `PATCH /api/recurring/:id` (all fields, or `{ paused: true|false }` alone; resuming a rule that
+    names a removed member answers `409` with `errors.form`), `DELETE /api/recurring/:id`.
   - Expense JSON gets `recurring: true` while its rule exists.
 - Scheduling: a Cron Trigger in `wrangler.jsonc` (`"triggers": { "crons": ["0 1 * * *"] }`, 01:00
   UTC = 08:00 in Vietnam) calls a `scheduled` handler exported next to the Hono app. It takes the
@@ -167,22 +177,27 @@ pushes of the same rule replace each other (tag per rule).
   the expenses, shares, history, `recurring_runs` rows (`INSERT OR IGNORE`), the notifications and
   the new `next_on`. Pushes go out afterwards with `ctx.waitUntil`. At most 400 dates per rule per
   run, so one broken rule cannot stall the run.
+- The Worker's default export becomes `{ fetch, scheduled }`; the Hono app is the named export `app`.
+- Pushes from the daily run have no request to take the app's address from: the Worker variable
+  `APP_ORIGIN` (the app's `https://` address, set in `server/wrangler.jsonc`) gives it. Without it the notifications are only
+  stored, not pushed.
 - Removing a participant (spec 005) pauses the rules that name them in the same batch.
-- Local runs: `wrangler dev --test-scheduled`, then `curl "http://localhost:8787/__scheduled?cron=0+1+*+*+*"`.
+- Local runs: `wrangler dev --test-scheduled`, then `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=0+1+*+*+*"` (the older `/__scheduled` path is taken by the SPA assets).
 
 ## Tasks
-- [ ] Copy: add the texts above to `ui-copy-vi.md`.
-- [ ] Migration `0012_recurring.sql` and its test in `server/test/migrations.test.ts`.
-- [ ] Due-date function (daily, monthly, yearly; month ends; 29/2; Vietnam day), with unit tests.
-- [ ] Rules API (list, create, edit, pause/resume, delete) with owner-only checks and tests.
-- [ ] `scheduled` handler and Cron Trigger: create expenses, guard against duplicates, catch up,
+- [x] Copy: add the texts above to `ui-copy-vi.md`.
+- [x] Migration `0012_recurring.sql` and its test in `server/test/migrations.test.ts`.
+- [x] Due-date function (daily, monthly, yearly; month ends; 29/2; Vietnam day), with unit tests.
+- [x] Rules API (list, create, edit, pause/resume, delete) with owner-only checks and tests.
+- [x] `scheduled` handler and Cron Trigger: create expenses, guard against duplicates, catch up,
       notify and push, with tests.
-- [ ] Pause rules when a participant is removed, with the notification.
-- [ ] Client: menu item, page, form (shared and private sheets), delete confirmation, offline
+- [x] Pause rules when a participant is removed, with the notification.
+- [x] Client: menu item, page, form (shared and private sheets), delete confirmation, offline
       state.
-- [ ] Client: repeat icon on expense rows and detail; the `recurring` notifications and their
+- [x] Client: repeat icon on expense rows and detail; the `recurring` notifications and their
       targets, including the Draft's edit form with the amount focused.
-- [ ] Update notes pointing here: spec 002 and 007 out of scope ("recurring"), spec 010's
+- [x] Update notes pointing here: spec 002 and 007 out of scope ("recurring"), spec 010's
       "never the user's own action" rule and its own-draft deviation.
-- [ ] Manual check: a rule of each kind through `/__scheduled`, push on a phone; set `Status:
-      done`.
+- [x] Manual check: rules with and without amount run through `/cdn-cgi/handler/scheduled` in the
+      browser (list, form, split step, notifications, Draft form, repeat icon); set `Status: done`.
+      A push on a phone is left for after the first deploy with `APP_ORIGIN`.

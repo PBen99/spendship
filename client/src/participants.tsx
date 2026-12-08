@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { checkParticipantName } from "@shared/participants";
 import type { Participant } from "@shared/types";
-import { Field, initials } from "./components";
+import { Field, FieldError, initials } from "./components";
 import { Link } from "./router";
 
 const OWNER_COLOR = "#5b5bd6";
@@ -105,5 +105,30 @@ export function NameAdder({
         </button>
       }
     />
+  );
+}
+
+/** "Người trả": one chip per person, in the order given. */
+export function PayerChips({ id, people, value, error, onPick }: { id: string; people: Participant[]; value: string | null; error?: string; onPick: (id: string) => void }) {
+  return (
+    <div className="field">
+      <span className="label" aria-hidden="true">
+        Người trả
+      </span>
+      <div
+        className={`payer-chips${error ? " invalid" : ""}`}
+        role="group"
+        aria-label="Người trả"
+        aria-describedby={error ? `${id}-help` : undefined}
+      >
+        {people.map((p, i) => (
+          <button key={p.id} type="button" className="chip payer-chip" aria-pressed={value === p.id} onClick={() => onPick(p.id)}>
+            <Avatar name={p.name} index={i} size={28} />
+            {payerName(p)}
+          </button>
+        ))}
+      </div>
+      {error ? <FieldError id={`${id}-help`}>{error}</FieldError> : null}
+    </div>
   );
 }

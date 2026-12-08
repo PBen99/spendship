@@ -7,7 +7,7 @@ import type { Balances, Expense, Participant, Role, Sheet } from "@shared/types"
 import { api, failureText, useApi } from "../api";
 import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
 import { CategoryIcon } from "../categoryIcons";
-import { Alert, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, NotFound, useDismiss, useSessionGuard } from "../components";
+import { Alert, BottomNav, ConfirmDialog, Icon, RecurringMark, LoadFailed, Loading, NotFound, useDismiss, useSessionGuard } from "../components";
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
@@ -27,7 +27,7 @@ function rowSub(e: Expense, payer: string): string {
   return payer ? sub : sub.charAt(0).toUpperCase() + sub.slice(1);
 }
 
-/** "⋯" menu of the sheet: "Sửa sổ" and "Thành viên" for the owner; "Thành viên" and "Rời sổ" for a member (spec 009). */
+/** "⋯" menu of the sheet: "Sửa sổ", "Thành viên" and "Khoản chi định kỳ" for the owner; "Thành viên" and "Rời sổ" for a member (spec 009). */
 function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -45,6 +45,8 @@ function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
     : ([
         { label: "Sửa sổ", icon: "edit", href: `${base}/edit` },
         { label: "Thành viên", icon: "user", href: `${base}/people` },
+        // Spec 020: only the owner sets recurring expenses.
+        { label: "Khoản chi định kỳ", icon: "repeat", href: `${base}/recurring` },
       ] as const);
 
   async function leave() {
@@ -149,6 +151,9 @@ function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) 
   }
   const badges = (
     <>
+      {e.recurring ? (
+        <RecurringMark size={14} />
+      ) : null}
       {e.status === "draft" ? <span className="badge draft">Nháp</span> : null}
       {muted ? <span className="badge void">Đã hủy</span> : null}
     </>

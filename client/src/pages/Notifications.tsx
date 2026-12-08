@@ -27,6 +27,9 @@ const ICONS: Record<NoticeKind, IconName> = {
   kept: "edit",
   friend_request: "people",
   friend_accepted: "people",
+  recurring: "repeat",
+  recurring_due: "repeat",
+  recurring_paused: "alert",
 };
 
 const GROUPS = ["Hôm nay", "Hôm qua", "Trước đó"] as const;

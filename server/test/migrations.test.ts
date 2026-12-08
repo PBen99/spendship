@@ -185,3 +185,35 @@ describe("0011_friends", () => {
     expect(() => db.exec("INSERT INTO friend_requests (from_user, to_user, created_at) VALUES ('u1', 'u1', 1)")).toThrow();
   });
 });
+
+describe("0012_recurring", () => {
+  it("keeps notifications, allows the recurring kinds and cascades rules with their sheet", () => {
+    const { sqlite } = dbUpTo("0011_friends.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Nhà', 'VND', 1, 1)`);
+    db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, role, created_at) VALUES ('p1', 's1', 'Linh', 'u1', 'owner', 1)`);
+    db.exec(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at)
+      VALUES ('n1', 'u1', 'friend_request', NULL, 'u2', 'Huy muốn kết bạn với bạn', '@huy', 5)`);
+
+    db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0012_recurring.sql"), "utf8"));
+
+    expect(db.prepare("SELECT id, kind FROM notifications").all()).toEqual([{ id: "n1", kind: "friend_request" }]);
+    for (const kind of ["recurring", "recurring_due", "recurring_paused"]) {
+      db.prepare(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at) VALUES (?, 'u1', ?, 's1', 'r1', 't', 's', 6)`).run(kind, kind);
+    }
+    db.exec(`INSERT INTO recurring_rules (id, sheet_id, item, category, amount, paid_by, frequency, start_on, next_on, created_at, updated_at)
+      VALUES ('r1', 's1', 'Tiền nhà', 'home', NULL, 'p1', 'monthly', '2026-12-10', '2026-12-10', 1, 1)`);
+    expect(() => db.exec(`UPDATE recurring_rules SET frequency = 'weekly' WHERE id = 'r1'`)).toThrow();
+    db.exec(`INSERT INTO recurring_rule_shares (rule_id, participant_id, amount) VALUES ('r1', 'p1', NULL)`);
+    db.exec(`INSERT INTO recurring_runs (rule_id, due_on, expense_id) VALUES ('r1', '2026-12-10', 'e1')`);
+    expect(() => db.exec(`INSERT INTO recurring_runs (rule_id, due_on, expense_id) VALUES ('r1', '2026-12-10', 'e2')`)).toThrow();
+    db.exec(`INSERT INTO expenses (id, sheet_id, created_by, status, amount, currency, spent_on, recurring_rule_id, created_at, updated_at)
+      VALUES ('e1', 's1', 'u1', 'draft', NULL, 'VND', '2026-12-10', 'r1', 1, 1)`);
+    db.exec("DELETE FROM recurring_rules WHERE id = 'r1'");
+    expect(db.prepare("SELECT recurring_rule_id FROM expenses").get()).toEqual({ recurring_rule_id: null });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM recurring_runs").get()).toEqual({ n: 0 });
+    db.exec("DELETE FROM sheets WHERE id = 's1'");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM recurring_rule_shares").get()).toEqual({ n: 0 });
+  });
+});

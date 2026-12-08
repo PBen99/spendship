@@ -10,6 +10,8 @@ export type Bindings = {
   /** Web Push (spec 010): the VAPID key pair; the private key is a JWK as JSON. */
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
+  /** The app's own `https://` address, for pushes sent without a request (spec 020's daily run). */
+  APP_ORIGIN?: string;
 };
 
 export type UserRow = {
