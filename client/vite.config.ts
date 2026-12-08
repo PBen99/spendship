@@ -28,7 +28,19 @@ export default defineConfig({
       // API calls must never be answered by the SPA shell.
       // Images too, so the installed app looks the same offline (spec 004).
       // Web Push handlers (spec 010) live in public/push-sw.js.
-      workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ["**/*.{js,css,html,png,svg,webp}"], importScripts: ["push-sw.js"] },
+      // Profile pictures (spec 018) have a new URL per upload, so a cached one is never stale.
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//],
+        globPatterns: ["**/*.{js,css,html,png,svg,webp}"],
+        importScripts: ["push-sw.js"],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith("/api/avatars/"),
+            handler: "CacheFirst",
+            options: { cacheName: "avatars", expiration: { maxEntries: 50 }, cacheableResponse: { statuses: [200] } },
+          },
+        ],
+      },
     }),
   ],
   server: {

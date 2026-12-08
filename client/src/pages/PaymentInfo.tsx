@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { PaymentInfo as Info } from "@shared/types";
 import { BANKS, normalizeAccountName, validatePaymentInfo, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
-import { Alert, ConfirmDialog, Field, FieldError, Icon, LoadError, Loading, useSessionGuard } from "../components";
+import { Alert, ConfirmDialog, Field, FieldError, Icon, LoadError, Loading, useDismiss, useSessionGuard } from "../components";
 import { QrCode } from "../qr";
 import { Link, navigate, useLocation } from "../router";
 
@@ -24,7 +24,6 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
   const back = safeBack(search.get("back"));
   const guard = useSessionGuard();
   const [bankBin, setBankBin] = useState(initial?.bankBin ?? "");
-  const [query, setQuery] = useState("");
   const [accountNumber, setAccountNumber] = useState(initial?.accountNumber ?? "");
   const [accountName, setAccountName] = useState(initial?.accountName ?? "");
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -33,8 +32,6 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
-  const q = query.trim().toLowerCase();
-  const banks = q ? BANKS.filter((b) => b.name.toLowerCase().includes(q) || b.bin.startsWith(q)) : BANKS;
   const preview = validatePaymentInfo({ bankBin, accountNumber, accountName: accountName || "X" });
 
   async function submit(e: FormEvent) {
@@ -91,36 +88,14 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
         </p>
       ) : null}
       <form className="form" onSubmit={submit} noValidate>
-        <fieldset className="field bank-field" aria-describedby={errors.bankBin ? "pi-bank-error" : undefined}>
-          <legend className="label-like">Ngân hàng</legend>
-          <div className="search">
-            <Icon name="search" />
-            <input
-              aria-label="Tìm ngân hàng"
-              placeholder="Tìm ngân hàng"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <div className="bank-list" role="radiogroup" aria-label="Ngân hàng">
-            {banks.map((b) => (
-              <label key={b.bin} className={`bank-option${b.bin === bankBin ? " picked" : ""}`}>
-                <input
-                  type="radio"
-                  name="pi-bank"
-                  value={b.bin}
-                  checked={b.bin === bankBin}
-                  onChange={() => {
-                    setBankBin(b.bin);
-                    if (errors.bankBin) setErrors({ ...errors, bankBin: undefined });
-                  }}
-                />
-                {b.name}
-              </label>
-            ))}
-          </div>
-          {errors.bankBin ? <FieldError id="pi-bank-error">{errors.bankBin}</FieldError> : null}
-        </fieldset>
+        <BankSelect
+          value={bankBin}
+          error={errors.bankBin}
+          onPick={(bin) => {
+            setBankBin(bin);
+            if (errors.bankBin) setErrors({ ...errors, bankBin: undefined });
+          }}
+        />
         <Field
           id="pi-account"
           label="Số tài khoản"
@@ -174,5 +149,132 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
         />
       ) : null}
     </main>
+  );
+}
+
+/**
+ * "Ngân hàng" (spec 018): a closed field showing the picked bank. It opens a panel with a search box
+ * and the filtered list; picking a bank fills the field and closes the panel.
+ */
+function BankSelect({ value, error, onPick }: { value: string; error?: string; onPick: (bin: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const picked = BANKS.find((b) => b.bin === value);
+
+  const q = query.trim().toLowerCase();
+  const banks = q ? BANKS.filter((b) => b.name.toLowerCase().includes(q) || b.bin.startsWith(q)) : BANKS;
+
+  // The search is cleared when the panel opens, so the list does not change while it fades out.
+  function close() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  const panel = useDismiss(open, close);
+
+  function openPanel() {
+    setQuery("");
+    setActive(Math.max(0, BANKS.findIndex((b) => b.bin === value)));
+    setOpen(true);
+  }
+
+  // The panel stays in the page (inert while closed) so it can animate both ways.
+  useEffect(() => {
+    if (open) search.current?.focus();
+  }, [open]);
+
+  function pick(bin: string) {
+    onPick(bin);
+    close();
+  }
+
+  // Keeps the highlighted bank in view while moving with the arrow keys.
+  useEffect(() => {
+    if (open) list.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+
+  function onKey(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!banks.length) return;
+      setActive((i) => (i + (e.key === "ArrowDown" ? 1 : -1) + banks.length) % banks.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault(); // never submits the form
+      const bank = banks[active];
+      if (bank) pick(bank.bin);
+    }
+  }
+
+  return (
+    <div className="field bank-field" ref={panel}>
+      <span className="label-like" id="pi-bank-label">
+        Ngân hàng
+      </span>
+      <button
+        ref={trigger}
+        type="button"
+        className={`select-control${error ? " invalid" : ""}${picked ? "" : " no-value"}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls="pi-bank-panel"
+        aria-labelledby="pi-bank-label pi-bank-value"
+        aria-describedby={error ? "pi-bank-error" : undefined}
+        aria-invalid={error ? true : undefined}
+        onClick={() => (open ? close() : openPanel())}
+      >
+        <span id="pi-bank-value">{picked?.name ?? "Chọn ngân hàng"}</span>
+        <span className={open ? "chevron open" : "chevron"}>
+          <Icon name="chevronDown" size={18} />
+        </span>
+      </button>
+      <div className={open ? "select-panel open" : "select-panel"} id="pi-bank-panel" inert={!open}>
+          <div className="search">
+            <Icon name="search" />
+            <input
+              ref={search}
+              role="combobox"
+              aria-label="Tìm ngân hàng"
+              aria-expanded={open}
+              aria-controls="pi-bank-list"
+              aria-autocomplete="list"
+              aria-activedescendant={banks[active] ? `pi-bank-${banks[active].bin}` : undefined}
+              placeholder="Tìm ngân hàng"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={onKey}
+            />
+          </div>
+          {banks.length ? (
+            <ul className="bank-list" id="pi-bank-list" role="listbox" aria-label="Ngân hàng" ref={list}>
+              {banks.map((b, i) => (
+                <li
+                  key={b.bin}
+                  id={`pi-bank-${b.bin}`}
+                  role="option"
+                  aria-selected={b.bin === value}
+                  className={`bank-option${b.bin === value ? " picked" : ""}${i === active ? " active" : ""}`}
+                  // Keeps focus in the search box until the pick closes the panel.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(b.bin)}
+                >
+                  {b.name}
+                  {b.bin === value ? <Icon name="check" size={18} /> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="help">Không tìm thấy ngân hàng.</p>
+          )}
+      </div>
+      {error ? <FieldError id="pi-bank-error">{error}</FieldError> : null}
+    </div>
   );
 }

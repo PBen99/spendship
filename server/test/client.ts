@@ -31,11 +31,16 @@ export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN, db
     const headers: Record<string, string> = { ...init.headers };
     const method = init.method ?? "GET";
     if (method !== "GET" && headers.origin === undefined) headers.origin = origin;
-    if (init.body !== undefined) headers["content-type"] = "application/json";
+    const raw = init.body instanceof Uint8Array;
+    if (init.body !== undefined && !raw) headers["content-type"] = "application/json";
     if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
     const res = await app.request(
       `${origin}${path}`,
-      { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) },
+      {
+        method,
+        headers,
+        body: init.body === undefined ? undefined : raw ? (init.body as Uint8Array) : JSON.stringify(init.body),
+      },
       env,
       executionCtx as unknown as ExecutionContext,
     );

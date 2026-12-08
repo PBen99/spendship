@@ -5,7 +5,8 @@ import { useSyncExternalStore } from "react";
 export type ThemeChoice = "light" | "dark" | "system";
 
 const KEY = "spendship-theme";
-const ORDER: ThemeChoice[] = ["light", "dark", "system"];
+/** The choices in the order the picker lists them (spec 018). */
+export const THEMES: ThemeChoice[] = ["light", "dark", "system"];
 export const THEME_LABELS: Record<ThemeChoice, string> = { light: "Sáng", dark: "Tối", system: "Theo hệ thống" };
 
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
@@ -35,10 +36,6 @@ addEventListener("storage", (e) => {
   apply();
   listeners.forEach((l) => l());
 });
-
-export function nextTheme(current: ThemeChoice): ThemeChoice {
-  return ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
-}
 
 export function setTheme(next: ThemeChoice) {
   choice = next;

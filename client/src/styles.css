@@ -193,6 +193,38 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 /* Settings (spec 012). */
 .account-card { display: flex; align-items: center; gap: 14px; }
 .account-card .avatar { width: 56px; height: 56px; font-size: 1.1rem; }
+a.account-card { color: inherit; text-decoration: none; border-radius: 16px; }
+a.account-card > .i { color: var(--muted); }
+.account-text { flex: 1; min-width: 0; }
+/* Avatars with a picture (spec 018). */
+.avatar.has-picture { background: var(--surface-2); overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.large { width: 96px; height: 96px; font-size: 1.8rem; }
+.avatar-btn .avatar { width: 44px; height: 44px; }
+.profile-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.profile-avatar { position: relative; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.profile-avatar:disabled { cursor: default; }
+.profile-avatar:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
+.profile-badge { position: absolute; right: 0; bottom: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); border: 3px solid var(--bg); }
+.profile-photo-actions { display: flex; gap: 16px; }
+.btn-link { min-height: 44px; padding: 0 4px; border: 0; background: transparent; font: inherit; font-weight: 600; font-size: .86rem; color: var(--primary-text); cursor: pointer; }
+.btn-link.danger { color: var(--negative); }
+.btn-link:disabled { opacity: .5; cursor: not-allowed; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Theme picker (spec 018), in the personality list's style. */
+.picker-list .persona-option { width: 100%; font: inherit; font-size: .9rem; color: inherit; text-align: left; min-height: 48px; }
+.picker-list .persona-option:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 2px; }
+.picker-list .persona-option b { flex: 1; }
+.theme-icon { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); flex: none; }
+.persona-option.selected .theme-icon { background: var(--surface); color: var(--primary-text); }
+.picked-check { color: var(--primary-text); display: inline-flex; }
+/* Unfolding lists (spec 018): grid rows animate from 0fr to 1fr, so the height needs no measuring. */
+.collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s var(--ease-out), visibility 0s linear .26s; visibility: hidden; }
+.collapse.open { grid-template-rows: 1fr; transition: grid-template-rows .26s var(--ease-out), visibility 0s; visibility: visible; }
+.collapse-inner { min-height: 0; overflow: hidden; }
+.collapse-inner > * { opacity: 0; transform: translateY(-6px); transition: opacity .18s ease, transform .26s var(--ease-out); }
+.collapse.open .collapse-inner > * { opacity: 1; transform: none; transition-delay: .04s; }
 .account-name { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
 .settings-group { display: flex; flex-direction: column; }
 .settings-label { font-size: .76rem; color: var(--muted); margin: 0 0 4px; }
@@ -461,6 +493,25 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .bank-option { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 10px; font-size: .9rem; cursor: pointer; }
 .bank-option.picked { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
 .bank-option input { accent-color: var(--primary); }
+/* Bank dropdown (spec 018): a closed field, the panel floats over what is below it. */
+.bank-field { position: relative; }
+.select-control { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.select-control.no-value { color: var(--muted); }
+.select-control[aria-expanded="true"] { border-bottom: 2px solid var(--primary-text); }
+.select-control.invalid { border-bottom: 2px solid var(--negative); }
+.select-control:focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
+.select-panel { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 12px 28px rgba(0, 0, 0, .18); transform-origin: top center;
+  /* Unrolls from the field down, and rolls back up when closing (spec 018). */
+  opacity: 0; transform: translateY(-6px); clip-path: inset(0 0 100% 0 round 16px); visibility: hidden;
+  transition: opacity .16s ease, transform .24s var(--ease-out), clip-path .24s var(--ease-out), visibility 0s linear .24s; }
+.select-panel.open { opacity: 1; transform: none; clip-path: inset(-12px -12px -40px -12px round 16px); visibility: visible; transition: opacity .16s ease, transform .24s var(--ease-out), clip-path .26s var(--ease-out), visibility 0s; }
+.select-panel .bank-list { max-height: 264px; border: 0; padding: 0; }
+.select-panel .help { padding: 10px; }
+.bank-option { justify-content: space-between; }
+.bank-option.active:not(.picked) { background: var(--surface-2); }
+@keyframes select-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.chevron { display: inline-flex; transition: transform .2s var(--ease-out); }
+.chevron.open { transform: rotate(180deg); }
 
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--surface); cursor: pointer; }
 .switch-row > span { display: flex; flex-direction: column; min-width: 0; }

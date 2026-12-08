@@ -433,8 +433,8 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 
 ## Profile (spec 018)
 - Page and account-card link label: "Hồ sơ".
-- Avatar: "Đổi ảnh đại diện", "Xóa ảnh"; confirmation "Xóa ảnh đại diện?" with "Xóa" (danger) and
-  "Giữ lại"; success "Đã cập nhật ảnh đại diện."; unreadable file "Không đọc được ảnh này. Hãy chọn
+- Avatar: "Đổi ảnh đại diện", "Xóa ảnh"; confirmation "Xóa ảnh đại diện?" / "Ảnh sẽ được thay bằng
+  chữ cái đầu tên của bạn." with "Xóa" (danger) and "Giữ lại"; success "Đã cập nhật ảnh đại diện."; unreadable file "Không đọc được ảnh này. Hãy chọn
   ảnh khác."; offline hint "Cần kết nối mạng để đổi ảnh."
 - Fields "Tên hiển thị" and "Tên người dùng" (messages as in spec 001); username hint "Bạn bè dùng
   tên này để mời bạn vào sổ."; email sub-line "Email: ‹email›".
