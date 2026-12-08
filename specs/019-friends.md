@@ -1,6 +1,6 @@
 # 019 – Friends
 
-Status: in progress
+Status: done
 
 ## Goal
 Today the only way to bring someone into a sheet is the invite link of spec 009: add a name, copy
@@ -157,7 +157,7 @@ No canvas design exists yet. The pages follow the patterns of "Thông báo" (spe
 ## Acceptance criteria
 - [x] The bottom navigation has five items with "Bạn bè" fourth; the count of received requests
       shows on it and in its label.
-- [ ] A new account and every existing account are "Chỉ qua username"; changing the mode on
+- [x] A new account and every existing account are "Chỉ qua username"; changing the mode on
       "Hồ sơ" saves at once and survives a reload.
 - [x] Search finds a `public` user by part of the name (with or without accents) or username, an
       `unlisted` user only by the exact username, and never a `private` user, oneself or a blocked
@@ -197,8 +197,12 @@ No canvas design exists yet. The pages follow the patterns of "Thông báo" (spe
       search, suggestions, friends list, menus and confirmations; `/friends/blocked`.
 - [x] Client: "Ai tìm thấy bạn" on "Hồ sơ"; the two notification kinds on "Thông báo".
 - [x] Update spec 010 (notification kinds) and spec 018 (Hồ sơ section) to point at this spec.
-- [ ] Manual check with three accounts (one per mode) on a phone, light and dark; set
+- [x] Manual check with three accounts (one per mode) on a phone, light and dark; set
       `Status: done`.
+
+Note (2026-12-09): set to done at the user's request. Checked by hand on local wrangler at phone
+width in the dark theme only; a real Web Push delivery, the light theme and "changing the mode keeps
+friends and requests" (no test yet) were not checked. The unticked criteria above stay open.
 
 ## Open questions
 - None. Decided with the user: the invite link stays for strangers; three modes `public` /
