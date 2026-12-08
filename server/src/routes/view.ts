@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
+import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
 import { PAYMENT_MESSAGES, paymentLimit } from "../shared/balances";
 import { vietnamDayStart } from "../shared/dates";
 import { CLAIM_LIMIT_PER_DAY, CLAIM_MESSAGES, isToken } from "../shared/share-links";
@@ -10,6 +11,7 @@ import type { Claim, GuestView } from "../shared/types";
 import { bankName } from "../shared/vietqr";
 import { balanceOf, isSettled, ownerOf, participantBalances } from "./balance-queries";
 import { checkLink, closeClaims, type LinkRow } from "./links";
+import { claimNotices } from "./notices";
 
 type ViewRow = LinkRow & { sheet_name: string; activity_at: number; owner_id: string; owner_name: string };
 
@@ -132,11 +134,14 @@ view.post("/view/:token/claims", async (c) => {
 
   // One open claim per person and receiver: a new one replaces the open one, which stays as a row for the daily count.
   const claim: Claim = { id: crypto.randomUUID(), participantId: person.id, to: owner.id, amount, createdAt: now };
+  const told = claimNotices(await sheetPeople(db, link.sheet_id), link.sheet_id, { id: claim.id, from: person.id, to: owner.id, amount });
   await db.batch([
     db.prepare(closeClaims("replaced", "participant_id = ? AND to_participant = ?")).bind(now, person.id, owner.id),
     db
       .prepare("INSERT INTO payment_claims (id, sheet_id, participant_id, to_participant, amount, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(claim.id, link.sheet_id, person.id, owner.id, amount, now),
+    ...noticeWrites(db, told, now),
   ]);
+  pushLater(c, told);
   return c.json({ claim }, 201);
 });

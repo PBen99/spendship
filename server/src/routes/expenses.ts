@@ -28,6 +28,8 @@ import {
   splitWrites,
   type ShareColumns,
 } from "./expense-splits";
+import { noticeWrites, pushLater, sheetPeople, type NewNotice } from "../lib/notify";
+import { expenseNotices, keptNotices } from "./notices";
 import { ownerParticipant, touchSheet } from "./sheets";
 
 type ExpenseRow = {
@@ -164,6 +166,18 @@ function updateExpense(db: D1Database, row: ExpenseRow, status: Status, f: Expen
 /** The expense changed since the version the client edited (spec 011). */
 const conflict = (c: AppContext) => c.json({ error: "conflict" }, 409);
 
+/** Holds after a guarded write in the batch went through: the expense has `status` and was updated at `at`. */
+const written = (id: string, status: Status, at: number) => ({
+  sql: "EXISTS (SELECT 1 FROM expenses WHERE id = ? AND status = ? AND updated_at = ?)",
+  binds: [id, status, at],
+});
+
+/** People to tell about an expense that became Ready (spec 010); none in a sheet without other members. */
+async function readyNotices(c: AppContext, sheet: SheetAccess, e: Parameters<typeof expenseNotices>[3]): Promise<NewNotice[]> {
+  if (sheet.members < 2) return [];
+  return expenseNotices(await sheetPeople(c.env.DB, sheet.id), c.var.user.id, sheet.id, e);
+}
+
 /** Rows changed by the first statement of a batch. */
 const firstChanges = (results: D1Result[]) => results[0]?.meta.changes ?? 0;
 
@@ -219,6 +233,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
 
   const now = Date.now();
   const id = given ?? crypto.randomUUID();
+  const told = status === "ready" ? await readyNotices(c, sheet, { id, item: f.item, paidBy: f.paidBy, shares: plan.shares }) : [];
   const row: ExpenseRow = {
     id,
     sheet_id: sheet.id,
@@ -246,7 +261,9 @@ expenses.post("/sheets/:id/expenses", async (c) => {
     ...splitWrites(db, id, plan.method, plan.shares, now),
     insertEvent(db, id, c.var.user.id, status === "ready" ? "created_ready" : "created_draft", null, now),
     touchSheet(db, sheet.id, now),
+    ...noticeWrites(db, told, now),
   ]);
+  pushLater(c, told);
   return c.json({ expense: toExpense(row) }, 201);
 });
 
@@ -369,7 +386,26 @@ expenses.patch("/expenses/:id", async (c) => {
     if (changed.length > 0) writes.push(eventIfWritten(db, row.id, userId, "edited", changed.join(","), now, target));
     if (statusChanged) writes.push(eventIfWritten(db, row.id, userId, transitionKind(row.status, target), null, now, target));
     writes.push(touchSheet(db, row.sheet_id, now));
+    // Spec 010: a Draft that becomes Ready, and "Giữ bản của bạn" over someone else's change (spec 011).
+    const toldReady = statusChanged && target === "ready";
+    const toldKept = body.kept === true;
+    const told: NewNotice[] = [];
+    if (sheet.members > 1 && (toldReady || toldKept)) {
+      const [people, replaced] = await Promise.all([
+        sheetPeople(db, row.sheet_id),
+        toldKept
+          ? db
+              .prepare("SELECT user_id FROM expense_events WHERE expense_id = ? ORDER BY at DESC, id DESC LIMIT 1")
+              .bind(row.id)
+              .first<string>("user_id")
+          : null,
+      ]);
+      if (toldReady) told.push(...expenseNotices(people, userId, row.sheet_id, { id: row.id, item: f.item, paidBy: f.paidBy, shares: plan.shares }));
+      told.push(...keptNotices(people, userId, replaced, row.sheet_id, { id: row.id, item: f.item, amount: f.amount }));
+    }
+    writes.push(...noticeWrites(db, told, now, written(row.id, target, now)));
     if (firstChanges(await db.batch(writes)) === 0) return base !== undefined ? conflict(c) : lostRace(c);
+    pushLater(c, told);
   }
   const updated: ExpenseRow = wrote
     ? { ...row, status: target, ...rowFields(f), split_method: plan.method, ...shareColumns(sheet.me, plan.shares), updated_at: now }
@@ -396,12 +432,22 @@ expenses.post("/expenses/:id/status", async (c) => {
   }
   const now = Date.now();
   const db = c.env.DB;
+  let told: NewNotice[] = [];
+  if (next === "ready" && row.status === "draft" && row.amount !== null) {
+    const { results: shares } = await db
+      .prepare("SELECT participant_id AS participantId, amount FROM expense_shares WHERE expense_id = ?")
+      .bind(row.id)
+      .all<{ participantId: string; amount: number }>();
+    told = await readyNotices(c, found.sheet, { id: row.id, item: row.item, paidBy: row.paid_by, shares });
+  }
   const results = await db.batch([
     db.prepare("UPDATE expenses SET status = ?, updated_at = ? WHERE id = ? AND status = ?").bind(next, now, row.id, row.status),
     eventIfWritten(db, row.id, c.var.user.id, transitionKind(row.status, next), null, now, next),
     touchSheet(db, row.sheet_id, now),
+    ...noticeWrites(db, told, now, written(row.id, next, now)),
   ]);
   if (firstChanges(results) === 0) return lostRace(c);
+  pushLater(c, told);
   return c.json({ expense: toExpense({ ...row, status: next, updated_at: now }) });
 });
 

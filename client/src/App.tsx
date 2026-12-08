@@ -11,6 +11,7 @@ import { GuestView } from "./pages/GuestView";
 import { Join } from "./pages/Join";
 import { waitingReturn } from "./join";
 import { Home } from "./pages/Home";
+import { Notifications } from "./pages/Notifications";
 import { PaymentInfo } from "./pages/PaymentInfo";
 import { People, RemovePerson } from "./pages/People";
 import { RecordPayment } from "./pages/RecordPayment";
@@ -66,6 +67,7 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/expenses/:id/conflict", SyncConflict, 3],
   ["/stats", Stats, 0],
   ["/settings", Settings, 0],
+  ["/notifications", Notifications, 1],
   ["/settings/password", PasswordPage, 1],
 ];
 

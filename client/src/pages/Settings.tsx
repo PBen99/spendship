@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { checkPassword } from "@shared/account";
 import { localToday, monthOf } from "@shared/dates";
 import type { Sheet } from "@shared/types";
-import { ApiError, api, failureText, fieldErrors, lockedText, useApi, type FieldErrors } from "../api";
+import { ApiError, FAILED, api, failureText, fieldErrors, lockedText, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
 import { Alert, BottomNav, ConfirmDialog, Icon, PasswordField, initials, useSessionGuard } from "../components";
 import { useOffline } from "../device";
@@ -12,6 +12,7 @@ import { setBuddyEnabled, setBuddyPersona, useBuddy } from "../buddy";
 import { PERSONA_FACES } from "../buddyFaces";
 import { BUDDY_NAME, PERSONAS, PERSONA_IDS } from "@shared/buddy-lines";
 import { Link, navigate, useLocation } from "../router";
+import { disablePush, enablePush, pushState, resendSubscription, type PushState } from "../notifications";
 
 const NOTICES: Record<string, string> = {
   password: "Đã đổi mật khẩu.",
@@ -87,6 +88,74 @@ function SyncSection() {
         </span>
         <span className="settings-value">{sheets ?? "—"}</span>
       </div>
+    </section>
+  );
+}
+
+const PUSH_SUB: Record<PushState, string> = {
+  on: "Trên thiết bị này",
+  off: "Trên thiết bị này",
+  denied: "Bạn đã chặn thông báo. Hãy bật lại trong cài đặt của trình duyệt.",
+  "ios-install": "Trên iPhone, hãy thêm Spendship vào Màn hình chính để nhận thông báo.",
+  unsupported: "Trình duyệt này không hỗ trợ thông báo đẩy.",
+};
+
+/** "Thông báo" (spec 010): Web Push on this device. */
+function PushSection() {
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    void pushState().then((s) => {
+      setState(s);
+      // The server may have dropped this device after a failed push; tell it again.
+      if (s === "on") void resendSubscription();
+    });
+  }, []);
+  const usable = state === "on" || state === "off";
+
+  async function toggle(on: boolean) {
+    setBusy(true);
+    setFailed(false);
+    try {
+      if (on) setState(await enablePush());
+      else {
+        await disablePush();
+        setState("off");
+      }
+    } catch {
+      setFailed(true);
+      setState(await pushState());
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="settings-group">
+      <p className="settings-label">Thông báo</p>
+      <label className="settings-row">
+        <span className="settings-name">
+          <Icon name="bell" />
+          <span>
+            Thông báo đẩy
+            <span className="settings-sub" id="push-sub">
+              {state ? PUSH_SUB[state] : PUSH_SUB.off}
+            </span>
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label="Thông báo đẩy"
+          aria-describedby="push-sub"
+          checked={state === "on"}
+          disabled={!usable || busy}
+          // Straight from the tap: iOS asks for permission only then.
+          onChange={(e) => void toggle(e.target.checked)}
+        />
+      </label>
+      {failed ? <Alert>{FAILED}</Alert> : null}
     </section>
   );
 }
@@ -201,6 +270,7 @@ export function Settings() {
           </div>
         ) : null}
       </section>
+      <PushSection />
       <SyncSection />
       <section className="settings-group">
         <p className="settings-label">Tài khoản</p>

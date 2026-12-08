@@ -96,6 +96,8 @@ function RecordForm({
   const [busy, setBusy] = useState(false);
 
   const iReceive = to.participant.isMe;
+  // Spec 010: the people in the payment who have an account hear of it, apart from the user.
+  const told = [from.participant, to.participant].filter((p) => p.member && !p.isMe).map((p) => p.name);
   const emptyMessage = iReceive ? "Nhập số tiền bạn đã nhận." : "Nhập số tiền đã trả.";
   const parsed = parseAmount(amountText);
 
@@ -209,7 +211,9 @@ function RecordForm({
           onChange={(e) => setNote(e.target.value)}
         />
         <div className="push-bottom">
-          <p className="center-text">Bạn có thể hoàn tác khoản này trong Lịch sử.</p>
+          <p className="center-text">
+            {told.length > 0 ? `${told.join(" và ")} sẽ nhận được thông báo. ` : ""}Bạn có thể hoàn tác khoản này trong Lịch sử.
+          </p>
           <button className="btn primary" type="submit" disabled={busy}>
             Xác nhận thanh toán
           </button>

@@ -11,6 +11,9 @@ export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN, db
   const { d1, sqlite } = db;
   const env: Bindings = { DB: d1, ...extraEnv };
   const jar = new Map<string, string>();
+  // Work the routes hand to `waitUntil` (pushes, spec 010), so tests can wait for it.
+  const waiting: Promise<unknown>[] = [];
+  const executionCtx = { waitUntil: (p: Promise<unknown>) => void waiting.push(p), passThroughOnException() {}, props: {} };
 
   function storeCookies(res: Response) {
     for (const header of res.headers.getSetCookie()) {
@@ -34,6 +37,7 @@ export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN, db
       `${origin}${path}`,
       { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) },
       env,
+      executionCtx as unknown as ExecutionContext,
     );
     storeCookies(res);
     return res;
@@ -44,6 +48,8 @@ export function makeClient(extraEnv: Partial<Bindings> = {}, origin = ORIGIN, db
     sqlite,
     jar,
     request,
+    /** Waits for the work requests left running after their response. */
+    settle: () => Promise.all(waiting.splice(0)),
     get: (path: string) => request(path),
     post: (path: string, body?: unknown, headers?: Record<string, string>) =>
       request(path, { method: "POST", body, headers }),

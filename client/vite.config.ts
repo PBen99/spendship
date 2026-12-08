@@ -27,7 +27,8 @@ export default defineConfig({
       },
       // API calls must never be answered by the SPA shell.
       // Images too, so the installed app looks the same offline (spec 004).
-      workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ["**/*.{js,css,html,png,svg,webp}"] },
+      // Web Push handlers (spec 010) live in public/push-sw.js.
+      workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ["**/*.{js,css,html,png,svg,webp}"], importScripts: ["push-sw.js"] },
     }),
   ],
   server: {

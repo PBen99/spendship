@@ -34,6 +34,8 @@ export type PendingExpense = {
   offline?: boolean;
   /** The newer version on the server the change met: not sent again until the user chooses. */
   conflict?: ExpenseDetail | null;
+  /** Spec 010: sent after "Giữ bản của bạn", so whoever made the replaced version is told. */
+  kept?: boolean;
 };
 
 /** A change to a saved expense waiting on the device (spec 011). */
@@ -156,7 +158,7 @@ export function resolveConflict(p: PendingChange, choice: Choice) {
   if (!theirs) return;
   if (choice === "mine") {
     // Made again on the newest version.
-    putPending({ ...p, base: theirs, conflict: null, error: null, gone: false });
+    putPending({ ...p, base: theirs, conflict: null, error: null, gone: false, kept: true });
   } else {
     dropPending(p.id);
     if (choice === "both") {
@@ -192,7 +194,8 @@ async function run() {
   for (const p of queue) {
     try {
       if (isChange(p)) {
-        await api(`/api/expenses/${encodeURIComponent(p.id)}`, { method: "PATCH", body: changeBody(p.body, p.base) });
+        const body = changeBody(p.body, p.base);
+        await api(`/api/expenses/${encodeURIComponent(p.id)}`, { method: "PATCH", body: p.kept ? { ...body, kept: true } : body });
       } else {
         await api(`/api/sheets/${encodeURIComponent(p.sheetId)}/expenses`, { method: "POST", body: { ...p.body, id: p.id } });
       }
