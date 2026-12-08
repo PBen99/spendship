@@ -8,6 +8,8 @@ import type { Participant, Role } from "../shared/types";
 import { sheetFor, sheetOrder } from "./access";
 import { POSITION, balanceOf, participantBalances } from "./balance-queries";
 import { touchSheet } from "./sheets";
+import { pauseForRemoved } from "../lib/recurring";
+import { pushLater } from "../lib/notify";
 
 type ParticipantRow = {
   id: string;
@@ -119,11 +121,11 @@ participants.post("/sheets/:id/participants", async (c) => {
  */
 async function ownedParticipant(c: AppContext, id: string) {
   const p = await c.env.DB.prepare(
-    `SELECT p.id, p.sheet_id, p.user_id, p.role, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS use_count
+    `SELECT p.id, p.sheet_id, p.name, p.user_id, p.role, p.removed_at, ${EXPENSES} + ${PAYMENTS} AS use_count
        FROM participants p WHERE p.id = ?`,
   )
     .bind(id)
-    .first<{ id: string; sheet_id: string; user_id: string | null; role: Role | null; removed_at: number | null; use_count: number }>();
+    .first<{ id: string; sheet_id: string; name: string; user_id: string | null; role: Role | null; removed_at: number | null; use_count: number }>();
   if (!p) return notFound(c);
   const sheet = await sheetFor(c, p.sheet_id, "owner");
   return sheet instanceof Response ? sheet : p;
@@ -157,8 +159,12 @@ participants.delete("/participants/:id", async (c) => {
     return c.body(null, 204);
   }
 
+  // Spec 020: rules that name the person pause, and the owner is told.
+  const paused = await pauseForRemoved(db, p.sheet_id, { id: p.id, name: p.name }, now);
+
   if (moveTo === undefined) {
     await db.batch([
+      ...paused.statements,
       p.use_count === 0
         ? db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id)
         : db.prepare("UPDATE participants SET removed_at = ?, user_id = NULL, role = NULL WHERE id = ?").bind(now, p.id),
@@ -166,6 +172,7 @@ participants.delete("/participants/:id", async (c) => {
       db.prepare("UPDATE invites SET cancelled_at = ? WHERE participant_id = ? AND used_at IS NULL AND cancelled_at IS NULL").bind(now, p.id),
       touchSheet(db, p.sheet_id, now),
     ]);
+    pushLater(c, paused.notices);
     return c.body(null, 204);
   }
 
@@ -179,6 +186,7 @@ participants.delete("/participants/:id", async (c) => {
     `EXISTS (SELECT 1 FROM expense_shares x WHERE x.expense_id = e.id AND x.participant_id = ${who})`;
   const involved = `(e.paid_by = ?1 OR ${hasShare("?1")})`;
   await db.batch([
+    ...paused.statements,
     // History first: once moved, these expenses can no longer be told apart from the target's own.
     db
       .prepare(
@@ -223,5 +231,6 @@ participants.delete("/participants/:id", async (c) => {
     db.prepare("DELETE FROM participants WHERE id = ?").bind(p.id),
     touchSheet(db, p.sheet_id, now),
   ]);
+  pushLater(c, paused.notices);
   return c.body(null, 204);
 });

@@ -166,7 +166,9 @@ export type EventKind =
   | "back_to_draft"
   | "voided"
   | "restored_draft"
-  | "restored_ready";
+  | "restored_ready"
+  /** Created by a recurring rule (spec 020). */
+  | "created_recurring";
 
 // "restored_ready" can no longer be produced (void only goes back to draft); it stays in
 // EventKind and historyText so old history rows still render.
@@ -199,5 +201,6 @@ export function historyText(kind: EventKind, detail: string | null): string {
     case "voided": return "Đã hủy";
     case "restored_draft": return "Khôi phục về nháp";
     case "restored_ready": return "Khôi phục và chốt";
+    case "created_recurring": return "Tự tạo từ khoản định kỳ";
   }
 }

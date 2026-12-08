@@ -1,5 +1,5 @@
 // A tiny browser-like client for route tests: same-origin requests and a cookie jar.
-import app from "../src/index";
+import { app } from "../src/index";
 import type { Bindings } from "../src/env";
 import { freshDb } from "./d1-sqlite";
 

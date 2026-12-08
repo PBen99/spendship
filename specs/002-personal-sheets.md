@@ -168,7 +168,7 @@ sections. `AddExpense.dc.html` (offline) belongs to spec 004.
 - Other people on a sheet, shared sheets, splits, balances, settle up (005–007); read-only links,
   invites and roles (008, 009); notifications (010).
 - Deleting a sheet, archiving sheets, user-defined categories, other currencies,
-  other languages, receipts or photos, recurring expenses, search across months.
+  other languages, receipts or photos, recurring expenses (now spec 020), search across months.
 
 ## Data model and API
 Migration `server/migrations/0002_sheets.sql` (ids are random UUID strings, times epoch ms as in

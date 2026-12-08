@@ -16,6 +16,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Spec 020: adds the due recurring expenses at 01:00 UTC, 08:00 in Vietnam.
+  "triggers": { "crons": ["0 1 * * *"] },
   // Workers AI for the buddy's comments (spec 016 part B). It always runs remotely, also in `wrangler dev`.
   "ai": { "binding": "AI", "remote": true }
 }

@@ -1,14 +1,28 @@
 // Spec 010: notifications, shared by the server (push targets) and the client (the list).
 
-/** `friend_request` and `friend_accepted` come from spec 019 and belong to no sheet. */
-export type NoticeKind = "expense" | "claim" | "payment" | "joined" | "kept" | "friend_request" | "friend_accepted";
+/**
+ * `friend_request` and `friend_accepted` come from spec 019 and belong to no sheet. The `recurring`
+ * kinds come from spec 020: an expense added from a rule, a Draft waiting for its amount, and a rule
+ * that paused by itself.
+ */
+export type NoticeKind =
+  | "expense"
+  | "claim"
+  | "payment"
+  | "joined"
+  | "kept"
+  | "friend_request"
+  | "friend_accepted"
+  | "recurring"
+  | "recurring_due"
+  | "recurring_paused";
 
 export type Notice = {
   id: string;
   kind: NoticeKind;
   /** Null for notifications about friends (spec 019). */
   sheetId: string | null;
-  /** The expense, payment or claim, the participant who joined, or the other user (friends). */
+  /** The expense, payment or claim, the participant who joined, the rule (spec 020), or the other user (friends). */
   targetId: string;
   title: string;
   sub: string;
@@ -30,7 +44,12 @@ export function noticeHref(n: Pick<Notice, "kind" | "sheetId" | "targetId">): st
       return "/friends";
     case "expense":
     case "kept":
+    case "recurring":
       return `/expenses/${encodeURIComponent(n.targetId)}`;
+    case "recurring_due":
+      return `/expenses/${encodeURIComponent(n.targetId)}/edit?ready=1`;
+    case "recurring_paused":
+      return `${sheet()}/recurring/${encodeURIComponent(n.targetId)}`;
     case "claim":
     case "payment":
       return `${sheet()}/settle`;

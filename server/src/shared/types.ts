@@ -37,6 +37,8 @@ export type Expense = {
   myShare: number | null;
   shareCount: number;
   balanced: boolean;
+  /** Created by a recurring rule that still exists (spec 020). */
+  recurring: boolean;
   createdAt: number;
   updatedAt: number;
 };

@@ -1,5 +1,7 @@
 import { Hono } from "hono";
-import type { AppEnv } from "./env";
+import type { AppEnv, Bindings } from "./env";
+import { pushAfter } from "./lib/notify";
+import { runRecurring } from "./lib/recurring";
 import { originCheck } from "./middleware/origin";
 import { auth } from "./routes/auth";
 import { balances } from "./routes/balances";
@@ -13,13 +15,14 @@ import { expenses } from "./routes/expenses";
 import { participants } from "./routes/participants";
 import { paymentInfo } from "./routes/payment-info";
 import { profile } from "./routes/profile";
+import { recurring } from "./routes/recurring";
 import { sheets } from "./routes/sheets";
 import { stats } from "./routes/stats";
 import { view } from "./routes/view";
 
 export type { Bindings } from "./env";
 
-const app = new Hono<AppEnv>();
+export const app = new Hono<AppEnv>();
 
 app.use("/api/*", originCheck);
 
@@ -43,5 +46,12 @@ app.route("/api", view);
 app.route("/api", invites);
 app.route("/api", notices);
 app.route("/api", friends);
+app.route("/api", recurring);
 
-export default app;
+/** The Cron Trigger of spec 020: adds the due recurring expenses once a day and pushes their notifications. */
+export async function scheduled(controller: Pick<ScheduledController, "scheduledTime">, env: Bindings, ctx: Pick<ExecutionContext, "waitUntil">) {
+  const told = await runRecurring(env.DB, controller.scheduledTime);
+  pushAfter(ctx, env, env.APP_ORIGIN, told);
+}
+
+export default { fetch: app.fetch, scheduled } satisfies ExportedHandler<Bindings>;

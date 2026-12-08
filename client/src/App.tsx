@@ -17,6 +17,7 @@ import { PaymentInfo } from "./pages/PaymentInfo";
 import { Profile } from "./pages/Profile";
 import { People, RemovePerson } from "./pages/People";
 import { RecordPayment } from "./pages/RecordPayment";
+import { RecurringForm, RecurringList } from "./pages/Recurring";
 import { SettleChooser } from "./pages/SettleChooser";
 import { PasswordPage, Settings } from "./pages/Settings";
 import { SettleUp } from "./pages/SettleUp";
@@ -56,6 +57,9 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/sheets/:id/edit", SheetForm, 2],
   ["/sheets/:id/people", People, 2],
   ["/sheets/:id/people/:pid/remove", RemovePerson, 3],
+  ["/sheets/:id/recurring", RecurringList, 2],
+  ["/sheets/:id/recurring/new", RecurringForm, 3],
+  ["/sheets/:id/recurring/:rid", RecurringForm, 3],
   ["/sheets/:id/settle", SettleUp, 2],
   ["/sheets/:id/settle/pay", RecordPayment, 3],
   ["/sheets/:id/settle/share", ShareSummary, 3],
