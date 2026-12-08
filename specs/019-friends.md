@@ -32,8 +32,8 @@ No canvas design exists yet. The pages follow the patterns of "Thông báo" (spe
 
 - Every existing and new account starts as "Chỉ qua username". Nobody becomes visible to
   strangers without choosing it.
-- The mode is set on "Hồ sơ" (spec 018), in a section "Ai tìm thấy bạn" below the personal-info
-  form: a radio group with the three modes, each with its sub-line ("Ai cũng tìm thấy bạn và bạn
+- The mode is set on "Hồ sơ" (spec 018), in a section "Ai tìm thấy bạn" between the personal-info
+  fields and "Lưu thay đổi", which stays last on the page: a radio group with the three modes, each with its sub-line ("Ai cũng tìm thấy bạn và bạn
   có thể xuất hiện trong gợi ý kết bạn.", "Người khác chỉ tìm thấy bạn khi nhập đúng tên người
   dùng.", "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn."). Picking one saves it at
   once ("Đã lưu."), like the theme. Offline the radios are disabled with "Cần kết nối mạng để đổi

@@ -46,7 +46,7 @@ dropdown that closes once a bank is picked.
     it keeps the old name.
   - Changing the username does not sign the user out; the old username becomes free for others at
     once. Signing in uses the new username from then on.
-- **Ai tìm thấy bạn.** Spec 019 adds this section below the form (public / unlisted / private).
+- **Ai tìm thấy bạn.** Spec 019 adds this section after the fields, above "Lưu thay đổi" (public / unlisted / private).
 
 ### Theme picker
 - The "Giao diện" row in "Chung" keeps its icon, label and current value ("Sáng", "Tối" or "Theo

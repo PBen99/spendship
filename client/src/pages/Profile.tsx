@@ -191,13 +191,14 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
           }}
         />
         {user.email ? <p className="help">Email: {user.email}</p> : null}
+        {/* Saved on its own as soon as a mode is picked; inside the form only so "Lưu thay đổi" stays last. */}
+        <VisibilityPicker user={user} setUser={setUser} />
         <div className="push-bottom">
           <button className="btn primary" type="submit" disabled={busy || !changed || check.state === "bad" || check.state === "checking"}>
             Lưu thay đổi
           </button>
         </div>
       </form>
-      <VisibilityPicker user={user} setUser={setUser} />
       {confirm ? (
         <ConfirmDialog
           title="Xóa ảnh đại diện?"
