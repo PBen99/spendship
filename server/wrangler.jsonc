@@ -16,9 +16,9 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Spec 020: adds the due recurring expenses at 01:00 UTC, 08:00 in Vietnam.
-  "triggers": { "crons": ["0 1 * * *"] },
-  // The app's address: the contact on pushes the daily run sends without a request (spec 020).
+  // Specs 020/021: adds the recurring expenses whose time has come; every 5 minutes.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // The app's address: the contact on pushes the recurring run sends without a request (spec 020).
   "vars": { "APP_ORIGIN": "https://spendship.bp-app.workers.dev" },
   // Workers AI for the buddy's comments (spec 016 part B). It always runs remotely, also in `wrangler dev`.
   "ai": { "binding": "AI", "remote": true }

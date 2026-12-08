@@ -460,6 +460,9 @@ a.cat-row:hover { background: var(--surface-2); }
 .form { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .label-like { font-size: .78rem; color: var(--muted); padding: 0; }
 fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+/* Two fields on one line: "Bắt đầu từ" and "Giờ" (spec 021). */
+.field-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+.field-pair-help { margin-top: -8px; }
 
 .balance-card { border-radius: 22px; padding: 18px 20px; background: linear-gradient(145deg, var(--hero-1), var(--hero-2)); color: #fff; display: flex; flex-direction: column; gap: 2px; }
 .balance-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #c3c6dc; font-size: .8rem; }

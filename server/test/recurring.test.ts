@@ -10,8 +10,8 @@ const rule = { item: "Tiền nhà", category: "home", frequency: "monthly", star
 
 /** 10:00 on 9/12/2026 in Vietnam. */
 const NOW = Date.parse("2026-12-09T03:00:00Z");
-/** 08:00 in Vietnam on a day, when the Cron Trigger fires. */
-const at8 = (day: string) => Date.parse(`${day}T01:00:00Z`);
+/** A time in Vietnam (UTC+7) on a day, as epoch ms. */
+const vn = (day: string, time = "08:00") => Date.parse(`${day}T${time}:00+07:00`);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
@@ -33,9 +33,10 @@ async function setup() {
   return { db, linh, huyUser, ...ids };
 }
 
-async function run(client: Client, day: string) {
+/** A Cron Trigger run at `time` (Vietnam) on `day`. */
+async function run(client: Client, day: string, time = "08:00") {
   const waiting: Promise<unknown>[] = [];
-  await scheduled({ scheduledTime: at8(day) }, client.env, { waitUntil: (p) => void waiting.push(p) });
+  await scheduled({ scheduledTime: vn(day, time) }, client.env, { waitUntil: (p) => void waiting.push(p) });
   await Promise.all(waiting);
 }
 
@@ -147,21 +148,49 @@ describe("the daily run (spec 020)", () => {
 
   it("never adds a date twice and catches up missed days with one notification", async () => {
     const { linh, sheet } = await setup();
-    await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, item: "Gửi xe", frequency: "daily", startOn: "2026-12-09", amount: 5000 });
-    await run(linh, "2026-12-09");
-    await run(linh, "2026-12-09");
+    await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, item: "Gửi xe", frequency: "daily", startOn: "2026-12-09", atTime: "12:00", amount: 5000 });
+    await run(linh, "2026-12-09", "12:00");
+    await run(linh, "2026-12-09", "12:05");
     expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-09"]);
-    await run(linh, "2026-12-12");
+    await run(linh, "2026-12-12", "12:00");
     expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"]);
     expect((await noticesOf(linh)).filter((n) => n.kind === "recurring")).toHaveLength(2);
   });
 
   it("uses the Vietnam day: a run at 00:30 in Vietnam is already the next day", async () => {
     const { linh, sheet } = await setup();
-    await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, startOn: "2026-12-10", amount: 5000 });
+    await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, startOn: "2026-12-10", atTime: "00:15", amount: 5000 });
     const waiting: Promise<unknown>[] = [];
     await scheduled({ scheduledTime: Date.parse("2026-12-09T17:30:00Z") }, linh.env, { waitUntil: (p) => void waiting.push(p) });
     expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-10"]);
+  });
+
+  it("adds a date only once its time has come (spec 021)", async () => {
+    const { linh, sheet } = await setup();
+    await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, startOn: "2026-12-10", atTime: "19:30", amount: 5000 });
+    await run(linh, "2026-12-10", "19:25");
+    expect(recurringOf(linh, sheet)).toEqual([]);
+    await run(linh, "2026-12-10", "19:30");
+    expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-10"]);
+    const listed = (await json(await linh.get(`/api/sheets/${sheet}/recurring`))).rules;
+    expect(listed[0]).toMatchObject({ atTime: "19:30", nextOn: "2027-01-10" });
+  });
+
+  it("repeats weekly on the start's day of the week (spec 021)", async () => {
+    const { linh, sheet } = await setup();
+    await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, frequency: "weekly", amount: 5000 });
+    await run(linh, "2026-12-26");
+    expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-10", "2026-12-17", "2026-12-24"]);
+  });
+
+  it("refuses a start before now, and the default time is 08:00 (spec 021)", async () => {
+    const { linh, sheet } = await setup();
+    const past = await json(await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, startOn: "2026-12-09", atTime: "09:59" }));
+    expect(past.errors).toEqual({ atTime: "Giờ này đã qua. Chọn giờ muộn hơn." });
+    const bad = await json(await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, atTime: "25:00" }));
+    expect(bad.errors).toEqual({ atTime: "Nhập giờ hợp lệ." });
+    expect((await linh.post(`/api/sheets/${sheet}/recurring`, { ...rule, startOn: "2026-12-09", atTime: "10:00" })).status).toBe(201);
+    expect((await json(await linh.post(`/api/sheets/${sheet}/recurring`, rule))).rule.atTime).toBe("08:00");
   });
 
   it("stops at the end date and shows the rule as ended", async () => {
@@ -181,9 +210,9 @@ describe("pause, edit and delete (spec 020)", () => {
     await run(linh, "2026-12-12");
     expect(recurringOf(linh, sheet)).toEqual([]);
     vi.setSystemTime(Date.parse("2026-12-13T03:00:00Z"));
-    expect((await json(await linh.patch(`/api/recurring/${id}`, { paused: false }))).rule).toMatchObject({ paused: false, nextOn: "2026-12-13" });
-    await run(linh, "2026-12-13");
-    expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-13"]);
+    expect((await json(await linh.patch(`/api/recurring/${id}`, { paused: false }))).rule).toMatchObject({ paused: false, nextOn: "2026-12-14" });
+    await run(linh, "2026-12-14");
+    expect(recurringOf(linh, sheet).map((e) => e.spent_on)).toEqual(["2026-12-14"]);
   });
 
   it("pauses when a person in the rule is removed, and resumes only once fixed", async () => {
@@ -213,6 +242,12 @@ describe("pause, edit and delete (spec 020)", () => {
     expect(edited.rule).toMatchObject({ amount: 7000, nextOn: "2026-12-11" });
     await run(linh, "2026-12-11");
     expect(recurringOf(linh, sheet).map((e) => e.amount)).toEqual([5000, 7000]);
+
+    // A new time starts from the next moment ahead (spec 021); it is 10:00 on 11/12 now.
+    vi.setSystemTime(vn("2026-12-11", "10:00"));
+    const daily = { ...rule, frequency: "daily", amount: 7000 };
+    expect((await json(await linh.patch(`/api/recurring/${id}`, { ...daily, atTime: "09:00" }))).rule.nextOn).toBe("2026-12-12");
+    expect((await json(await linh.patch(`/api/recurring/${id}`, { ...daily, atTime: "20:00" }))).rule.nextOn).toBe("2026-12-11");
 
     expect((await linh.delete(`/api/recurring/${id}`)).status).toBe(204);
     const left = linh.sqlite.db.prepare("SELECT recurring_rule_id FROM expenses WHERE item = 'Tiền nhà'").all();
