@@ -465,3 +465,26 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   lưu."; offline "Cần kết nối mạng để đổi chế độ."
 - Notifications: "‹tên› muốn kết bạn với bạn" / "@‹username›"; "‹tên› đã chấp nhận lời mời kết
   bạn" / "@‹username›".
+
+## Recurring expenses (spec 020)
+- Sheet options menu item (owner only): "Khoản chi định kỳ".
+- Page "Khoản chi định kỳ", sub-line "‹sổ›"; button "Thêm khoản định kỳ"; empty "Chưa có khoản chi
+  định kỳ" / "Tiền nhà, điện nước, gói cước… sẽ tự được thêm vào sổ khi đến hạn."; offline "Cần kết
+  nối mạng để sửa khoản định kỳ."
+- Row: schedule "Hàng ngày", "Hàng tháng · ngày 5", "Hàng năm · 15/3"; no amount "Điền khi đến hạn";
+  "Lần tới: T6 · 5/12"; badges "Đã tạm dừng", "Đã kết thúc".
+- Form titles "Khoản định kỳ mới" / "Sửa khoản định kỳ"; fields "Số tiền" (hint "Để trống nếu mỗi lần
+  một khác. Bạn sẽ được nhắc điền khi đến hạn."), "Nội dung", "Danh mục", "Ghi chú", "Lặp lại"
+  ("Hàng ngày", "Hàng tháng", "Hàng năm"), "Bắt đầu từ", "Kết thúc" ("Không kết thúc", "Vào ngày"),
+  "Người trả", "Chia tiền".
+- Form lines: "Khoản chưa có số tiền chỉ chia đều được.", "Tháng nào không có ngày ‹n› sẽ dùng ngày
+  cuối tháng.", "Năm không nhuận sẽ dùng ngày 28/2."
+- Form errors: "Ngày bắt đầu không được trước hôm nay.", "Ngày kết thúc phải sau ngày bắt đầu.",
+  "Hãy sửa người trả và cách chia trước khi tiếp tục."
+- Buttons: "Tạo khoản định kỳ", "Lưu thay đổi", "Tạm dừng", "Tiếp tục", "Xóa".
+- Delete: "Xóa khoản định kỳ ‹nội dung›?" / "Các khoản chi đã tạo vẫn ở lại trong sổ. Sẽ không có
+  khoản mới." with "Xóa" (danger) and "Giữ lại".
+- Expense: repeat icon label "Khoản chi định kỳ"; history "Tự tạo từ khoản định kỳ".
+- Notifications: "Đã thêm ‹nội dung› định kỳ" / "‹số tiền› · ‹sổ›"; "Đến hạn ‹nội dung›: hãy điền
+  số tiền" / "Khoản nháp · ‹sổ›"; "Đã tạm dừng ‹nội dung› định kỳ" / "‹tên› không còn trong sổ ·
+  ‹sổ›".
