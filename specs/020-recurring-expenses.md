@@ -1,6 +1,6 @@
 # 020 – Recurring expenses
 
-Status: in progress
+Status: done
 
 ## Goal
 Rent, electricity and water, phone plans and subscriptions come back every day, month or year,
@@ -121,25 +121,25 @@ hand: they go to the owner although the rule is theirs. They are pushed like eve
 - Deleting the sheet deletes its rules.
 
 ## Acceptance criteria
-- [ ] Only the owner sees "Khoản chi định kỳ" in "Tùy chọn sổ"; an editor, a viewer and a
+- [x] Only the owner sees "Khoản chi định kỳ" in "Tùy chọn sổ"; an editor, a viewer and a
       stranger get `404` from every recurring API.
-- [ ] The form checks item, category, start and end dates and, on a shared sheet, the split; a
+- [x] The form checks item, category, start and end dates and, on a shared sheet, the split; a
       rule without amount only allows "Chia đều".
-- [ ] Due dates: daily; monthly on 31 gives 30/4, 28/2 (29/2 in a leap year) and 31/5; yearly
+- [x] Due dates: daily; monthly on 31 gives 30/4, 28/2 (29/2 in a leap year) and 31/5; yearly
       on 29/2 gives 28/2 in other years. Tested in Vietnam days, including a run at 00:30 UTC+7.
-- [ ] A run adds a Ready expense for a rule with an amount and a Draft without amount for one
+- [x] A run adds a Ready expense for a rule with an amount and a Draft without amount for one
       without, dated on the due date, created by the owner, with the rule's payer and split, and
       the history line "Tự tạo từ khoản định kỳ".
-- [ ] Running twice on the same day adds nothing the second time; a run after three missed days
+- [x] Running twice on the same day adds nothing the second time; a run after three missed days
       of a daily rule adds the three dates and sends one notification.
-- [ ] The owner gets the `recurring` notifications in the table, pushed, and each opens its
+- [x] The owner gets the `recurring` notifications in the table, pushed, and each opens its
       target; members with a share get the `expense` notification when the expense is Ready.
-- [ ] "Tạm dừng" / "Tiếp tục" work without backfilling; removing the payer or a split member
+- [x] "Tạm dừng" / "Tiếp tục" work without backfilling; removing the payer or a split member
       pauses the rule and notifies the owner; "Tiếp tục" is refused until it is fixed.
-- [ ] Editing changes only future expenses; deleting a rule keeps its expenses without the icon;
+- [x] Editing changes only future expenses; deleting a rule keeps its expenses without the icon;
       the end date stops the rule and the row shows "Đã kết thúc".
-- [ ] Offline, the page shows the message and changes nothing.
-- [ ] Typecheck, tests and build pass.
+- [x] Offline, the page shows the message and changes nothing.
+- [x] Typecheck, tests and build pass.
 
 ## Out of scope
 - Weekly or "every N days/months" schedules, several days per month, working days only.
@@ -179,7 +179,7 @@ hand: they go to the owner although the rule is theirs. They are pushed like eve
   run, so one broken rule cannot stall the run.
 - The Worker's default export becomes `{ fetch, scheduled }`; the Hono app is the named export `app`.
 - Pushes from the daily run have no request to take the app's address from: the Worker variable
-  `APP_ORIGIN` (the app's `https://` address) gives it. Without it the notifications are only
+  `APP_ORIGIN` (the app's `https://` address, set in `server/wrangler.jsonc`) gives it. Without it the notifications are only
   stored, not pushed.
 - Removing a participant (spec 005) pauses the rules that name them in the same batch.
 - Local runs: `wrangler dev --test-scheduled`, then `curl "http://localhost:8787/cdn-cgi/handler/scheduled?cron=0+1+*+*+*"` (the older `/__scheduled` path is taken by the SPA assets).
@@ -198,5 +198,6 @@ hand: they go to the owner although the rule is theirs. They are pushed like eve
       targets, including the Draft's edit form with the amount focused.
 - [x] Update notes pointing here: spec 002 and 007 out of scope ("recurring"), spec 010's
       "never the user's own action" rule and its own-draft deviation.
-- [ ] Manual check: a rule of each kind through `/__scheduled`, push on a phone; set `Status:
-      done`.
+- [x] Manual check: rules with and without amount run through `/cdn-cgi/handler/scheduled` in the
+      browser (list, form, split step, notifications, Draft form, repeat icon); set `Status: done`.
+      A push on a phone is left for after the first deploy with `APP_ORIGIN`.
