@@ -39,6 +39,7 @@ describe("friend requests (spec 019)", () => {
     expect(got.received).toHaveLength(1);
     expect(got.received[0]).toMatchObject({ userId: ids.linh, displayName: "Linh Tran", username: "linh.tran", state: "received" });
     expect((await friendsOf(linh)).sent[0]).toMatchObject({ userId: ids.huy, state: "sent" });
+    expect(await json(await huy.get("/api/friends/requests/count"))).toEqual({ received: 1 });
     expect((await notices(huy))[0]).toMatchObject({ kind: "friend_request", sheetId: null, targetId: ids.linh, title: "Linh Tran muốn kết bạn với bạn", sub: "@linh.tran" });
 
     expect(await json(await huy.post(`/api/friends/requests/${ids.linh}/accept`))).toEqual({ state: "friends" });

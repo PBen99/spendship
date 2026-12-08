@@ -235,7 +235,7 @@ function VisibilityPicker({ user, setUser }: { user: User; setUser: (u: User) =>
     setFailed(null);
     try {
       const res = await api<{ user: User }>("/api/me/profile", { method: "PATCH", body: { visibility } });
-      setUser({ ...res.user, avatarUrl: user.avatarUrl });
+      setUser(res.user);
       setSaved(true);
     } catch (err) {
       if (!guard(err)) setFailed(failureText(err));

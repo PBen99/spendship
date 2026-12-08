@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { SEARCH_MIN, searchText, type Person, type RelationState } from "@shared/friends";
+import { localToday, shortDate } from "@shared/dates";
+import { SEARCH_MIN, searchText, type DatedPerson, type Person, type RelationState } from "@shared/friends";
 import { api, useApi } from "../api";
-import { Alert, Avatar, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, useDismiss, useSessionGuard } from "../components";
+import { Alert, Avatar, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, MenuButton, useSessionGuard, type MenuItem } from "../components";
 import {
   acceptRequest,
   block,
@@ -62,10 +63,36 @@ function useActions() {
     />
   ) : null;
 
-  return { busy, failed, run, ask: setConfirm, dialog };
+  /** The "Chặn" menu entry for a person. */
+  const blockItem = (person: Person, onDone?: () => void): MenuItem => ({
+    label: "Chặn",
+    icon: "lock",
+    danger: true,
+    onSelect: () => setConfirm({ kind: "block", person, onDone }),
+  });
+
+  return { busy, failed, run, ask: setConfirm, blockItem, dialog };
 }
 
 type Actions = ReturnType<typeof useActions>;
+
+/** A row button for one person's action, disabled while any action on that person runs. */
+function ActionButton({ actions, person, primary, onClick, children }: { actions: Actions; person: Person; primary?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className={`btn ${primary ? "primary" : "secondary"} small`} disabled={actions.busy === person.userId} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+function Empty({ title, text }: { title: string; text?: string }) {
+  return (
+    <div className="friends-empty">
+      <h3>{title}</h3>
+      {text ? <p>{text}</p> : null}
+    </div>
+  );
+}
 
 export function Friends() {
   const { search } = useLocation();
@@ -103,7 +130,7 @@ export function Friends() {
         <RequestsTab received={data.received} sent={data.sent} actions={actions} />
       )}
       {actions.dialog}
-      <BottomNav current="friends" />
+      <BottomNav current="friends" received={received} />
     </main>
   );
 }
@@ -132,20 +159,14 @@ function FriendsTab({ friends, blocked, actions }: { friends: Person[]; blocked:
           <Suggestions actions={actions} />
           <h2 className="member-head">Bạn bè · {friends.length}</h2>
           {friends.length === 0 ? (
-            <div className="friends-empty">
-              <h3>Chưa có bạn bè</h3>
-              <p>Tìm bạn theo tên người dùng, hoặc kết bạn với người chung sổ ở phần gợi ý.</p>
-            </div>
+            <Empty title="Chưa có bạn bè" text="Tìm bạn theo tên người dùng, hoặc kết bạn với người chung sổ ở phần gợi ý." />
           ) : (
             <ul className="member-list">
               {friends.map((p) => (
                 <PersonRow
                   key={p.userId}
                   person={p}
-                  menu={[
-                    { label: "Hủy kết bạn", icon: "close", onSelect: () => actions.ask({ kind: "unfriend", person: p }) },
-                    { label: "Chặn", icon: "lock", onSelect: () => actions.ask({ kind: "block", person: p }) },
-                  ]}
+                  menu={[{ label: "Hủy kết bạn", icon: "close", onSelect: () => actions.ask({ kind: "unfriend", person: p }) }, actions.blockItem(p)]}
                 />
               ))}
             </ul>
@@ -162,6 +183,11 @@ function FriendsTab({ friends, blocked, actions }: { friends: Person[]; blocked:
   );
 }
 
+/** "Kết bạn" for a person whose state this list keeps itself; the new state is passed to `update`. */
+function sendFor(actions: Actions, person: Person, update: (state: RelationState) => void) {
+  return () => actions.run(person.userId, async () => update(await sendRequest(person.userId)));
+}
+
 /** The search results, fetched 300 ms after typing stops. */
 function SearchResults({ query, actions }: { query: string; actions: Actions }) {
   const text = searchText(query);
@@ -175,14 +201,7 @@ function SearchResults({ query, actions }: { query: string; actions: Actions }) 
 
   if (error && !data) return <LoadFailed error={error} text="Không tìm được lúc này." onRetry={reload} />;
   if (!data) return <Loading />;
-  if (data.people.length === 0) {
-    return (
-      <div className="friends-empty">
-        <h3>Không tìm thấy ai.</h3>
-        <p>Người dùng ở chế độ Riêng tư không xuất hiện khi tìm kiếm.</p>
-      </div>
-    );
-  }
+  if (data.people.length === 0) return <Empty title="Không tìm thấy ai." text="Người dùng ở chế độ Riêng tư không xuất hiện khi tìm kiếm." />;
   return (
     <ul className="member-list">
       {data.people.map((p) => {
@@ -192,19 +211,8 @@ function SearchResults({ query, actions }: { query: string; actions: Actions }) 
             key={p.userId}
             person={person}
             sub={p.shared ?? `@${p.username}`}
-            actions={
-              <RelationButton
-                person={person}
-                busy={actions.busy === p.userId}
-                onSend={() =>
-                  actions.run(p.userId, async () => {
-                    const state = await sendRequest(p.userId);
-                    setStates((s) => ({ ...s, [p.userId]: state }));
-                  })
-                }
-              />
-            }
-            menu={[{ label: "Chặn", icon: "lock", onSelect: () => actions.ask({ kind: "block", person }) }]}
+            actions={<RelationButton person={person} actions={actions} onSend={sendFor(actions, p, (state) => setStates((s) => ({ ...s, [p.userId]: state })))} />}
+            menu={[actions.blockItem(person)]}
           />
         );
       })}
@@ -242,37 +250,27 @@ function Suggestions({ actions }: { actions: Actions }) {
             actions={
               <>
                 {p.state === "none" ? (
-                  <button
-                    type="button"
-                    className="btn secondary small"
-                    disabled={actions.busy === p.userId}
-                    onClick={() => actions.run(p.userId, async () => {
-                      await hideSuggestion(p.userId);
-                      drop(p.userId);
-                    })}
+                  <ActionButton
+                    actions={actions}
+                    person={p}
+                    onClick={() =>
+                      actions.run(p.userId, async () => {
+                        await hideSuggestion(p.userId);
+                        drop(p.userId);
+                      })
+                    }
                   >
                     Ẩn
-                  </button>
+                  </ActionButton>
                 ) : null}
                 <RelationButton
                   person={p}
-                  busy={actions.busy === p.userId}
-                  onSend={() =>
-                    actions.run(p.userId, async () => {
-                      const state = await sendRequest(p.userId);
-                      setPeople((list) => list?.map((x) => (x.userId === p.userId ? { ...x, state } : x)) ?? null);
-                    })
-                  }
+                  actions={actions}
+                  onSend={sendFor(actions, p, (state) => setPeople((list) => list?.map((x) => (x.userId === p.userId ? { ...x, state } : x)) ?? null))}
                 />
               </>
             }
-            menu={[
-              {
-                label: "Chặn",
-                icon: "lock",
-                onSelect: () => actions.ask({ kind: "block", person: p, onDone: () => drop(p.userId) }),
-              },
-            ]}
+            menu={[actions.blockItem(p, () => drop(p.userId))]}
           />
         ))}
       </ul>
@@ -280,42 +278,29 @@ function Suggestions({ actions }: { actions: Actions }) {
   );
 }
 
-function RelationButton({ person, busy, onSend }: { person: Person; busy: boolean; onSend: () => void }) {
-  switch (person.state) {
-    case "none":
-    case "received":
-      return (
-        <button type="button" className="btn primary small" disabled={busy} onClick={onSend}>
-          {person.state === "none" ? "Kết bạn" : "Chấp nhận"}
-        </button>
-      );
-    case "sent":
-      return (
-        <button type="button" className="btn secondary small" disabled>
-          Đã gửi
-        </button>
-      );
-    case "friends":
-      return (
-        <button type="button" className="btn secondary small" disabled>
-          Bạn bè
-        </button>
-      );
-  }
-}
+const SETTLED: Partial<Record<RelationState, string>> = { sent: "Đã gửi", friends: "Bạn bè" };
 
-function RequestsTab({ received, sent, actions }: { received: (Person & { at: number })[]; sent: (Person & { at: number })[]; actions: Actions }) {
-  if (received.length === 0 && sent.length === 0) {
+/** "Kết bạn" / "Chấp nhận" while a request can be sent or accepted, else the state as a disabled button. */
+function RelationButton({ person, actions, onSend }: { person: Person; actions: Actions; onSend: () => void }) {
+  const settled = SETTLED[person.state];
+  if (settled) {
     return (
-      <div className="friends-empty">
-        <h3>Không có lời mời nào.</h3>
-      </div>
+      <button type="button" className="btn secondary small" disabled>
+        {settled}
+      </button>
     );
   }
-  const date = (at: number) => {
-    const d = new Date(at);
-    return `${d.getDate()}/${d.getMonth() + 1}`;
-  };
+  return (
+    <ActionButton actions={actions} person={person} primary onClick={onSend}>
+      {person.state === "none" ? "Kết bạn" : "Chấp nhận"}
+    </ActionButton>
+  );
+}
+
+const requestDate = (at: number) => shortDate(localToday(new Date(at)), localToday());
+
+function RequestsTab({ received, sent, actions }: { received: DatedPerson[]; sent: DatedPerson[]; actions: Actions }) {
+  if (received.length === 0 && sent.length === 0) return <Empty title="Không có lời mời nào." />;
   return (
     <>
       {received.length > 0 ? (
@@ -326,28 +311,18 @@ function RequestsTab({ received, sent, actions }: { received: (Person & { at: nu
               <PersonRow
                 key={p.userId}
                 person={p}
-                sub={p.shared ?? date(p.at)}
+                sub={p.shared ?? requestDate(p.at)}
                 actions={
                   <>
-                    <button
-                      type="button"
-                      className="btn secondary small"
-                      disabled={actions.busy === p.userId}
-                      onClick={() => actions.run(p.userId, () => declineRequest(p.userId))}
-                    >
+                    <ActionButton actions={actions} person={p} onClick={() => actions.run(p.userId, () => declineRequest(p.userId))}>
                       Từ chối
-                    </button>
-                    <button
-                      type="button"
-                      className="btn primary small"
-                      disabled={actions.busy === p.userId}
-                      onClick={() => actions.run(p.userId, () => acceptRequest(p.userId))}
-                    >
+                    </ActionButton>
+                    <ActionButton actions={actions} person={p} primary onClick={() => actions.run(p.userId, () => acceptRequest(p.userId))}>
                       Chấp nhận
-                    </button>
+                    </ActionButton>
                   </>
                 }
-                menu={[{ label: "Chặn", icon: "lock", onSelect: () => actions.ask({ kind: "block", person: p }) }]}
+                menu={[actions.blockItem(p)]}
               />
             ))}
           </ul>
@@ -361,16 +336,11 @@ function RequestsTab({ received, sent, actions }: { received: (Person & { at: nu
               <PersonRow
                 key={p.userId}
                 person={p}
-                sub={date(p.at)}
+                sub={requestDate(p.at)}
                 actions={
-                  <button
-                    type="button"
-                    className="btn secondary small"
-                    disabled={actions.busy === p.userId}
-                    onClick={() => actions.run(p.userId, () => withdrawRequest(p.userId))}
-                  >
+                  <ActionButton actions={actions} person={p} onClick={() => actions.run(p.userId, () => withdrawRequest(p.userId))}>
                     Thu hồi
-                  </button>
+                  </ActionButton>
                 }
               />
             ))}
@@ -381,8 +351,6 @@ function RequestsTab({ received, sent, actions }: { received: (Person & { at: nu
   );
 }
 
-type MenuItem = { label: string; icon: "close" | "lock"; onSelect: () => void };
-
 function PersonRow({ person, sub, actions, menu }: { person: Person; sub?: string; actions?: ReactNode; menu?: MenuItem[] }) {
   return (
     <li className="member friend-row">
@@ -391,39 +359,9 @@ function PersonRow({ person, sub, actions, menu }: { person: Person; sub?: strin
         <div className="member-name">{person.displayName}</div>
         <div className="member-sub">{sub ?? `@${person.username}`}</div>
       </div>
-      {menu ? <RowMenu label={`Tùy chọn cho ${person.displayName}`} items={menu} /> : <span />}
+      {menu ? <MenuButton label={`Tùy chọn cho ${person.displayName}`} items={menu} /> : <span />}
       {actions ? <div className="member-actions">{actions}</div> : null}
     </li>
-  );
-}
-
-/** A row's "⋯" menu; it pops open and closed (spec 015), and stays mounted and inert while closed. */
-function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
-  return (
-    <div className="menu-wrap" ref={ref}>
-      <button type="button" className="icon-btn" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="more" />
-      </button>
-      <div className={open ? "menu end pop open" : "menu end pop"} role="menu" inert={!open}>
-        {items.map((it) => (
-          <button
-            key={it.label}
-            type="button"
-            role="menuitem"
-            className={it.icon === "lock" ? "danger" : undefined}
-            onClick={() => {
-              setOpen(false);
-              it.onSelect();
-            }}
-          >
-            <Icon name={it.icon} />
-            {it.label}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -446,9 +384,7 @@ export function BlockedPage() {
       ) : !data ? (
         <Loading />
       ) : data.people.length === 0 ? (
-        <div className="friends-empty">
-          <h3>Bạn chưa chặn ai.</h3>
-        </div>
+        <Empty title="Bạn chưa chặn ai." />
       ) : (
         <ul className="member-list">
           {data.people.map((p) => (
@@ -456,16 +392,15 @@ export function BlockedPage() {
               key={p.userId}
               person={p}
               actions={
-                <button
-                  type="button"
-                  className="btn secondary small"
-                  disabled={actions.busy === p.userId}
+                <ActionButton
+                  actions={actions}
+                  person={p}
                   onClick={async () => {
                     if ((await actions.run(p.userId, () => unblock(p.userId))) && data.people.length === 1) navigate("/friends");
                   }}
                 >
                   Bỏ chặn
-                </button>
+                </ActionButton>
               }
             />
           ))}

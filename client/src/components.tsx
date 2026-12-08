@@ -14,9 +14,8 @@ import {
 import { formatMoney } from "@shared/money";
 import { sheetKindLabel } from "@shared/participants";
 import type { Sheet } from "@shared/types";
-import { ApiError, failureText } from "./api";
+import { ApiError, failureText, useApi } from "./api";
 import { balanceTone, signedMoney } from "./balances";
-import { useFriends } from "./friends";
 import { useAuth } from "./auth";
 import { reducedMotion } from "./motion";
 import { Link, navigate } from "./router";
@@ -364,9 +363,13 @@ const NAV_ITEMS = [
   { key: "settings", href: "/settings", label: "Cài đặt", icon: "settings" },
 ] as const;
 
-export function BottomNav({ current }: { current: (typeof NAV_ITEMS)[number]["key"] }) {
-  // Received friend requests (spec 019) show as a count on "Bạn bè".
-  const requests = useFriends().data?.received.length ?? 0;
+/**
+ * The tab bar. "Bạn bè" shows the count of received friend requests (spec 019): `received` when the
+ * page already knows it, otherwise one cheap count request.
+ */
+export function BottomNav({ current, received }: { current: (typeof NAV_ITEMS)[number]["key"]; received?: number }) {
+  const counted = useApi<{ received: number }>(received === undefined ? "/api/friends/requests/count" : null).data;
+  const requests = received ?? counted?.received ?? 0;
   const count = requests > 99 ? "99+" : String(requests);
   return (
     <nav className="bottom-nav" aria-label="Điều hướng chính">
@@ -588,6 +591,38 @@ export function useDismiss(open: boolean, close: () => void): RefObject<HTMLDivE
     };
   }, [open]);
   return ref;
+}
+
+export type MenuItem = { label: string; icon: IconName; danger?: boolean; onSelect: () => void };
+
+/** A "⋯" button with a popup menu that opens and closes with motion (spec 015); mounted and inert while closed. */
+export function MenuButton({ label, items }: { label: string; items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, () => setOpen(false));
+  return (
+    <div className="menu-wrap" ref={ref}>
+      <button type="button" className="icon-btn" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="more" />
+      </button>
+      <div className={open ? "menu end pop open" : "menu end pop"} role="menu" inert={!open}>
+        {items.map((it) => (
+          <button
+            key={it.label}
+            type="button"
+            role="menuitem"
+            className={it.danger ? "danger" : undefined}
+            onClick={() => {
+              setOpen(false);
+              it.onSelect();
+            }}
+          >
+            <Icon name={it.icon} />
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 // Closes the surrounding Dialog with its exit animation (spec 015).

@@ -22,7 +22,7 @@ export const NOTICE_LIMIT = 100;
 
 /** The page a notification opens. */
 export function noticeHref(n: Pick<Notice, "kind" | "sheetId" | "targetId">): string {
-  const sheet = `/sheets/${encodeURIComponent(n.sheetId ?? "")}`;
+  const sheet = () => `/sheets/${encodeURIComponent(n.sheetId!)}`;
   switch (n.kind) {
     case "friend_request":
       return "/friends?tab=requests";
@@ -33,9 +33,9 @@ export function noticeHref(n: Pick<Notice, "kind" | "sheetId" | "targetId">): st
       return `/expenses/${encodeURIComponent(n.targetId)}`;
     case "claim":
     case "payment":
-      return `${sheet}/settle`;
+      return `${sheet()}/settle`;
     case "joined":
-      return `${sheet}/people`;
+      return `${sheet()}/people`;
   }
 }
 

@@ -57,7 +57,7 @@ export function publicUser(row: UserRow): PublicUser {
     hasPassword: row.password_hash !== null,
     hasGoogle: row.google_sub !== null,
     avatarUrl: row.avatar_version ? avatarUrl(row.id, row.avatar_version) : null,
-    visibility: row.visibility ?? "unlisted",
+    visibility: row.visibility,
   };
 }
 

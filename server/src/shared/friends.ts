@@ -1,4 +1,5 @@
 // Spec 019: friends, shared by the server (rules) and the client (the "Bạn bè" tab).
+import { toAscii } from "./vietqr";
 
 /** Who can find an account: by name and in random suggestions, by exact username only, or never. */
 export type Visibility = "public" | "unlisted" | "private";
@@ -27,16 +28,9 @@ export const SEARCH_MIN = 2;
 export const SEARCH_LIMIT = 20;
 export const SUGGESTION_LIMIT = 10;
 
-/** Lower case, no Vietnamese accents ("Tuấn Đỗ" → "tuan do"), single spaces. */
+/** Lower case, no Vietnamese accents or punctuation ("Tuấn Đỗ" → "tuan do"), as the search compares names. */
 export function searchKey(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return toAscii(text).toLowerCase();
 }
 
 /** The search field's text without a leading "@" and surrounding spaces. */

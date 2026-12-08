@@ -1,7 +1,7 @@
 // Spec 019: friend requests, friends, blocks, search and suggestions.
 import { Hono } from "hono";
 import { AVATAR_VERSION_SQL, avatarUrl, type AppContext, type AppEnv } from "../env";
-import { readJson } from "../lib/json";
+import { notFound, readJson } from "../lib/json";
 import { notice, noticeWrites, pushLater } from "../lib/notify";
 import { requireUser } from "../middleware/require-user";
 import { vietnamDayStart } from "../shared/dates";
@@ -19,25 +19,26 @@ import {
   type RelationState,
 } from "../shared/friends";
 
-type PersonRow = { id: string; display_name: string; username: string; avatar_version: number | null; state: RelationState; at?: number };
+type PersonRow = { id: string; display_name: string; username: string; avatar_version: number | null; state: RelationState };
+type DatedRow = PersonRow & { at: number };
 
 // Every query below binds the signed-in user as ?1.
-const PERSON_COLUMNS = `u.id, u.display_name, u.username, ${AVATAR_VERSION_SQL},
-  CASE
-    WHEN EXISTS (SELECT 1 FROM friendships f WHERE (f.user_a = ?1 AND f.user_b = u.id) OR (f.user_b = ?1 AND f.user_a = u.id)) THEN 'friends'
-    WHEN EXISTS (SELECT 1 FROM friend_requests r WHERE r.from_user = ?1 AND r.to_user = u.id) THEN 'sent'
-    WHEN EXISTS (SELECT 1 FROM friend_requests r WHERE r.from_user = u.id AND r.to_user = ?1) THEN 'received'
-    ELSE 'none'
-  END AS state`;
+const IS_FRIEND = "EXISTS (SELECT 1 FROM friendships f WHERE (f.user_a = ?1 AND f.user_b = u.id) OR (f.user_b = ?1 AND f.user_a = u.id))";
+const SENT = "EXISTS (SELECT 1 FROM friend_requests r WHERE r.from_user = ?1 AND r.to_user = u.id)";
+const RECEIVED = "EXISTS (SELECT 1 FROM friend_requests r WHERE r.from_user = u.id AND r.to_user = ?1)";
+
+/** The person columns, with `state` given when the query already knows it, else worked out per row. */
+const columns = (state?: RelationState) =>
+  `u.id, u.display_name, u.username, ${AVATAR_VERSION_SQL}, ${
+    state ? `'${state}'` : `CASE WHEN ${IS_FRIEND} THEN 'friends' WHEN ${SENT} THEN 'sent' WHEN ${RECEIVED} THEN 'received' ELSE 'none' END`
+  } AS state`;
 
 /** Not the user, and no block either way. */
 const REACHABLE = `u.id <> ?1
   AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker = ?1 AND b.blocked = u.id) OR (b.blocker = u.id AND b.blocked = ?1))`;
 
 /** Reachable, not a friend, no request either way, not hidden with "Ẩn". */
-const SUGGESTIBLE = `${REACHABLE}
-  AND NOT EXISTS (SELECT 1 FROM friendships f WHERE (f.user_a = ?1 AND f.user_b = u.id) OR (f.user_b = ?1 AND f.user_a = u.id))
-  AND NOT EXISTS (SELECT 1 FROM friend_requests r WHERE (r.from_user = ?1 AND r.to_user = u.id) OR (r.from_user = u.id AND r.to_user = ?1))
+const SUGGESTIBLE = `${REACHABLE} AND NOT ${IS_FRIEND} AND NOT ${SENT} AND NOT ${RECEIVED}
   AND NOT EXISTS (SELECT 1 FROM friend_hidden h WHERE h.user_id = ?1 AND h.hidden_user_id = u.id)`;
 
 function toPerson(r: PersonRow, shared?: Map<string, string[]>): Person {
@@ -53,78 +54,93 @@ function toPerson(r: PersonRow, shared?: Map<string, string[]>): Person {
   return p;
 }
 
-const dated = (r: PersonRow, shared: Map<string, string[]>): DatedPerson => ({ ...toPerson(r, shared), at: r.at ?? 0 });
-
-/** The names of the sheets each other user shares with `me`, both still active in it. */
-async function sharedSheets(db: D1Database, me: string): Promise<Map<string, string[]>> {
+/**
+ * The names of the sheets each other user shares with `me`, both still active in it; with `only`,
+ * just for those users (bound as one JSON array, so any number fits D1's parameter limit).
+ */
+async function sharedSheets(db: D1Database, me: string, only?: readonly string[]): Promise<Map<string, string[]>> {
+  if (only?.length === 0) return new Map();
   const { results } = await db
     .prepare(
       `SELECT DISTINCT p2.user_id AS uid, s.name FROM participants p1
          JOIN participants p2 ON p2.sheet_id = p1.sheet_id AND p2.user_id IS NOT NULL AND p2.user_id <> ?1 AND p2.removed_at IS NULL
          JOIN sheets s ON s.id = p1.sheet_id
         WHERE p1.user_id = ?1 AND p1.removed_at IS NULL
+          ${only ? "AND p2.user_id IN (SELECT value FROM json_each(?2))" : ""}
         ORDER BY s.activity_at DESC`,
     )
-    .bind(me)
+    .bind(me, ...(only ? [JSON.stringify(only)] : []))
     .all<{ uid: string; name: string }>();
   const map = new Map<string, string[]>();
   for (const r of results) map.set(r.uid, [...(map.get(r.uid) ?? []), r.name]);
   return map;
 }
 
+const withShared = async (db: D1Database, me: string, rows: PersonRow[]) => {
+  const shared = await sharedSheets(db, me, rows.map((r) => r.id));
+  return rows.map((r) => toPerson(r, shared));
+};
+
 /** The other user, or null when they do not exist, are the user, or a block stands either way. */
 function reachable(db: D1Database, me: string, id: string) {
-  return db.prepare(`SELECT ${PERSON_COLUMNS} FROM users u WHERE u.id = ?2 AND ${REACHABLE}`).bind(me, id).first<PersonRow>();
+  return db.prepare(`SELECT ${columns()} FROM users u WHERE u.id = ?2 AND ${REACHABLE}`).bind(me, id).first<PersonRow>();
 }
 
+const userExists = async (db: D1Database, id: string) => !!(await db.prepare("SELECT 1 FROM users WHERE id = ?").bind(id).first());
+
 const pair = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
-const notFound = (c: AppContext) => c.json({ error: "not_found" }, 404);
 const gone = (c: AppContext) => c.json({ error: "gone" }, 409);
 
-/** The `userId` of a JSON body, or null when it is missing or the user themself. */
-async function otherId(c: AppContext): Promise<string | null | "self"> {
+/** The body's `userId`, or the 400 answer when it is missing or the user themself. */
+async function otherId(c: AppContext): Promise<string | Response> {
   const { userId } = await readJson(c);
-  if (typeof userId !== "string" || !userId || userId.length > 100) return null;
-  return userId === c.var.user.id ? "self" : userId;
+  if (typeof userId !== "string" || !userId || userId.length > 100) return c.json({ error: "user" }, 400);
+  return userId === c.var.user.id ? c.json({ error: "self" }, 400) : userId;
 }
 
 export const friends = new Hono<AppEnv>();
 
-friends.use("/friends", requireUser);
-friends.use("/friends/*", requireUser);
-friends.use("/blocks", requireUser);
-friends.use("/blocks/*", requireUser);
-friends.use("/users/search", requireUser);
+for (const path of ["/friends", "/friends/*", "/blocks", "/blocks/*", "/users/search"]) friends.use(path, requireUser);
+
+/** Requests to or from the user, newest first; their state is known from the direction. */
+function requests(db: D1Database, me: string, direction: "received" | "sent") {
+  const [mine, theirs] = direction === "received" ? ["to_user", "from_user"] : ["from_user", "to_user"];
+  return db
+    .prepare(`SELECT ${columns(direction)}, r.created_at AS at FROM friend_requests r JOIN users u ON u.id = r.${theirs} WHERE r.${mine} = ?1 ORDER BY r.created_at DESC`)
+    .bind(me)
+    .all<DatedRow>();
+}
 
 friends.get("/friends", async (c) => {
   const db = c.env.DB;
   const me = c.var.user.id;
-  const [shared, list, received, sent, blocked] = await Promise.all([
-    sharedSheets(db, me),
+  const [list, received, sent, blocked] = await Promise.all([
     db
       .prepare(
-        `SELECT ${PERSON_COLUMNS} FROM friendships f JOIN users u ON u.id = CASE WHEN f.user_a = ?1 THEN f.user_b ELSE f.user_a END
+        `SELECT ${columns("friends")} FROM friendships f JOIN users u ON u.id = CASE WHEN f.user_a = ?1 THEN f.user_b ELSE f.user_a END
           WHERE f.user_a = ?1 OR f.user_b = ?1 ORDER BY u.display_name COLLATE NOCASE, u.username`,
       )
       .bind(me)
       .all<PersonRow>(),
-    db
-      .prepare(`SELECT ${PERSON_COLUMNS}, r.created_at AS at FROM friend_requests r JOIN users u ON u.id = r.from_user WHERE r.to_user = ?1 ORDER BY r.created_at DESC`)
-      .bind(me)
-      .all<PersonRow>(),
-    db
-      .prepare(`SELECT ${PERSON_COLUMNS}, r.created_at AS at FROM friend_requests r JOIN users u ON u.id = r.to_user WHERE r.from_user = ?1 ORDER BY r.created_at DESC`)
-      .bind(me)
-      .all<PersonRow>(),
+    requests(db, me, "received"),
+    requests(db, me, "sent"),
     db.prepare("SELECT COUNT(*) AS n FROM blocks WHERE blocker = ?").bind(me).first<number>("n"),
   ]);
+  // Only received requests carry the shared-sheet line.
+  const shared = await sharedSheets(db, me, received.results.map((r) => r.id));
   const body: FriendsList = {
     friends: list.results.map((r) => toPerson(r)),
-    received: received.results.map((r) => dated(r, shared)),
-    sent: sent.results.map((r) => dated(r, new Map())),
+    received: received.results.map((r): DatedPerson => ({ ...toPerson(r, shared), at: r.at })),
+    sent: sent.results.map((r): DatedPerson => ({ ...toPerson(r), at: r.at })),
     blocked: blocked ?? 0,
   };
   return c.json(body);
+});
+
+/** The navigation's count of received requests: one indexed count, cheap enough for every tab page. */
+friends.get("/friends/requests/count", async (c) => {
+  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM friend_requests WHERE to_user = ?").bind(c.var.user.id).first<number>("n");
+  return c.json({ received: n ?? 0 });
 });
 
 /** "Kết bạn": sends a request, or accepts the one the other user already sent. */
@@ -132,27 +148,27 @@ friends.post("/friends/requests", async (c) => {
   const db = c.env.DB;
   const me = c.var.user;
   const id = await otherId(c);
-  if (id === "self") return c.json({ error: "self" }, 400);
-  if (!id) return c.json({ error: "user" }, 400);
-  const other = await reachable(db, me.id, id);
+  if (id instanceof Response) return id;
+  const now = Date.now();
+  const dayStart = vietnamDayStart(now);
+  const [other, today] = await Promise.all([
+    reachable(db, me.id, id),
+    db.prepare("SELECT COUNT(*) AS n FROM friend_request_sends WHERE user_id = ? AND created_at >= ?").bind(me.id, dayStart).first<number>("n"),
+  ]);
   if (!other) return notFound(c);
   if (other.state === "friends" || other.state === "sent") return c.json({ state: other.state });
   if (other.state === "received") {
     await befriend(c, other.id);
     return c.json({ state: "friends" });
   }
-
-  const now = Date.now();
-  const today = await db
-    .prepare("SELECT COUNT(*) AS n FROM friend_request_sends WHERE user_id = ? AND created_at >= ?")
-    .bind(me.id, vietnamDayStart(now))
-    .first<number>("n");
   if ((today ?? 0) >= FRIEND_REQUESTS_PER_DAY) return c.json({ error: "limit" }, 429);
 
   const told = [notice("friend_request", other.id, null, me.id, `${me.display_name} muốn kết bạn với bạn`, `@${me.username}`)];
   await db.batch([
     db.prepare("INSERT OR IGNORE INTO friend_requests (from_user, to_user, created_at) VALUES (?, ?, ?)").bind(me.id, other.id, now),
     db.prepare("INSERT INTO friend_request_sends (user_id, created_at) VALUES (?, ?)").bind(me.id, now),
+    // Only today's sends are counted; older ones go.
+    db.prepare("DELETE FROM friend_request_sends WHERE user_id = ? AND created_at < ?").bind(me.id, dayStart),
     ...noticeWrites(db, told, now),
   ]);
   pushLater(c, told);
@@ -195,14 +211,12 @@ friends.delete("/friends/requests/:userId", async (c) => {
   const db = c.env.DB;
   const me = c.var.user.id;
   const to = c.req.param("userId");
-  const exists = await db.prepare("SELECT 1 FROM friend_requests WHERE from_user = ? AND to_user = ?").bind(me, to).first();
-  if (!exists) return gone(c);
-  await db.batch([
-    db.prepare("DELETE FROM friend_requests WHERE from_user = ? AND to_user = ?").bind(me, to),
-    db
-      .prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND kind = 'friend_request' AND target_id = ? AND read_at IS NULL")
-      .bind(Date.now(), to, me),
-  ]);
+  const res = await db.prepare("DELETE FROM friend_requests WHERE from_user = ? AND to_user = ?").bind(me, to).run();
+  if (!res.meta.changes) return gone(c);
+  await db
+    .prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND kind = 'friend_request' AND target_id = ? AND read_at IS NULL")
+    .bind(Date.now(), to, me)
+    .run();
   return c.body(null, 204);
 });
 
@@ -216,18 +230,15 @@ friends.delete("/friends/:userId", async (c) => {
 /** "Ẩn": the suggestion never comes back (the person can still be found by search). */
 friends.post("/friends/hidden", async (c) => {
   const id = await otherId(c);
-  if (id === "self") return c.json({ error: "self" }, 400);
-  if (!id) return c.json({ error: "user" }, 400);
-  const exists = await c.env.DB.prepare("SELECT 1 FROM users WHERE id = ?").bind(id).first();
-  if (!exists) return notFound(c);
+  if (id instanceof Response) return id;
+  if (!(await userExists(c.env.DB, id))) return notFound(c);
   await c.env.DB.prepare("INSERT OR IGNORE INTO friend_hidden (user_id, hidden_user_id) VALUES (?, ?)").bind(c.var.user.id, id).run();
   return c.body(null, 204);
 });
 
 friends.get("/blocks", async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.display_name, u.username, ${AVATAR_VERSION_SQL}, 'none' AS state
-       FROM blocks b JOIN users u ON u.id = b.blocked WHERE b.blocker = ? ORDER BY b.created_at DESC`,
+    `SELECT ${columns("none")} FROM blocks b JOIN users u ON u.id = b.blocked WHERE b.blocker = ?1 ORDER BY b.created_at DESC`,
   )
     .bind(c.var.user.id)
     .all<PersonRow>();
@@ -239,10 +250,8 @@ friends.post("/blocks", async (c) => {
   const db = c.env.DB;
   const me = c.var.user.id;
   const id = await otherId(c);
-  if (id === "self") return c.json({ error: "self" }, 400);
-  if (!id) return c.json({ error: "user" }, 400);
-  const exists = await db.prepare("SELECT 1 FROM users WHERE id = ?").bind(id).first();
-  if (!exists) return notFound(c);
+  if (id instanceof Response) return id;
+  if (!(await userExists(db, id))) return notFound(c);
   const [a, b] = pair(me, id);
   await db.batch([
     db.prepare("INSERT OR IGNORE INTO blocks (blocker, blocked, created_at) VALUES (?, ?, ?)").bind(me, id, Date.now()),
@@ -258,29 +267,27 @@ friends.delete("/blocks/:userId", async (c) => {
   return c.body(null, 204);
 });
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-
 /** Public accounts by part of their name or username, and any findable account by its exact username. */
 friends.get("/users/search", async (c) => {
   const text = searchText(c.req.query("q") ?? "");
   if ([...text].length < SEARCH_MIN) return c.json({ people: [] });
+  const db = c.env.DB;
   const me = c.var.user.id;
-  const username = text.toLowerCase();
-  const like = `%${escapeLike(searchKey(text))}%`;
-  const [shared, { results }] = await Promise.all([
-    sharedSheets(c.env.DB, me),
-    c.env.DB.prepare(
-      `SELECT ${PERSON_COLUMNS} FROM users u
+  // The key holds only letters, digits and spaces, so it needs no LIKE escaping; text that folds to
+  // nothing (punctuation only) matches no name.
+  const key = searchKey(text);
+  const { results } = await db
+    .prepare(
+      `SELECT ${columns()} FROM users u
         WHERE ${REACHABLE}
-          AND ((u.visibility = 'public' AND COALESCE(u.search_key, u.username) LIKE ?2 ESCAPE '\\')
+          AND ((u.visibility = 'public' AND ?2 <> '' AND COALESCE(u.search_key, u.username) LIKE '%' || ?2 || '%')
             OR (u.visibility IN ('public', 'unlisted') AND u.username = ?3))
         ORDER BY u.username = ?3 DESC, u.display_name COLLATE NOCASE, u.username
         LIMIT ${SEARCH_LIMIT}`,
     )
-      .bind(me, like, username)
-      .all<PersonRow>(),
-  ]);
-  return c.json({ people: results.map((r) => toPerson(r, shared)) });
+    .bind(me, key, text.toLowerCase())
+    .all<PersonRow>();
+  return c.json({ people: await withShared(db, me, results) });
 });
 
 /** People who share a sheet with the user (any mode) first, then random public accounts. */
@@ -288,31 +295,22 @@ friends.get("/friends/suggestions", async (c) => {
   const db = c.env.DB;
   const me = c.var.user.id;
   const shared = await sharedSheets(db, me);
-  const mates = [...shared.keys()];
-  const marks = mates.map(() => "?").join(", ");
-  const known = mates.length
-    ? (
-        await db
-          .prepare(`SELECT ${PERSON_COLUMNS} FROM users u WHERE u.id IN (${marks}) AND ${SUGGESTIBLE}`)
-          .bind(me, ...mates)
-          .all<PersonRow>()
-      ).results
-    : [];
+  const mates = JSON.stringify([...shared.keys()]);
+  const [{ results: known }, { results: random }] = await Promise.all([
+    db
+      .prepare(`SELECT ${columns()} FROM users u WHERE u.id IN (SELECT value FROM json_each(?2)) AND ${SUGGESTIBLE}`)
+      .bind(me, mates)
+      .all<PersonRow>(),
+    db
+      .prepare(
+        `SELECT ${columns()} FROM users u
+          WHERE u.visibility = 'public' AND ${SUGGESTIBLE} AND u.id NOT IN (SELECT value FROM json_each(?2))
+          ORDER BY random() LIMIT ${SUGGESTION_LIMIT}`,
+      )
+      .bind(me, mates)
+      .all<PersonRow>(),
+  ]);
   // Most shared sheets first, then by name.
   known.sort((x, y) => (shared.get(y.id)?.length ?? 0) - (shared.get(x.id)?.length ?? 0) || x.display_name.localeCompare(y.display_name, "vi"));
-  const first = known.slice(0, SUGGESTION_LIMIT);
-  const room = SUGGESTION_LIMIT - first.length;
-  const random = room
-    ? (
-        await db
-          .prepare(
-            `SELECT ${PERSON_COLUMNS} FROM users u
-              WHERE u.visibility = 'public' AND ${SUGGESTIBLE} ${mates.length ? `AND u.id NOT IN (${marks})` : ""}
-              ORDER BY random() LIMIT ${room}`,
-          )
-          .bind(me, ...mates)
-          .all<PersonRow>()
-      ).results
-    : [];
-  return c.json({ people: [...first, ...random].map((r) => toPerson(r, shared)) });
+  return c.json({ people: [...known, ...random].slice(0, SUGGESTION_LIMIT).map((r) => toPerson(r, shared)) });
 });
