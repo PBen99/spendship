@@ -461,8 +461,8 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Row "Đã chặn · ‹n›"; page "Đã chặn" with "Bỏ chặn"; empty "Bạn chưa chặn ai."
 - "Hồ sơ" section "Ai tìm thấy bạn": "Công khai" / "Ai cũng tìm thấy bạn và bạn có thể xuất hiện
   trong gợi ý kết bạn."; "Chỉ qua username" / "Người khác chỉ tìm thấy bạn khi nhập đúng tên người
-  dùng."; "Riêng tư" / "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn."; saved "Đã
-  lưu."; offline "Cần kết nối mạng để đổi chế độ."
+  dùng."; "Riêng tư" / "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn."; saved with
+  "Lưu thay đổi" ("Đã lưu hồ sơ.").
 - Notifications: "‹tên› muốn kết bạn với bạn" / "@‹username›"; "‹tên› đã chấp nhận lời mời kết
   bạn" / "@‹username›".
 

@@ -85,7 +85,7 @@
 - `useFriends()` = `useApi<FriendsList>("/api/friends")`; nav count = `received.length`.
 
 - [ ] Build the page per spec: tabs via `split-switch` (`?tab=requests` selects "Lời mời"), search field (debounced 300 ms), suggestions, friends list with "⋯" menus (Hủy kết bạn / Chặn, `ConfirmDialog`), requests tab, "Đã chặn" row and page, offline state via `LoadFailed`.
-- [ ] Profile radio group saves on change; disabled offline with "Cần kết nối mạng để đổi chế độ."
+- [x] Profile radio group is part of the form, saved with "Lưu thay đổi".
 - [ ] `npm run typecheck && npm run build`; check in the browser with three accounts (public/unlisted/private), light and dark, phone width; commit `feat(client): friends tab and visibility (spec 019)`.
 
 ### Task 5: Docs

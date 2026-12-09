@@ -23,6 +23,7 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
   const fileInput = useRef<HTMLInputElement>(null);
   const [displayName, setDisplayName] = useState(user.displayName);
   const [username, setUsername] = useState(user.username);
+  const [visibility, setVisibility] = useState<Visibility>(user.visibility);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [check, setCheck] = useState<Check>({ state: "idle" });
   const [notice, setNotice] = useState<string | null>(null);
@@ -32,7 +33,7 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
   const [confirm, setConfirm] = useState(false);
 
   const name = username.trim().toLowerCase();
-  const changed = displayName.trim() !== user.displayName || name !== user.username;
+  const changed = displayName.trim() !== user.displayName || name !== user.username || visibility !== user.visibility;
 
   // Live availability, as on the Google username page; the user's own name is always fine.
   useEffect(() => {
@@ -103,11 +104,12 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
     try {
       const res = await api<{ user: User }>("/api/me/profile", {
         method: "PATCH",
-        body: { displayName: displayName.trim(), username: name },
+        body: { displayName: displayName.trim(), username: name, visibility },
       });
       setUser({ ...res.user, avatarUrl: user.avatarUrl });
       setDisplayName(res.user.displayName);
       setUsername(res.user.username);
+      setVisibility(res.user.visibility);
       setNotice("Đã lưu hồ sơ.");
     } catch (err) {
       const fields = fieldErrors(err);
@@ -191,8 +193,13 @@ function ProfileForm({ user, setUser }: { user: User; setUser: (u: User) => void
           }}
         />
         {user.email ? <p className="help">Email: {user.email}</p> : null}
-        {/* Saved on its own as soon as a mode is picked; inside the form only so "Lưu thay đổi" stays last. */}
-        <VisibilityPicker user={user} setUser={setUser} />
+        <VisibilityPicker
+          value={visibility}
+          onChange={(v) => {
+            setVisibility(v);
+            setNotice(null);
+          }}
+        />
         <div className="push-bottom">
           <button className="btn primary" type="submit" disabled={busy || !changed || check.state === "bad" || check.state === "checking"}>
             Lưu thay đổi
@@ -220,31 +227,8 @@ const MODES: { id: Visibility; label: string; sub: string; icon: "globe" | "user
   { id: "private", label: "Riêng tư", sub: "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn.", icon: "lock" },
 ];
 
-/** "Ai tìm thấy bạn" (spec 019): saved as soon as a mode is picked. */
-function VisibilityPicker({ user, setUser }: { user: User; setUser: (u: User) => void }) {
-  const guard = useSessionGuard();
-  const offline = useOffline();
-  const [saving, setSaving] = useState<Visibility | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  const current = saving ?? user.visibility;
-
-  async function pick(visibility: Visibility) {
-    if (visibility === user.visibility) return;
-    setSaving(visibility);
-    setSaved(false);
-    setFailed(null);
-    try {
-      const res = await api<{ user: User }>("/api/me/profile", { method: "PATCH", body: { visibility } });
-      setUser(res.user);
-      setSaved(true);
-    } catch (err) {
-      if (!guard(err)) setFailed(failureText(err));
-    } finally {
-      setSaving(null);
-    }
-  }
-
+/** "Ai tìm thấy bạn" (spec 019): part of the profile form, saved with "Lưu thay đổi". */
+function VisibilityPicker({ value, onChange }: { value: Visibility; onChange: (v: Visibility) => void }) {
   return (
     <section className="settings-group" aria-labelledby="pf-visibility">
       <h2 id="pf-visibility" className="settings-label">
@@ -252,14 +236,13 @@ function VisibilityPicker({ user, setUser }: { user: User; setUser: (u: User) =>
       </h2>
       <div className="persona-list visibility-list" role="radiogroup" aria-labelledby="pf-visibility">
         {MODES.map((m) => (
-          <label key={m.id} className={m.id === current ? "persona-option selected" : "persona-option"}>
+          <label key={m.id} className={m.id === value ? "persona-option selected" : "persona-option"}>
             <input
               type="radio"
               className="sr-only"
               name="visibility"
-              checked={m.id === current}
-              disabled={offline || saving !== null}
-              onChange={() => void pick(m.id)}
+              checked={m.id === value}
+              onChange={() => onChange(m.id)}
             />
             <span className="theme-icon">
               <Icon name={m.icon} />
@@ -271,13 +254,6 @@ function VisibilityPicker({ user, setUser }: { user: User; setUser: (u: User) =>
           </label>
         ))}
       </div>
-      {offline ? <p className="offline-note">Cần kết nối mạng để đổi chế độ.</p> : null}
-      {saved ? (
-        <p className="help ok" role="status">
-          Đã lưu.
-        </p>
-      ) : null}
-      {failed ? <Alert>{failed}</Alert> : null}
     </section>
   );
 }
