@@ -35,9 +35,10 @@ No canvas design exists yet. The pages follow the patterns of "Thông báo" (spe
 - The mode is set on "Hồ sơ" (spec 018), in a section "Ai tìm thấy bạn" between the personal-info
   fields and "Lưu thay đổi", which stays last on the page: a radio group with the three modes, each with its sub-line ("Ai cũng tìm thấy bạn và bạn
   có thể xuất hiện trong gợi ý kết bạn.", "Người khác chỉ tìm thấy bạn khi nhập đúng tên người
-  dùng.", "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn."). Picking one saves it at
-  once ("Đã lưu."), like the theme. Offline the radios are disabled with "Cần kết nối mạng để đổi
-  chế độ."
+  dùng.", "Không ai tìm thấy bạn. Bạn vẫn gửi được lời mời kết bạn."). Picking one only selects
+  it: the mode is part of the profile form and is saved together with the other fields by "Lưu
+  thay đổi" ("Đã lưu hồ sơ."), which a changed mode alone also enables. Leaving the page without
+  saving changes nothing.
 - A mode only decides who can **find** the user. Changing it never removes friends or pending
   requests, and a "Riêng tư" user can still send requests and be answered.
 
