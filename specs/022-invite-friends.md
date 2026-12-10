@@ -128,8 +128,8 @@ is in `ui-copy-vi.md`, section "Inviting friends (spec 022)".
 
 ## Data model and API
 - Migration `0014_friend_invites.sql`:
-  - `invites.to_user TEXT REFERENCES users(id) ON DELETE CASCADE` (null for link invites) and
-    `invites.declined_at INTEGER`; an index on `to_user` for open invites.
+  - `invites.to_user TEXT REFERENCES users(id) ON DELETE CASCADE` (null for link invites); an
+    index on `to_user` for open invites. Declining cancels the invite (`cancelled_at`).
   - The `notifications.kind` check gains `sheet_invite` (rebuild the table, as in 0011/0012).
 - `GET /api/friends` (spec 019) adds `sharedSheets` per friend (count) and `sheetInvites`: open
   friend invites to the user with `token`, `sheetName`, `ownerName`, `role`, `createdAt`. The

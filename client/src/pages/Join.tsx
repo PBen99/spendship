@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { ROLE_CAN, ROLE_LABELS } from "@shared/invites";
 import { formatMoney } from "@shared/money";
 import type { InviteView } from "@shared/types";
-import { ApiError, api, failureText, refreshAll, useApi } from "../api";
+import { ApiError, failureText, useApi } from "../api";
+import { declineSheet, joinSheet } from "../friends";
 import { useAuth } from "../auth";
 import { Alert, Icon, LoadError, Loading, Logo } from "../components";
 import { clearReturn, rememberReturn } from "../join";
@@ -108,8 +109,7 @@ function Claim({ token, view, reload, onGone }: { token: string; view: Open; rel
     setBusy(true);
     setFailed(null);
     try {
-      await api(`/api/invites/${encodeURIComponent(token)}/decline`, { method: "POST" });
-      refreshAll();
+      await declineSheet(token);
       if (window.history.length > 1) window.history.back();
       else navigate("/", { replace: true });
     } catch (err) {
@@ -124,18 +124,15 @@ function Claim({ token, view, reload, onGone }: { token: string; view: Open; rel
     setBusy(true);
     setFailed(null);
     try {
-      const res = await api<{ sheetId: string }>(`/api/invites/${encodeURIComponent(token)}/claim`, {
-        method: "POST",
-        body: { participantId: picked.id },
-      });
-      navigate(`/sheets/${encodeURIComponent(res.sheetId)}`, { replace: true });
+      navigate(`/sheets/${encodeURIComponent(await joinSheet(token, picked.id))}`, { replace: true });
     } catch (err) {
       setBusy(false);
-      if (friend && err instanceof ApiError && err.status === 409) onGone();
-      else if (err instanceof ApiError && err.status === 409) {
+      const status = err instanceof ApiError ? err.status : 0;
+      // A link invite's spot taken meanwhile: pick again. A friend invite has only that spot, so it is gone.
+      if (status === 409 && !friend) {
         setFailed(`${picked.name} vừa được nhận hoặc đã bị xóa. Hãy chọn lại.`);
         reload();
-      } else if (err instanceof ApiError && err.status === 404) {
+      } else if (status === 404 || status === 409) {
         // Cancelled, expired or used while the page was open.
         onGone();
       } else setFailed(failureText(err));

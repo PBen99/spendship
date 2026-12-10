@@ -377,7 +377,6 @@ a.cat-row:hover { background: var(--surface-2); }
 .person { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px 0 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; }
 .person.owner { gap: 8px; padding: 0 14px 0 4px; border-color: transparent; background: var(--primary-soft); color: var(--primary-text); }
 .person-remove { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--muted); }
-.add-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: var(--primary); color: var(--on-primary); }
 .menu.end { left: auto; right: 0; }
 .page-sub { margin: -12px 0 0; font-size: .78rem; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .member { display: grid; grid-template-columns: 40px 1fr auto; gap: 4px 12px; align-items: center; }

@@ -18,6 +18,18 @@ export function friendFailure(err: unknown): string {
   return failureText(err);
 }
 
+/**
+ * Why a friend could not be invited into a sheet (spec 022), read from the server's error code; null
+ * for any other failure.
+ */
+export function inviteRefusal(err: unknown, friendName: string): string | null {
+  if (!(err instanceof ApiError)) return null;
+  const code = err.data?.error;
+  if (code === "not_friend") return "Người này không còn là bạn bè của bạn.";
+  if (code === "member" || code === "invited") return `${friendName} đã có trong sổ.`;
+  return null;
+}
+
 const enc = encodeURIComponent;
 
 /** "Kết bạn" (or "Chấp nhận" from search and suggestions): the new state. */

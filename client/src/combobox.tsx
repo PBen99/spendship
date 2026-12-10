@@ -1,18 +1,20 @@
 // Spec 022: "Thêm thành viên" as a creatable combobox: the owner's friends, and any typed name as a
 // name-only participant. The panel follows `.select-panel` (spec 018): it stays mounted and `inert`
 // while closed, so it can animate both ways.
-import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { searchKey, searchText, type Person } from "@shared/friends";
 import { sameName } from "@shared/participants";
 import { Avatar, Icon } from "./components";
 
-/** A name-only spot a friend may be invited into ("Mời ‹bạn› vào chỗ ‹tên›"). */
-export type Spot = { name: string; expenseCount: number };
+/** A name-only spot a friend may be invited into ("Mời ‹bạn› vào chỗ ‹tên›"); `id` is the caller's key for it. */
+export type Spot = { id: string; name: string; expenseCount: number };
 
 type Option =
-  | { kind: "friend"; friend: Person; spot?: undefined }
+  | { kind: "friend"; friend: Person }
   | { kind: "spot"; friend: Person; spot: Spot; indented: boolean }
   | { kind: "name"; name: string };
+
+const keyOf = (o: Option) => (o.kind === "name" ? "name" : o.kind === "spot" ? `spot-${o.friend.userId}-${o.spot.id}` : `friend-${o.friend.userId}`);
 
 const EMPTY_LIMIT = 5;
 const TYPED_LIMIT = 8;
@@ -71,35 +73,32 @@ export function MemberCombobox({
   const [dismissed, setDismissed] = useState(false);
   const [active, setActive] = useState(0);
   const query = searchText(value);
-
-  const options = useMemo<Option[]>(() => {
-    const key = searchKey(query);
-    const pool = friends ?? [];
-    const picked = key
-      ? pool.filter((f) => searchKey(f.displayName).includes(key) || searchKey(f.username).includes(key)).slice(0, TYPED_LIMIT)
-      : [...pool]
-          .sort((a, b) => (b.sharedCount ?? 0) - (a.sharedCount ?? 0) || a.displayName.localeCompare(b.displayName, "vi"))
-          .slice(0, EMPTY_LIMIT);
-    // The spot whose name was typed, offered under every friend.
-    const typedSpot = key ? spots.find((s) => searchKey(s.name) === key) : undefined;
-    const list: Option[] = picked.flatMap((friend): Option[] => {
-      // A friend named like a spot is only offered into it, so no sheet holds two people of one name.
-      const own = spots.find((s) => sameName(s.name, friend.displayName));
-      if (own) return [{ kind: "spot", friend, spot: own, indented: false }];
-      return typedSpot ? [{ kind: "friend", friend }, { kind: "spot", friend, spot: typedSpot, indented: true }] : [{ kind: "friend", friend }];
-    });
-    if (value.trim()) list.push({ kind: "name", name: value.trim() });
-    return list;
-  }, [friends, spots, query, value]);
+  const typed = value.trim();
+  const key = searchKey(query);
+  const pool = friends ?? [];
+  const picked = key
+    ? pool.filter((f) => searchKey(f.displayName).includes(key) || searchKey(f.username).includes(key)).slice(0, TYPED_LIMIT)
+    : [...pool]
+        .sort((a, b) => (b.sharedCount ?? 0) - (a.sharedCount ?? 0) || a.displayName.localeCompare(b.displayName, "vi"))
+        .slice(0, EMPTY_LIMIT);
+  // The spot whose name was typed, offered under every friend.
+  const typedSpot = key ? spots.find((s) => searchKey(s.name) === key) : undefined;
+  const options: Option[] = picked.flatMap((friend): Option[] => {
+    // A friend named like a spot is only offered into it, so no sheet holds two people of one name.
+    const own = spots.find((s) => sameName(s.name, friend.displayName));
+    if (own) return [{ kind: "spot", friend, spot: own, indented: false }];
+    return typedSpot ? [{ kind: "friend", friend }, { kind: "spot", friend, spot: typedSpot, indented: true }] : [{ kind: "friend", friend }];
+  });
+  if (typed) options.push({ kind: "name", name: typed });
 
   const hasFriends = options.some((o) => o.kind !== "name");
-  const open = focused && !dismissed && (options.length > 0 || (friendsFailed && value.trim() !== ""));
+  const open = focused && !dismissed && (options.length > 0 || (friendsFailed && typed !== ""));
   const current = Math.min(active, Math.max(options.length - 1, 0));
   const optionId = (i: number) => `${id}-option-${i}`;
 
   function pick(o: Option) {
     if (o.kind === "name") onName(o.name);
-    else onFriend(o.friend, o.spot);
+    else onFriend(o.friend, o.kind === "spot" ? o.spot : undefined);
     setActive(0);
   }
 
@@ -167,7 +166,7 @@ export function MemberCombobox({
           ) : null}
           {options.map((o, i) => (
             <div
-              key={o.kind === "name" ? "name" : `${o.kind}-${o.friend.userId}-${o.spot?.name ?? ""}`}
+              key={keyOf(o)}
               id={optionId(i)}
               role="option"
               aria-selected={i === current}

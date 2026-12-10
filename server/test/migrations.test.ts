@@ -232,7 +232,7 @@ describe("0014_friend_invites", () => {
     db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0014_friend_invites.sql"), "utf8"));
 
     expect(db.prepare("SELECT id, kind FROM notifications").all()).toEqual([{ id: "n1", kind: "recurring" }]);
-    expect(db.prepare("SELECT token, to_user, declined_at FROM invites").all()).toEqual([{ token: "t1", to_user: null, declined_at: null }]);
+    expect(db.prepare("SELECT token, to_user FROM invites").all()).toEqual([{ token: "t1", to_user: null }]);
     db.exec(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at) VALUES ('n2', 'u2', 'sheet_invite', 's1', 't2', 't', 's', 6)`);
     db.exec(`INSERT INTO invites (token, sheet_id, participant_id, role, created_at, expires_at, to_user) VALUES ('t2', 's1', 'p1', 'editor', 1, 9, 'u2')`);
     db.exec("DELETE FROM users WHERE id = 'u2'");

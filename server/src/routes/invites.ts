@@ -1,7 +1,8 @@
 // Invite links, claiming a spot and leaving a sheet (spec 009).
 import { Hono } from "hono";
 import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
-import { friendInSheet, friendInviteWrites, friendRefusal, invitableFriend, newToken } from "../lib/friend-invites";
+import { friendInviteWrites, friendRefusal, friendToInvite, openInvite } from "../lib/friend-invites";
+import { shortToken } from "../lib/crypto";
 import { joinedNotices } from "./notices";
 import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
@@ -31,7 +32,7 @@ type InviteRow = {
 const toInvite = (r: InviteRow): Invite => ({ token: r.token, role: r.role, expiresAt: r.expires_at });
 
 /** An invite still works while it is not used, not cancelled and not past its expiry; bind `now`. */
-const OPEN = "used_at IS NULL AND cancelled_at IS NULL AND expires_at > ?";
+const OPEN = openInvite("", "?");
 
 /** Expenses paid by `p` or in which `p` has a part. */
 const EXPENSES = `(SELECT COUNT(*) FROM expenses e
@@ -61,7 +62,7 @@ async function invitable(c: AppContext) {
   return { sheet, participant: p.id };
 }
 
-async function openInvite(db: D1Database, participantId: string, now: number) {
+async function openInviteOf(db: D1Database, participantId: string, now: number) {
   return db
     .prepare(`SELECT * FROM invites WHERE participant_id = ? AND ${OPEN} ORDER BY created_at DESC LIMIT 1`)
     .bind(participantId, now)
@@ -71,7 +72,7 @@ async function openInvite(db: D1Database, participantId: string, now: number) {
 invites.get("/sheets/:id/participants/:pid/invite", async (c) => {
   const found = await invitable(c);
   if (found instanceof Response) return found;
-  const invite = await openInvite(c.env.DB, found.participant, Date.now());
+  const invite = await openInviteOf(c.env.DB, found.participant, Date.now());
   return c.json({ invite: invite ? toInvite(invite) : null });
 });
 
@@ -87,12 +88,12 @@ invites.post("/sheets/:id/participants/:pid/invite", async (c) => {
   if (!isInviteRole(role)) return c.json({ error: "bad_request" }, 400);
   const db = c.env.DB;
   const now = Date.now();
-  const existing = await openInvite(db, found.participant, now);
   if (userId !== undefined) {
-    const friend = await invitableFriend(db, c.var.user.id, userId);
-    if (!friend) return friendRefusal(c, "not_friend");
-    const why = await friendInSheet(db, found.sheet.id, friend.id, now);
-    if (why) return friendRefusal(c, why);
+    const [existing, friend] = await Promise.all([
+      openInviteOf(db, found.participant, now),
+      friendToInvite(c, found.sheet.id, userId, now),
+    ]);
+    if (friend instanceof Response) return friend;
     if (existing) return friendRefusal(c, "invited");
     const writes = friendInviteWrites(db, {
       sheetId: found.sheet.id,
@@ -107,13 +108,14 @@ invites.post("/sheets/:id/participants/:pid/invite", async (c) => {
     pushLater(c, writes.notices);
     return c.body(null, 201);
   }
+  const existing = await openInviteOf(db, found.participant, now);
   if (existing?.to_user) return friendRefusal(c, "invited");
   if (existing) {
     if (existing.role !== role) await db.prepare("UPDATE invites SET role = ? WHERE token = ?").bind(role, existing.token).run();
     return c.json({ invite: toInvite({ ...existing, role }) });
   }
   const row: InviteRow = {
-    token: newToken(),
+    token: shortToken(),
     sheet_id: found.sheet.id,
     participant_id: found.participant,
     role,
@@ -133,7 +135,7 @@ invites.delete("/sheets/:id/participants/:pid/invite", async (c) => {
   const found = await invitable(c);
   if (found instanceof Response) return found;
   const now = Date.now();
-  await c.env.DB.prepare(`UPDATE invites SET cancelled_at = ?1 WHERE participant_id = ?2 AND ${OPEN.replace("?", "?1")}`)
+  await c.env.DB.prepare(`UPDATE invites SET cancelled_at = ?1 WHERE participant_id = ?2 AND ${openInvite("", "?1")}`)
     .bind(now, found.participant)
     .run();
   return c.body(null, 204);
@@ -149,7 +151,7 @@ async function usableInvite(db: D1Database, token: string, now: number): Promise
       `SELECT i.*, s.name AS sheet_name, s.owner_id, u.display_name AS owner_name, p.name AS participant_name
          FROM invites i JOIN sheets s ON s.id = i.sheet_id JOIN users u ON u.id = s.owner_id
          JOIN participants p ON p.id = i.participant_id
-        WHERE i.token = ? AND i.${OPEN.replaceAll(" AND ", " AND i.")}`,
+        WHERE i.token = ? AND ${openInvite("i.", "?")}`,
     )
     .bind(token, now)
     .first<OpenRow>();
@@ -235,7 +237,7 @@ invites.post("/invites/:token/claim", async (c) => {
             WHERE id = ?3 AND sheet_id = ?4 AND user_id IS NULL AND removed_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM participants o WHERE o.sheet_id = ?4 AND o.user_id = ?1)
               AND NOT EXISTS (SELECT 1 FROM sheets s WHERE s.id = ?4 AND s.owner_id = ?1)
-              AND EXISTS (SELECT 1 FROM invites i WHERE i.token = ?5 AND i.used_at IS NULL AND i.cancelled_at IS NULL AND i.expires_at > ?6
+              AND EXISTS (SELECT 1 FROM invites i WHERE i.token = ?5 AND ${openInvite("i.", "?6")}
                             AND (i.to_user IS NULL OR (i.to_user = ?1 AND i.participant_id = ?3)))`,
         )
         .bind(userId, invite.role, participantId, invite.sheet_id, token, now),
@@ -261,13 +263,13 @@ invites.post("/invites/:token/claim", async (c) => {
   return c.json({ sheetId: invite.sheet_id });
 });
 
-/** Spec 022: "Từ chối" closes a friend invite; nobody is told, and the spot stays name-only. */
+/** Spec 022: "Từ chối" cancels a friend invite; nobody is told, and the spot stays name-only. */
 invites.post("/invites/:token/decline", async (c) => {
   const token = c.req.param("token");
   if (!isToken(token)) return notFound(c);
   const now = Date.now();
   const res = await c.env.DB.prepare(
-    `UPDATE invites SET declined_at = ?1, cancelled_at = ?1 WHERE token = ?2 AND to_user = ?3 AND ${OPEN.replace("?", "?1")}`,
+    `UPDATE invites SET cancelled_at = ?1 WHERE token = ?2 AND to_user = ?3 AND ${openInvite("", "?1")}`,
   )
     .bind(now, token, c.var.user.id)
     .run();

@@ -32,14 +32,15 @@ function useActions() {
   const [failed, setFailed] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
-  async function run(key: string, action: () => Promise<unknown>): Promise<boolean> {
+  /** `failure` turns an error into its line; friend actions use `friendFailure`. */
+  async function run(key: string, action: () => Promise<unknown>, failure: (err: unknown) => string = friendFailure): Promise<boolean> {
     setBusy(key);
     setFailed(null);
     try {
       await action();
       return true;
     } catch (err) {
-      if (!guard(err)) setFailed(friendFailure(err));
+      if (!guard(err)) setFailed(failure(err));
       return false;
     } finally {
       setBusy(null);
@@ -318,19 +319,11 @@ function RequestsTab({
 }) {
   if (received.length === 0 && sent.length === 0 && sheetInvites.length === 0) return <Empty title="Không có lời mời nào." />;
 
-  /** Runs an answer to an invite; one that closed meanwhile says so and the list reloads. */
-  function answer(i: SheetInvite, action: () => Promise<unknown>) {
-    void actions.run(i.token, async () => {
-      try {
-        await action();
-      } catch (err) {
-        if (err instanceof ApiError && (err.status === 404 || err.status === 409)) {
-          reload();
-          throw new ApiError(409, {});
-        }
-        throw err;
-      }
-    });
+  /** Runs an answer to an invite; one that closed meanwhile says so, and the list reloads after any failure. */
+  async function answer(i: SheetInvite, action: () => Promise<unknown>) {
+    const gone = (err: unknown) =>
+      err instanceof ApiError && (err.status === 404 || err.status === 409) ? "Lời mời này không còn nữa." : friendFailure(err);
+    if (!(await actions.run(i.token, action, gone))) reload();
   }
 
   return (
@@ -352,14 +345,14 @@ function RequestsTab({
                 </div>
                 <span />
                 <div className="member-actions">
-                  <button type="button" className="btn secondary small" disabled={actions.busy === i.token} onClick={() => answer(i, () => declineSheet(i.token))}>
+                  <button type="button" className="btn secondary small" disabled={actions.busy === i.token} onClick={() => void answer(i, () => declineSheet(i.token))}>
                     Từ chối
                   </button>
                   <button
                     type="button"
                     className="btn primary small"
                     disabled={actions.busy === i.token}
-                    onClick={() => answer(i, async () => navigate(`/sheets/${encodeURIComponent(await joinSheet(i.token, i.participantId))}`))}
+                    onClick={() => void answer(i, async () => navigate(`/sheets/${encodeURIComponent(await joinSheet(i.token, i.participantId))}`))}
                   >
                     Tham gia
                   </button>

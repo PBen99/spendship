@@ -1,9 +1,8 @@
 -- Spec 022: invites addressed to a friend instead of carried by a link. Times are Unix epoch milliseconds.
 
--- The friend an invite is for (NULL for link invites of spec 009), and when they declined it.
--- A declined invite is also cancelled, so "open" keeps meaning: not used, not cancelled, not expired.
+-- The friend an invite is for (NULL for link invites of spec 009). Declining cancels it, so "open"
+-- keeps meaning: not used, not cancelled, not expired.
 ALTER TABLE invites ADD COLUMN to_user TEXT REFERENCES users(id) ON DELETE CASCADE;
-ALTER TABLE invites ADD COLUMN declined_at INTEGER;
 CREATE INDEX invites_to_user ON invites(to_user) WHERE to_user IS NOT NULL AND used_at IS NULL AND cancelled_at IS NULL;
 
 -- One new notification kind: rebuild the table (SQLite cannot change a CHECK in place).

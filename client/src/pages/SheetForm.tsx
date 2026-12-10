@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { checkSheetName } from "@shared/expense";
 import type { Person } from "@shared/friends";
 import { friendSpotName } from "@shared/invites";
-import { checkParticipantName } from "@shared/participants";
+import { MAX_PARTICIPANTS, MAX_PARTICIPANTS_MESSAGE, checkParticipantName } from "@shared/participants";
 import type { Participant, Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
@@ -183,7 +183,7 @@ function People({
   const taken = owner ? [owner, ...names] : names;
   const invited = new Set(people.flatMap((p) => (p.friend ? [p.friend.userId] : [])));
   const friends = friendsRes.data ? friendsRes.data.friends.filter((f) => !invited.has(f.userId)) : null;
-  const spots = people.filter((p) => !p.friend).map((p) => ({ name: p.name, expenseCount: 0 }));
+  const spots = people.filter((p) => !p.friend).map((p) => ({ id: p.name, name: p.name, expenseCount: 0 }));
 
   function added(next: Entry[]) {
     setMessage(null);
@@ -232,10 +232,10 @@ function People({
         }}
         onFriend={(friend, spot) => {
           if (spot) {
-            added(people.map((p) => (p.name === spot.name ? { ...p, friend } : p)));
+            added(people.map((p) => (p.name === spot.id ? { ...p, friend } : p)));
             return;
           }
-          if (people.length + 1 >= 20) return setMessage("Một sổ có tối đa 20 thành viên.");
+          if (people.length + 1 >= MAX_PARTICIPANTS) return setMessage(MAX_PARTICIPANTS_MESSAGE);
           const name = friendSpotName(friend.displayName, friend.username, taken);
           if (!name) return setMessage(`${friend.displayName} đã có trong sổ.`);
           added([...people, { name, friend }]);

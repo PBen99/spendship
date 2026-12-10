@@ -5,7 +5,7 @@ import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { isMonth, monthRange, prevMonth } from "../shared/dates";
 import { checkCurrency, checkSheetName } from "../shared/expense";
-import { MAX_PARTICIPANTS, checkParticipantName, sameName } from "../shared/participants";
+import { MAX_PARTICIPANTS, MAX_PARTICIPANTS_MESSAGE, checkParticipantName, sameName } from "../shared/participants";
 import { friendSpotName } from "../shared/invites";
 import { friendInviteWrites, invitableFriend, type FriendRow } from "../lib/friend-invites";
 import { pushLater, type NewNotice } from "../lib/notify";
@@ -150,11 +150,11 @@ sheets.post("/sheets", async (c) => {
 
   // Spec 022: friends to invite, each into one of the names above or into a new spot of their own.
   const invites: { friend: FriendRow; spot: string }[] = [];
-  const wanted = Array.isArray(body.invite) ? body.invite : [];
+  const wanted = (Array.isArray(body.invite) ? body.invite : []).map((item) => (item ?? {}) as { userId?: unknown; participant?: unknown });
   if (!errors.participants) {
-    for (const item of wanted) {
-      const ask = (item ?? {}) as { userId?: unknown; participant?: unknown };
-      const friend = await invitableFriend(c.env.DB, owner.id, ask.userId);
+    const friends = await Promise.all(wanted.map((ask) => invitableFriend(c.env.DB, owner.id, ask.userId)));
+    for (const [i, ask] of wanted.entries()) {
+      const friend = friends[i];
       if (!friend) {
         errors.invite = "Người này không còn là bạn bè của bạn.";
         break;
@@ -169,7 +169,7 @@ sheets.post("/sheets", async (c) => {
         }
       } else {
         if (1 + accepted.length >= MAX_PARTICIPANTS) {
-          errors.invite = "Một sổ có tối đa 20 thành viên.";
+          errors.invite = MAX_PARTICIPANTS_MESSAGE;
           break;
         }
         spot = friendSpotName(friend.display_name, friend.username, [owner.display_name, ...accepted]);

@@ -1,7 +1,7 @@
 // Read-only links and "Tôi đã trả" claims, the owner's side (spec 008).
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
-import { base64Url } from "../lib/crypto";
+import { shortToken } from "../lib/crypto";
 import { notFound, readJson } from "../lib/json";
 import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
 import { requireUser } from "../middleware/require-user";
@@ -104,7 +104,7 @@ for (const method of ["post", "patch"] as const) {
 
     const expiry = changes.expiry ?? existing?.expiry ?? DEFAULT_EXPIRY;
     const link: LinkRow = {
-      token: existing?.token ?? base64Url(crypto.getRandomValues(new Uint8Array(16))),
+      token: existing?.token ?? shortToken(),
       sheet_id: sheet.id,
       created_at: existing?.created_at ?? now,
       expiry,

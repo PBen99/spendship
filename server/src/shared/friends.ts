@@ -29,7 +29,6 @@ export type SheetInvite = {
   sheetName: string;
   ownerName: string;
   role: "editor" | "viewer";
-  at: number;
 };
 
 export type DatedPerson = Person & { at: number };

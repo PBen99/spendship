@@ -7,7 +7,7 @@ import { ApiError, FAILED, api, failureText, fieldErrors, useApi } from "../api"
 import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import type { Person } from "@shared/friends";
 import { MemberCombobox, type Spot } from "../combobox";
-import { useFriends } from "../friends";
+import { inviteRefusal, useFriends } from "../friends";
 import { Avatar } from "../participants";
 import { Link, navigate } from "../router";
 
@@ -68,49 +68,32 @@ export function People({ params }: { params: Params }) {
     if (!guard(err)) setFailed(failureText(err));
   }
 
-  async function add(name: string) {
-    setAddError(null);
-    setFailed(null);
-    try {
-      await api(`/api/sheets/${encodeURIComponent(id)}/participants`, { method: "POST", body: { name } });
-      // Keep whatever was typed meanwhile; clear only the name that was added.
-      setDraft((d) => (d.trim() === name ? "" : d));
-      peopleRes.reload();
-    } catch (err) {
-      const fields = fieldErrors(err);
-      if (fields?.name) setAddError(fields.name);
-      else fail(err);
-    }
-  }
-
-  /** Spec 022: invites a friend into a new spot, or into the name-only spot `spot`. */
-  async function invite(friend: Person, spot?: Spot) {
+  /**
+   * Adds a name-only participant, or (spec 022) invites a friend into a new spot or into the
+   * name-only spot `spot`. Clears the field unless something else was typed meanwhile.
+   */
+  async function add(path: string, body: object, friend?: Person) {
     setAddError(null);
     setFailed(null);
     const typed = draft;
     try {
-      const target = spot ? nameOnly.find((p) => p.name === spot.name) : undefined;
-      if (target) {
-        await api(`/api/sheets/${encodeURIComponent(id)}/participants/${encodeURIComponent(target.id)}/invite`, {
-          method: "POST",
-          body: { userId: friend.userId },
-        });
-      } else {
-        await api(`/api/sheets/${encodeURIComponent(id)}/participants`, { method: "POST", body: { userId: friend.userId } });
-      }
+      await api(`/api/sheets/${encodeURIComponent(id)}/${path}`, { method: "POST", body });
       setDraft((d) => (d === typed ? "" : d));
       peopleRes.reload();
     } catch (err) {
-      const fields = fieldErrors(err);
-      if (fields?.name) setAddError(fields.name);
-      else if (err instanceof ApiError && err.status === 404) setAddError("Người này không còn là bạn bè của bạn.");
-      else if (err instanceof ApiError && err.status === 409) setAddError(`${friend.displayName} đã có trong sổ.`);
+      const message = fieldErrors(err)?.name ?? (friend ? inviteRefusal(err, friend.displayName) : null);
+      if (message) setAddError(message);
       else fail(err);
-      // The lists are stale: someone joined, unfriended or was invited meanwhile.
-      peopleRes.reload();
-      friendsRes.reload();
+      if (friend) {
+        // The lists are stale: someone joined, unfriended or was invited meanwhile.
+        peopleRes.reload();
+        friendsRes.reload();
+      }
     }
   }
+
+  const invite = (friend: Person, spot?: Spot) =>
+    add(spot ? `participants/${encodeURIComponent(spot.id)}/invite` : "participants", { userId: friend.userId }, friend);
 
   async function cancelInvite(p: Participant) {
     setBusy(true);
@@ -175,7 +158,7 @@ export function People({ params }: { params: Params }) {
           id="pp-add"
           friends={friendsRes.data ? friendsRes.data.friends.filter((f) => !inSheet.has(f.userId)) : null}
           friendsFailed={!!friendsRes.error && !friendsRes.data}
-          spots={nameOnly.filter((p) => !p.invited).map((p) => ({ name: p.name, expenseCount: p.expenseCount }))}
+          spots={nameOnly.filter((p) => !p.invited).map((p) => ({ id: p.id, name: p.name, expenseCount: p.expenseCount }))}
           value={draft}
           error={addError}
           onChange={(v) => {
@@ -186,7 +169,7 @@ export function People({ params }: { params: Params }) {
           onName={(n) => {
             const problem = checkParticipantName(n, active.map((p) => p.name), active.length);
             if (problem) setAddError(problem);
-            else void add(n.trim());
+            else void add("participants", { name: n.trim() });
           }}
         />
       ) : null}
