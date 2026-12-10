@@ -40,3 +40,12 @@ export const unfriend = (userId: string) => act(`/api/friends/${enc(userId)}`, "
 export const hideSuggestion = (userId: string) => act("/api/friends/hidden", "POST", { userId });
 export const block = (userId: string) => act("/api/blocks", "POST", { userId });
 export const unblock = (userId: string) => act(`/api/blocks/${enc(userId)}`, "DELETE");
+
+/** Spec 022: "Tham gia" on an invite into a sheet; the sheet's id. */
+export async function joinSheet(token: string, participantId: string): Promise<string> {
+  const { sheetId } = await api<{ sheetId: string }>(`/api/invites/${enc(token)}/claim`, { method: "POST", body: { participantId } });
+  refreshAll();
+  return sheetId;
+}
+
+export const declineSheet = (token: string) => act(`/api/invites/${enc(token)}/decline`, "POST");

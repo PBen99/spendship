@@ -3,7 +3,9 @@ import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import { str } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
-import { PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
+import { MAX_PARTICIPANTS, PAYER_MESSAGE, checkParticipantName } from "../shared/participants";
+import { friendSpotName } from "../shared/invites";
+import { friendInSheet, friendInviteWrites, friendRefusal, invitableFriend } from "../lib/friend-invites";
 import type { Participant, Role } from "../shared/types";
 import { sheetFor, sheetOrder } from "./access";
 import { POSITION, balanceOf, participantBalances } from "./balance-queries";
@@ -18,6 +20,9 @@ type ParticipantRow = {
   role: Role | null;
   username: string | null;
   invited: number;
+  invited_user: string | null;
+  invited_name: string | null;
+  invited_username: string | null;
   removed_at: number | null;
   created_at: number;
   expense_count: number;
@@ -37,7 +42,12 @@ function toParticipant(r: ParticipantRow, balance: number, me: string): Particip
     isMe: r.user_id === me,
     role: r.role,
     username: r.username,
+    userId: r.user_id,
     invited: r.invited === 1,
+    invitedUser:
+      r.invited_user && r.invited_name !== null && r.invited_username !== null
+        ? { userId: r.invited_user, displayName: r.invited_name, username: r.invited_username }
+        : null,
     removed: r.removed_at !== null,
     expenseCount: r.expense_count,
     paymentCount: r.payment_count,
@@ -63,8 +73,12 @@ participants.get("/sheets/:id/participants", async (c) => {
       `SELECT p.id, p.name, p.user_id, p.role, u.username, p.removed_at, p.created_at, ${POSITION} AS position,
               ${EXPENSES} AS expense_count, ${PAYMENTS} AS payment_count,
               EXISTS (SELECT 1 FROM invites i WHERE i.participant_id = p.id AND i.used_at IS NULL
-                         AND i.cancelled_at IS NULL AND i.expires_at > ?) AS invited
-         FROM participants p LEFT JOIN users u ON u.id = p.user_id WHERE p.sheet_id = ?
+                         AND i.cancelled_at IS NULL AND i.expires_at > ?1) AS invited,
+              iu.id AS invited_user, iu.display_name AS invited_name, iu.username AS invited_username
+         FROM participants p LEFT JOIN users u ON u.id = p.user_id
+         LEFT JOIN users iu ON iu.id = (SELECT i.to_user FROM invites i WHERE i.participant_id = p.id AND i.used_at IS NULL
+                                          AND i.cancelled_at IS NULL AND i.expires_at > ?1 ORDER BY i.created_at DESC LIMIT 1)
+        WHERE p.sheet_id = ?2
         ORDER BY p.removed_at IS NOT NULL, ${sheetOrder("p")}`,
     )
       .bind(Date.now(), sheet.id)
@@ -75,29 +89,58 @@ participants.get("/sheets/:id/participants", async (c) => {
   return c.json({ participants: results.map((r) => toParticipant(r, balances.get(r.id) ?? 0, c.var.user.id)) });
 });
 
+/**
+ * Adds a name-only participant; with `userId` instead of `name` (spec 022), a spot named after that
+ * friend, with an invite addressed to them as "Người chỉnh sửa".
+ */
 participants.post("/sheets/:id/participants", async (c) => {
   const sheet = await sheetFor(c, c.req.param("id"), "owner");
   if (sheet instanceof Response) return sheet;
+  const db = c.env.DB;
   const body = await readJson(c);
-  const name = str(body.name).trim();
-  const { results } = await c.env.DB.prepare("SELECT name FROM participants WHERE sheet_id = ? AND removed_at IS NULL")
+  const { results } = await db.prepare("SELECT name FROM participants WHERE sheet_id = ? AND removed_at IS NULL")
     .bind(sheet.id)
     .all<{ name: string }>();
-  const problem = checkParticipantName(name, results.map((r) => r.name), results.length);
-  if (problem) return c.json({ errors: { name: problem } }, 400);
-
+  const taken = results.map((r) => r.name);
   const now = Date.now();
+
+  let name: string;
+  let invitedUser: Participant["invitedUser"] = null;
+  if (body.userId !== undefined) {
+    const friend = await invitableFriend(db, c.var.user.id, body.userId);
+    if (!friend) return friendRefusal(c, "not_friend");
+    const why = await friendInSheet(db, sheet.id, friend.id, now);
+    if (why) return friendRefusal(c, why);
+    if (results.length >= MAX_PARTICIPANTS) return c.json({ errors: { name: "Một sổ có tối đa 20 thành viên." } }, 400);
+    const spot = friendSpotName(friend.display_name, friend.username, taken);
+    if (!spot) return c.json({ errors: { name: `${friend.display_name} đã có trong sổ.` } }, 400);
+    name = spot;
+    invitedUser = { userId: friend.id, displayName: friend.display_name, username: friend.username };
+  } else {
+    name = str(body.name).trim();
+    const problem = checkParticipantName(name, taken, results.length);
+    if (problem) return c.json({ errors: { name: problem } }, 400);
+  }
+
   const id = crypto.randomUUID();
-  const position = (await c.env.DB.prepare("SELECT COUNT(*) AS n FROM participants WHERE sheet_id = ?").bind(sheet.id).first<number>("n")) ?? 0;
-  await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES (?, ?, ?, NULL, ?)").bind(
-      id,
-      sheet.id,
-      name,
-      now,
-    ),
-    touchSheet(c.env.DB, sheet.id, now),
+  const position = (await db.prepare("SELECT COUNT(*) AS n FROM participants WHERE sheet_id = ?").bind(sheet.id).first<number>("n")) ?? 0;
+  const invite = invitedUser
+    ? friendInviteWrites(db, {
+        sheetId: sheet.id,
+        sheetName: sheet.name,
+        ownerName: c.var.user.display_name,
+        participantId: id,
+        friendId: invitedUser.userId,
+        role: "editor",
+        now,
+      })
+    : { statements: [], notices: [] };
+  await db.batch([
+    db.prepare("INSERT INTO participants (id, sheet_id, name, user_id, created_at) VALUES (?, ?, ?, NULL, ?)").bind(id, sheet.id, name, now),
+    ...invite.statements,
+    touchSheet(db, sheet.id, now),
   ]);
+  pushLater(c, invite.notices);
   const participant: Participant = {
     id,
     name,
@@ -105,7 +148,9 @@ participants.post("/sheets/:id/participants", async (c) => {
     isMe: false,
     role: null,
     username: null,
-    invited: false,
+    userId: null,
+    invited: invitedUser !== null,
+    invitedUser,
     removed: false,
     expenseCount: 0,
     paymentCount: 0,

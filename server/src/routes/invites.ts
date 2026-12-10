@@ -1,9 +1,9 @@
 // Invite links, claiming a spot and leaving a sheet (spec 009).
 import { Hono } from "hono";
 import { noticeWrites, pushLater, sheetPeople } from "../lib/notify";
+import { friendInSheet, friendInviteWrites, friendRefusal, invitableFriend, newToken } from "../lib/friend-invites";
 import { joinedNotices } from "./notices";
 import type { AppContext, AppEnv } from "../env";
-import { base64Url } from "../lib/crypto";
 import { notFound, readJson } from "../lib/json";
 import { getSessionUser } from "../lib/session";
 import { requireUser } from "../middleware/require-user";
@@ -24,6 +24,8 @@ type InviteRow = {
   expires_at: number;
   used_at: number | null;
   cancelled_at: number | null;
+  /** Spec 022: the friend the invite is addressed to; null for link invites. */
+  to_user?: string | null;
 };
 
 const toInvite = (r: InviteRow): Invite => ({ token: r.token, role: r.role, expiresAt: r.expires_at });
@@ -40,6 +42,7 @@ export const invites = new Hono<AppEnv>();
 
 invites.use("/sheets/*", requireUser);
 invites.use("/invites/:token/claim", requireUser);
+invites.use("/invites/:token/decline", requireUser);
 
 /**
  * The owner's view of an active name-only participant of their sheet, or the answer to send:
@@ -72,21 +75,45 @@ invites.get("/sheets/:id/participants/:pid/invite", async (c) => {
   return c.json({ invite: invite ? toInvite(invite) : null });
 });
 
-/** Creates the participant's invite, or returns the open one with the role changed. */
+/**
+ * Creates the participant's invite, or returns the open one with the role changed. With `userId`
+ * (spec 022), addresses a new invite to that friend instead; a spot with an open invite of either
+ * kind gets `409 invited`.
+ */
 invites.post("/sheets/:id/participants/:pid/invite", async (c) => {
   const found = await invitable(c);
   if (found instanceof Response) return found;
-  const { role = "editor" } = await readJson(c);
+  const { role = "editor", userId } = await readJson(c);
   if (!isInviteRole(role)) return c.json({ error: "bad_request" }, 400);
   const db = c.env.DB;
   const now = Date.now();
   const existing = await openInvite(db, found.participant, now);
+  if (userId !== undefined) {
+    const friend = await invitableFriend(db, c.var.user.id, userId);
+    if (!friend) return friendRefusal(c, "not_friend");
+    const why = await friendInSheet(db, found.sheet.id, friend.id, now);
+    if (why) return friendRefusal(c, why);
+    if (existing) return friendRefusal(c, "invited");
+    const writes = friendInviteWrites(db, {
+      sheetId: found.sheet.id,
+      sheetName: found.sheet.name,
+      ownerName: c.var.user.display_name,
+      participantId: found.participant,
+      friendId: friend.id,
+      role,
+      now,
+    });
+    await db.batch([...writes.statements, touchSheet(db, found.sheet.id, now)]);
+    pushLater(c, writes.notices);
+    return c.body(null, 201);
+  }
+  if (existing?.to_user) return friendRefusal(c, "invited");
   if (existing) {
     if (existing.role !== role) await db.prepare("UPDATE invites SET role = ? WHERE token = ?").bind(role, existing.token).run();
     return c.json({ invite: toInvite({ ...existing, role }) });
   }
   const row: InviteRow = {
-    token: base64Url(crypto.getRandomValues(new Uint8Array(16))),
+    token: newToken(),
     sheet_id: found.sheet.id,
     participant_id: found.participant,
     role,
@@ -148,6 +175,9 @@ invites.get("/invites/:token", async (c) => {
     const body: InviteView = { state: "own", sheetId: invite.sheet_id, participantName: invite.participant_name };
     return c.json(body);
   }
+  // Spec 022: a friend invite opens only for the friend it is addressed to.
+  const friend = !!invite.to_user;
+  if (friend && invite.to_user !== user.id) return notFound(c);
   const [inSheet, spots, rows] = await Promise.all([
     db.prepare("SELECT 1 AS x FROM participants WHERE sheet_id = ? AND user_id = ?").bind(invite.sheet_id, user.id).first(),
     db
@@ -165,9 +195,12 @@ invites.get("/invites/:token", async (c) => {
   }
   const balance = new Map(rows.map((r) => [r.id, balanceOf(r)]));
   // The invited spot comes first.
-  const ordered = [...spots.results].sort((a, b) => Number(b.id === invite.participant_id) - Number(a.id === invite.participant_id));
+  const ordered = friend
+    ? spots.results.filter((s) => s.id === invite.participant_id)
+    : [...spots.results].sort((a, b) => Number(b.id === invite.participant_id) - Number(a.id === invite.participant_id));
   const body: InviteView = {
     state: "open",
+    kind: friend ? "friend" : "link",
     sheetName: invite.sheet_name,
     ownerName: invite.owner_name,
     role: invite.role,
@@ -187,6 +220,9 @@ invites.post("/invites/:token/claim", async (c) => {
   const { participantId } = await readJson(c);
   if (typeof participantId !== "string") return c.json({ error: "bad_request" }, 400);
   const userId = c.var.user.id;
+  // Spec 022: only the friend it is addressed to claims a friend invite, and only its own spot.
+  if (invite.to_user && invite.to_user !== userId) return notFound(c);
+  if (invite.to_user && participantId !== invite.participant_id) return c.json({ error: "taken" }, 409);
   // Spec 010: the owner hears of it once the spot is really this user's.
   const told = joinedNotices(await sheetPeople(db, invite.sheet_id), invite.sheet_id, participantId, invite.role);
   // Every condition sits in the UPDATE, so two people claiming at once cannot both win.
@@ -199,7 +235,8 @@ invites.post("/invites/:token/claim", async (c) => {
             WHERE id = ?3 AND sheet_id = ?4 AND user_id IS NULL AND removed_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM participants o WHERE o.sheet_id = ?4 AND o.user_id = ?1)
               AND NOT EXISTS (SELECT 1 FROM sheets s WHERE s.id = ?4 AND s.owner_id = ?1)
-              AND EXISTS (SELECT 1 FROM invites i WHERE i.token = ?5 AND i.used_at IS NULL AND i.cancelled_at IS NULL AND i.expires_at > ?6)`,
+              AND EXISTS (SELECT 1 FROM invites i WHERE i.token = ?5 AND i.used_at IS NULL AND i.cancelled_at IS NULL AND i.expires_at > ?6
+                            AND (i.to_user IS NULL OR (i.to_user = ?1 AND i.participant_id = ?3)))`,
         )
         .bind(userId, invite.role, participantId, invite.sheet_id, token, now),
       // The invite is used up, and any other open invite for the claimed spot closes with it.
@@ -222,6 +259,19 @@ invites.post("/invites/:token/claim", async (c) => {
   if ((results[0]?.meta.changes ?? 0) === 0) return c.json({ error: "taken" }, 409);
   pushLater(c, told);
   return c.json({ sheetId: invite.sheet_id });
+});
+
+/** Spec 022: "Từ chối" closes a friend invite; nobody is told, and the spot stays name-only. */
+invites.post("/invites/:token/decline", async (c) => {
+  const token = c.req.param("token");
+  if (!isToken(token)) return notFound(c);
+  const now = Date.now();
+  const res = await c.env.DB.prepare(
+    `UPDATE invites SET declined_at = ?1, cancelled_at = ?1 WHERE token = ?2 AND to_user = ?3 AND ${OPEN.replace("?", "?1")}`,
+  )
+    .bind(now, token, c.var.user.id)
+    .run();
+  return res.meta.changes ? c.body(null, 204) : notFound(c);
 });
 
 /** "Rời sổ": a member who is not the owner unlinks their participant. */

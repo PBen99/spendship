@@ -1,6 +1,6 @@
 # 022 – Inviting friends into a sheet
 
-Status: draft
+Status: done
 
 ## Goal
 Spec 019 lets users become friends, but bringing a friend into a sheet still means adding a name,
@@ -36,7 +36,8 @@ is in `ui-copy-vi.md`, section "Inviting friends (spec 022)".
   is always `Thêm “‹chữ đã gõ›”` with the sub-line "Chỉ có tên · không cần tài khoản", set off by
   a line above it.
 - **Friend option:** avatar (picture if set, spec 018, else initials), display name, and the
-  sub-line "@username", followed by " · Chung ‹n› sổ" when they share sheets.
+  sub-line "@username", followed by " · Chung sổ ‹tên sổ›" (or " · Chung ‹n› sổ") when they share
+  sheets (spec 019's line).
 - **"Vào chỗ" option:** when the typed text equals the name of an active name-only participant
   of the sheet (ignoring case and accents) that has no open invite, every friend option is
   followed by an indented option "Mời ‹tên bạn› vào chỗ ‹tên chỗ›" with the sub-line
@@ -95,8 +96,9 @@ is in `ui-copy-vi.md`, section "Inviting friends (spec 022)".
 - An invite that is no longer open (cancelled, expired, spot removed or already answered) shows
   spec 009's "Lời mời không còn dùng được" page; in the "Lời mời" tab it shows "Lời mời này không
   còn nữa." and the list reloads.
-- The friend link is not a URL anyone else can use: the friend invite's token opens only for the
-  invited user; for anyone else `/join/‹token›` answers as an unknown invite.
+- The friend invite's token opens only for the invited user: signed out, `/join/‹token›` shows the
+  sign-in page of spec 009 (the token only travels in their notification); signed in as anyone
+  else, it answers as an unknown invite.
 
 ### Friendship changes
 - Unfriending or blocking (spec 019), either way, closes the open friend invites between the two
@@ -146,26 +148,26 @@ is in `ui-copy-vi.md`, section "Inviting friends (spec 022)".
 - Unfriend and block routes close the open friend invites between the two users.
 
 ## Acceptance criteria
-- [ ] On "Sổ mới" and "Thành viên", focusing the empty field suggests up to 5 friends ordered by
+- [x] On "Sổ mới" and "Thành viên", focusing the empty field suggests up to 5 friends ordered by
       shared sheets; typing filters friends by name or username with or without accents; the last
       option always adds the typed text as name-only.
-- [ ] ↑/↓, Enter, Escape and tapping work; the panel animates open and closed and is `inert` while
+- [x] ↑/↓, Enter, Escape and tapping work; the panel animates open and closed and is `inert` while
       closed; reduced motion turns the animation off.
-- [ ] Friends already in the sheet, already invited, or blocked either way are never suggested;
+- [x] Friends already in the sheet, already invited, or blocked either way are never suggested;
       the server refuses inviting a non-friend or a blocked user (tests).
-- [ ] Typing the name of a name-only spot offers "Mời ‹bạn› vào chỗ ‹tên›"; picking it invites the
+- [x] Typing the name of a name-only spot offers "Mời ‹bạn› vào chỗ ‹tên›"; picking it invites the
       friend into that spot, and accepting gives them its expenses and balance.
-- [ ] "Tạo sổ" with picked friends creates the invited spots and sends one `sheet_invite` each.
-- [ ] On "Thành viên", an invited spot shows "Đã mời" and "Chờ @username trả lời"; "Hủy lời mời"
+- [x] "Tạo sổ" with picked friends creates the invited spots and sends one `sheet_invite` each.
+- [x] On "Thành viên", an invited spot shows "Đã mời" and "Chờ @username trả lời"; "Hủy lời mời"
       and removing the spot close the invite.
-- [ ] The friend sees the invite in "Bạn bè · Lời mời" and the navigation count; "Tham gia" makes
+- [x] The friend sees the invite in "Bạn bè · Lời mời" and the navigation count; "Tham gia" makes
       them a member with the invite's role and notifies the owner (`joined`); "Từ chối" turns the
       spot back to "Chỉ có tên" and notifies nobody.
-- [ ] A friend invite's token opens only for its addressee (test); a closed invite shows the
+- [x] A friend invite's token opens only for its addressee (test); a closed invite shows the
       "no longer usable" page.
-- [ ] Unfriending or blocking closes open friend invites both ways (test).
-- [ ] Offline, the field still adds name-only participants and says friends could not be loaded.
-- [ ] All new copy is in `ui-copy-vi.md`; light and dark themes look right on a phone; typecheck,
+- [x] Unfriending or blocking closes open friend invites both ways (test).
+- [x] Offline, the field still adds name-only participants and says friends could not be loaded.
+- [x] All new copy is in `ui-copy-vi.md`; light and dark themes look right on a phone; typecheck,
       tests and build pass.
 
 ## Out of scope
@@ -178,18 +180,18 @@ is in `ui-copy-vi.md`, section "Inviting friends (spec 022)".
 - Caching the friends list for offline use.
 
 ## Tasks
-- [ ] Copy: "Inviting friends (spec 022)" section in `ui-copy-vi.md`.
-- [ ] Migration `0014_friend_invites.sql`; shared types for friend invites and `sheetInvites`.
-- [ ] Server: friend invites on sheet create, on "Thành viên" and into an existing spot; friend
+- [x] Copy: "Inviting friends (spec 022)" section in `ui-copy-vi.md`.
+- [x] Migration `0014_friend_invites.sql`; shared types for friend invites and `sheetInvites`.
+- [x] Server: friend invites on sheet create, on "Thành viên" and into an existing spot; friend
       and block checks; claim and decline for the addressee only; closing invites on unfriend and
       block; `sheet_invite` notification and push; tests for every rule marked (test).
-- [ ] Client: `CreatableCombobox` component (panel, keyboard, ARIA, motion) replacing
+- [x] Client: `MemberCombobox` component (panel, keyboard, ARIA, motion) replacing
       `NameAdder` on "Sổ mới" and "Thành viên"; "Vào chỗ" options; offline line.
-- [ ] Client: "Sẽ mời" chips on "Sổ mới"; "Đã mời" rows and "Hủy lời mời" on "Thành viên".
-- [ ] Client: "Mời vào sổ" in "Bạn bè · Lời mời" and the navigation count; the friend form of
+- [x] Client: "Sẽ mời" chips on "Sổ mới"; "Đã mời" rows and "Hủy lời mời" on "Thành viên".
+- [x] Client: "Mời vào sổ" in "Bạn bè · Lời mời" and the navigation count; the friend form of
       `/join/:token`; `sheet_invite` on "Thông báo".
 - [x] Update spec 010 (notification kinds) and spec 019 (out of scope) to point at this spec.
-- [ ] Manual check with two accounts that are friends, light and dark; set `Status: done`.
+- [x] Manual check with two accounts that are friends, light and dark; set `Status: done`.
 
 ## Open questions
 - None yet. Decided with the user (2026-12-10): a creatable combobox; picking a friend sends an

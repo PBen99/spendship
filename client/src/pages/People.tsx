@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { formatMoney } from "@shared/money";
+import { checkParticipantName } from "@shared/participants";
 import { INVITE_ROLES, ROLE_HINTS, ROLE_LABELS, type InviteRole } from "@shared/invites";
 import type { Invite, Participant, Sheet } from "@shared/types";
 import { ApiError, FAILED, api, failureText, fieldErrors, useApi } from "../api";
 import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
-import { Avatar, NameAdder } from "../participants";
+import type { Person } from "@shared/friends";
+import { MemberCombobox, type Spot } from "../combobox";
+import { useFriends } from "../friends";
+import { Avatar } from "../participants";
 import { Link, navigate } from "../router";
 
 type Params = Record<string, string>;
@@ -32,7 +36,9 @@ export function People({ params }: { params: Params }) {
   const [failed, setFailed] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Participant | null>(null);
   const [inviting, setInviting] = useState<Participant | null>(null);
+  const [cancelling, setCancelling] = useState<Participant | null>(null);
   const [busy, setBusy] = useState(false);
+  const friendsRes = useFriends();
 
   if (sheetRes.error?.status === 404 || peopleRes.error?.status === 404) return <NotFound />;
   const error = sheetRes.error || peopleRes.error;
@@ -54,6 +60,8 @@ export function People({ params }: { params: Params }) {
   const members = active.filter((p) => p.role !== null);
   const nameOnly = active.filter((p) => p.role === null);
   const indexOf = (p: Participant) => active.indexOf(p);
+  // Friends already in the sheet or invited into it are not suggested (spec 022).
+  const inSheet = new Set(active.flatMap((p) => [p.userId, p.invitedUser?.userId].filter((x): x is string => !!x)));
   const base = `/sheets/${encodeURIComponent(id)}`;
 
   function fail(err: unknown) {
@@ -72,6 +80,50 @@ export function People({ params }: { params: Params }) {
       const fields = fieldErrors(err);
       if (fields?.name) setAddError(fields.name);
       else fail(err);
+    }
+  }
+
+  /** Spec 022: invites a friend into a new spot, or into the name-only spot `spot`. */
+  async function invite(friend: Person, spot?: Spot) {
+    setAddError(null);
+    setFailed(null);
+    const typed = draft;
+    try {
+      const target = spot ? nameOnly.find((p) => p.name === spot.name) : undefined;
+      if (target) {
+        await api(`/api/sheets/${encodeURIComponent(id)}/participants/${encodeURIComponent(target.id)}/invite`, {
+          method: "POST",
+          body: { userId: friend.userId },
+        });
+      } else {
+        await api(`/api/sheets/${encodeURIComponent(id)}/participants`, { method: "POST", body: { userId: friend.userId } });
+      }
+      setDraft((d) => (d === typed ? "" : d));
+      peopleRes.reload();
+    } catch (err) {
+      const fields = fieldErrors(err);
+      if (fields?.name) setAddError(fields.name);
+      else if (err instanceof ApiError && err.status === 404) setAddError("Người này không còn là bạn bè của bạn.");
+      else if (err instanceof ApiError && err.status === 409) setAddError(`${friend.displayName} đã có trong sổ.`);
+      else fail(err);
+      // The lists are stale: someone joined, unfriended or was invited meanwhile.
+      peopleRes.reload();
+      friendsRes.reload();
+    }
+  }
+
+  async function cancelInvite(p: Participant) {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await api(`/api/sheets/${encodeURIComponent(id)}/participants/${encodeURIComponent(p.id)}/invite`, { method: "DELETE" });
+      setCancelling(null);
+      peopleRes.reload();
+    } catch (err) {
+      setCancelling(null);
+      fail(err);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -119,19 +171,23 @@ export function People({ params }: { params: Params }) {
       </p>
       {failed ? <Alert>{failed}</Alert> : null}
       {isOwner ? (
-        <NameAdder
+        <MemberCombobox
           id="pp-add"
-          label="Thêm thành viên theo tên"
-          placeholder="Tên"
-          taken={active.map((p) => p.name)}
-          count={active.length}
+          friends={friendsRes.data ? friendsRes.data.friends.filter((f) => !inSheet.has(f.userId)) : null}
+          friendsFailed={!!friendsRes.error && !friendsRes.data}
+          spots={nameOnly.filter((p) => !p.invited).map((p) => ({ name: p.name, expenseCount: p.expenseCount }))}
           value={draft}
           error={addError}
           onChange={(v) => {
             setDraft(v);
             if (addError) setAddError(null);
           }}
-          onAdd={add}
+          onFriend={(f, spot) => void invite(f, spot)}
+          onName={(n) => {
+            const problem = checkParticipantName(n, active.map((p) => p.name), active.length);
+            if (problem) setAddError(problem);
+            else void add(n.trim());
+          }}
         />
       ) : null}
       <h2 className="member-head">Có tài khoản · {members.length}</h2>
@@ -180,17 +236,27 @@ export function People({ params }: { params: Params }) {
                 <Avatar name={p.name} index={indexOf(p)} size={40} />
                 <div>
                   <div className="member-name">{p.name}</div>
-                  <div className="member-sub">{involvement(p)}</div>
+                  <div className="member-sub">{p.invitedUser ? `Chờ @${p.invitedUser.username} trả lời` : involvement(p)}</div>
                 </div>
-                <span className={`member-badge${p.invited ? " invited" : ""}`}>{p.invited ? "Đã gửi lời mời" : "Chỉ có tên"}</span>
+                {p.invitedUser ? (
+                  <span className="member-badge friend-invited">Đã mời</span>
+                ) : (
+                  <span className={`member-badge${p.invited ? " invited" : ""}`}>{p.invited ? "Đã gửi lời mời" : "Chỉ có tên"}</span>
+                )}
                 {isOwner ? (
                   <div className="member-actions">
                     <button type="button" className="btn secondary small danger" aria-label={`Xóa ${p.name}`} onClick={() => remove(p)}>
                       Xóa
                     </button>
-                    <button type="button" className="btn secondary small" onClick={() => setInviting(p)}>
-                      Gửi liên kết mời
-                    </button>
+                    {p.invitedUser ? (
+                      <button type="button" className="btn secondary small" onClick={() => setCancelling(p)}>
+                        Hủy lời mời
+                      </button>
+                    ) : (
+                      <button type="button" className="btn secondary small" onClick={() => setInviting(p)}>
+                        Gửi liên kết mời
+                      </button>
+                    )}
                   </div>
                 ) : null}
               </li>
@@ -213,6 +279,17 @@ export function People({ params }: { params: Params }) {
           busy={busy}
           onConfirm={() => removeConfirmed(confirm)}
           onCancel={() => setConfirm(null)}
+        />
+      ) : null}
+      {cancelling?.invitedUser ? (
+        <ConfirmDialog
+          title="Hủy lời mời?"
+          text={`${cancelling.invitedUser.displayName} sẽ không tham gia được bằng lời mời này nữa.`}
+          confirmLabel="Hủy lời mời"
+          cancelLabel="Giữ lại"
+          busy={busy}
+          onConfirm={() => void cancelInvite(cancelling)}
+          onCancel={() => setCancelling(null)}
         />
       ) : null}
       {inviting ? (

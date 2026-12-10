@@ -5,7 +5,10 @@ import { str, type FieldErrors } from "../lib/validate";
 import { requireUser } from "../middleware/require-user";
 import { isMonth, monthRange, prevMonth } from "../shared/dates";
 import { checkCurrency, checkSheetName } from "../shared/expense";
-import { checkParticipantName } from "../shared/participants";
+import { MAX_PARTICIPANTS, checkParticipantName, sameName } from "../shared/participants";
+import { friendSpotName } from "../shared/invites";
+import { friendInviteWrites, invitableFriend, type FriendRow } from "../lib/friend-invites";
+import { pushLater, type NewNotice } from "../lib/notify";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
 import { IN_SHEET, MEMBERS_SQL, sheetFor, type SheetAccess } from "./access";
@@ -144,6 +147,41 @@ sheets.post("/sheets", async (c) => {
     }
     accepted.push(n);
   }
+
+  // Spec 022: friends to invite, each into one of the names above or into a new spot of their own.
+  const invites: { friend: FriendRow; spot: string }[] = [];
+  const wanted = Array.isArray(body.invite) ? body.invite : [];
+  if (!errors.participants) {
+    for (const item of wanted) {
+      const ask = (item ?? {}) as { userId?: unknown; participant?: unknown };
+      const friend = await invitableFriend(c.env.DB, owner.id, ask.userId);
+      if (!friend) {
+        errors.invite = "Người này không còn là bạn bè của bạn.";
+        break;
+      }
+      if (invites.some((x) => x.friend.id === friend.id)) continue;
+      let spot: string | null;
+      if (typeof ask.participant === "string") {
+        spot = accepted.find((n) => sameName(n, ask.participant as string)) ?? null;
+        if (!spot || invites.some((x) => x.spot === spot)) {
+          errors.invite = `${friend.display_name} đã có trong sổ.`;
+          break;
+        }
+      } else {
+        if (1 + accepted.length >= MAX_PARTICIPANTS) {
+          errors.invite = "Một sổ có tối đa 20 thành viên.";
+          break;
+        }
+        spot = friendSpotName(friend.display_name, friend.username, [owner.display_name, ...accepted]);
+        if (!spot) {
+          errors.invite = `${friend.display_name} đã có trong sổ.`;
+          break;
+        }
+        accepted.push(spot);
+      }
+      invites.push({ friend, spot });
+    }
+  }
   if (Object.keys(errors).length > 0) return c.json({ errors }, 400);
 
   const now = Date.now();
@@ -161,13 +199,30 @@ sheets.post("/sheets", async (c) => {
   const addParticipant = c.env.DB.prepare(
     "INSERT INTO participants (id, sheet_id, name, user_id, role, created_at) VALUES (?, ?, ?, ?, ?, ?)",
   );
+  const ids = new Map(accepted.map((n) => [n, crypto.randomUUID()]));
+  const told: NewNotice[] = [];
+  const inviteWrites = invites.flatMap(({ friend, spot }) => {
+    const writes = friendInviteWrites(c.env.DB, {
+      sheetId: row.id,
+      sheetName: name,
+      ownerName: owner.display_name,
+      participantId: ids.get(spot)!,
+      friendId: friend.id,
+      role: "editor",
+      now,
+    });
+    told.push(...writes.notices);
+    return writes.statements;
+  });
   await c.env.DB.batch([
     c.env.DB.prepare(
       "INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES (?, ?, ?, ?, ?, ?)",
     ).bind(row.id, row.owner_id, row.name, row.currency, row.created_at, row.activity_at),
     addParticipant.bind(crypto.randomUUID(), row.id, owner.display_name, owner.id, "owner", now),
-    ...accepted.map((n) => addParticipant.bind(crypto.randomUUID(), row.id, n, null, null, now)),
+    ...accepted.map((n) => addParticipant.bind(ids.get(n)!, row.id, n, null, null, now)),
+    ...inviteWrites,
   ]);
+  pushLater(c, told);
   return c.json({ sheet: toSheet(row) }, 201);
 });
 

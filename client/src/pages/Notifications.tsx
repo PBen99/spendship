@@ -30,6 +30,7 @@ const ICONS: Record<NoticeKind, IconName> = {
   recurring: "repeat",
   recurring_due: "repeat",
   recurring_paused: "alert",
+  sheet_invite: "sheets",
 };
 
 const GROUPS = ["Hôm nay", "Hôm qua", "Trước đó"] as const;

@@ -17,11 +17,31 @@ export type Person = {
   state: RelationState;
   /** "Chung sổ ‹tên›" / "Chung ‹n› sổ" when they share a sheet with the user. */
   shared?: string;
+  /** How many sheets they share with the user (friends list only; orders spec 022's suggestions). */
+  sharedCount?: number;
+};
+
+/** An open invite from a friend into one of their sheets (spec 022). */
+export type SheetInvite = {
+  token: string;
+  /** The invited spot, claimed by "Tham gia". */
+  participantId: string;
+  sheetName: string;
+  ownerName: string;
+  role: "editor" | "viewer";
+  at: number;
 };
 
 export type DatedPerson = Person & { at: number };
 
-export type FriendsList = { friends: Person[]; received: DatedPerson[]; sent: DatedPerson[]; blocked: number };
+export type FriendsList = {
+  friends: Person[];
+  received: DatedPerson[];
+  sent: DatedPerson[];
+  blocked: number;
+  /** Spec 022: open invites into sheets, newest first. */
+  sheetInvites: SheetInvite[];
+};
 
 export const FRIEND_REQUESTS_PER_DAY = 30;
 export const SEARCH_MIN = 2;

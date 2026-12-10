@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ROLE_CAN, ROLE_LABELS } from "@shared/invites";
 import { formatMoney } from "@shared/money";
 import type { InviteView } from "@shared/types";
-import { ApiError, api, failureText, useApi } from "../api";
+import { ApiError, api, failureText, refreshAll, useApi } from "../api";
 import { useAuth } from "../auth";
 import { Alert, Icon, LoadError, Loading, Logo } from "../components";
 import { clearReturn, rememberReturn } from "../join";
@@ -101,6 +101,23 @@ function Claim({ token, view, reload, onGone }: { token: string; view: Open; rel
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const picked = view.spots.find((s) => s.id === pick) ?? view.spots[0];
+  // Spec 022: an invite addressed to this user names their spot; they accept or decline it.
+  const friend = view.kind === "friend";
+
+  async function decline() {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await api(`/api/invites/${encodeURIComponent(token)}/decline`, { method: "POST" });
+      refreshAll();
+      if (window.history.length > 1) window.history.back();
+      else navigate("/", { replace: true });
+    } catch (err) {
+      setBusy(false);
+      if (err instanceof ApiError && err.status === 404) onGone();
+      else setFailed(failureText(err));
+    }
+  }
 
   async function claim() {
     if (!picked) return;
@@ -114,7 +131,8 @@ function Claim({ token, view, reload, onGone }: { token: string; view: Open; rel
       navigate(`/sheets/${encodeURIComponent(res.sheetId)}`, { replace: true });
     } catch (err) {
       setBusy(false);
-      if (err instanceof ApiError && err.status === 409) {
+      if (friend && err instanceof ApiError && err.status === 409) onGone();
+      else if (err instanceof ApiError && err.status === 409) {
         setFailed(`${picked.name} vừa được nhận hoặc đã bị xóa. Hãy chọn lại.`);
         reload();
       } else if (err instanceof ApiError && err.status === 404) {
@@ -153,22 +171,30 @@ function Claim({ token, view, reload, onGone }: { token: string; view: Open; rel
         </>
       ) : (
         <>
-          <p className="join-lead">
-            {view.ownerName} đã theo dõi sổ này và thêm bạn theo tên. Hãy chọn tên của bạn để nhận lại chỗ đó.
-          </p>
-          <div className="choices" role="radiogroup" aria-label="Tên của bạn">
-            {view.spots.map((s, i) => (
-              <label key={s.id} className="choice spot">
-                <input type="radio" name="join-spot" checked={s.id === picked.id} onChange={() => setPick(s.id)} />
-                <Avatar name={s.name} index={i + 1} size={40} />
-                <span>
-                  <b>{s.name}</b>
-                  <span>{spotSub(s)}</span>
-                  {s.id === view.invited ? <span className="spot-tag">Lời mời gửi cho bạn</span> : null}
-                </span>
-              </label>
-            ))}
-          </div>
+          {friend ? (
+            <p className="join-lead">
+              {view.ownerName} mời bạn vào sổ này với tên {picked.name}.
+            </p>
+          ) : (
+            <>
+            <p className="join-lead">
+              {view.ownerName} đã theo dõi sổ này và thêm bạn theo tên. Hãy chọn tên của bạn để nhận lại chỗ đó.
+            </p>
+            <div className="choices" role="radiogroup" aria-label="Tên của bạn">
+              {view.spots.map((s, i) => (
+                <label key={s.id} className="choice spot">
+                  <input type="radio" name="join-spot" checked={s.id === picked.id} onChange={() => setPick(s.id)} />
+                  <Avatar name={s.name} index={i + 1} size={40} />
+                  <span>
+                    <b>{s.name}</b>
+                    <span>{spotSub(s)}</span>
+                    {s.id === view.invited ? <span className="spot-tag">Lời mời gửi cho bạn</span> : null}
+                  </span>
+                </label>
+              ))}
+            </div>
+            </>
+          )}
           <section className="join-card" aria-labelledby="join-when">
             <h2 id="join-when">Khi bạn tham gia với tên {picked.name}</h2>
             <ul>
@@ -186,19 +212,30 @@ function Claim({ token, view, reload, onGone }: { token: string; view: Open; rel
               </li>
             </ul>
           </section>
-          <div className="push-bottom">
-            <button className="btn primary" type="button" disabled={busy} onClick={claim}>
-              Đúng, tôi là {picked.name}
-            </button>
-            <button className="btn ghost" type="button" aria-expanded={notListed} onClick={() => setNotListed(!notListed)}>
-              Tôi không có trong danh sách
-            </button>
-            {notListed ? (
-              <p className="center-text" role="status">
-                Hãy nhờ {view.ownerName} thêm tên bạn vào sổ rồi gửi lại liên kết mời.
-              </p>
-            ) : null}
-          </div>
+          {friend ? (
+            <div className="push-bottom">
+              <button className="btn primary" type="button" disabled={busy} onClick={claim}>
+                Tham gia
+              </button>
+              <button className="btn outline" type="button" disabled={busy} onClick={decline}>
+                Từ chối
+              </button>
+            </div>
+          ) : (
+            <div className="push-bottom">
+              <button className="btn primary" type="button" disabled={busy} onClick={claim}>
+                Đúng, tôi là {picked.name}
+              </button>
+              <button className="btn ghost" type="button" aria-expanded={notListed} onClick={() => setNotListed(!notListed)}>
+                Tôi không có trong danh sách
+              </button>
+              {notListed ? (
+                <p className="center-text" role="status">
+                  Hãy nhờ {view.ownerName} thêm tên bạn vào sổ rồi gửi lại liên kết mời.
+                </p>
+              ) : null}
+            </div>
+          )}
         </>
       )}
     </main>
