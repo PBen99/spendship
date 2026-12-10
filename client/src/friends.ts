@@ -18,6 +18,18 @@ export function friendFailure(err: unknown): string {
   return failureText(err);
 }
 
+/**
+ * Why a friend could not be invited into a sheet (spec 022), read from the server's error code; null
+ * for any other failure.
+ */
+export function inviteRefusal(err: unknown, friendName: string): string | null {
+  if (!(err instanceof ApiError)) return null;
+  const code = err.data?.error;
+  if (code === "not_friend") return "Người này không còn là bạn bè của bạn.";
+  if (code === "member" || code === "invited") return `${friendName} đã có trong sổ.`;
+  return null;
+}
+
 const enc = encodeURIComponent;
 
 /** "Kết bạn" (or "Chấp nhận" from search and suggestions): the new state. */
@@ -40,3 +52,12 @@ export const unfriend = (userId: string) => act(`/api/friends/${enc(userId)}`, "
 export const hideSuggestion = (userId: string) => act("/api/friends/hidden", "POST", { userId });
 export const block = (userId: string) => act("/api/blocks", "POST", { userId });
 export const unblock = (userId: string) => act(`/api/blocks/${enc(userId)}`, "DELETE");
+
+/** Spec 022: "Tham gia" on an invite into a sheet; the sheet's id. */
+export async function joinSheet(token: string, participantId: string): Promise<string> {
+  const { sheetId } = await api<{ sheetId: string }>(`/api/invites/${enc(token)}/claim`, { method: "POST", body: { participantId } });
+  refreshAll();
+  return sheetId;
+}
+
+export const declineSheet = (token: string) => act(`/api/invites/${enc(token)}/decline`, "POST");

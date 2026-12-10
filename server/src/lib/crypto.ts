@@ -23,6 +23,11 @@ export function base64Url(bytes: Uint8Array): string {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/** A random 128-bit token, URL safe: invite links and codes, read-only links. */
+export function shortToken(): string {
+  return base64Url(crypto.getRandomValues(new Uint8Array(16)));
+}
+
 /** A random 256-bit token, URL safe. */
 export function randomToken(): string {
   return base64Url(crypto.getRandomValues(new Uint8Array(32)));

@@ -2,6 +2,8 @@
 import { Hono } from "hono";
 import { AVATAR_VERSION_SQL, avatarUrl, type AppContext, type AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
+import { closeFriendInvites, openInvite } from "../lib/friend-invites";
+import { IS_FRIEND, REACHABLE } from "../lib/friend-sql";
 import { notice, noticeWrites, pushLater } from "../lib/notify";
 import { requireUser } from "../middleware/require-user";
 import { vietnamDayStart } from "../shared/dates";
@@ -17,13 +19,13 @@ import {
   type FriendsList,
   type Person,
   type RelationState,
+  type SheetInvite,
 } from "../shared/friends";
 
 type PersonRow = { id: string; display_name: string; username: string; avatar_version: number | null; state: RelationState };
 type DatedRow = PersonRow & { at: number };
 
 // Every query below binds the signed-in user as ?1.
-const IS_FRIEND = "EXISTS (SELECT 1 FROM friendships f WHERE (f.user_a = ?1 AND f.user_b = u.id) OR (f.user_b = ?1 AND f.user_a = u.id))";
 const SENT = "EXISTS (SELECT 1 FROM friend_requests r WHERE r.from_user = ?1 AND r.to_user = u.id)";
 const RECEIVED = "EXISTS (SELECT 1 FROM friend_requests r WHERE r.from_user = u.id AND r.to_user = ?1)";
 
@@ -33,9 +35,6 @@ const columns = (state?: RelationState) =>
     state ? `'${state}'` : `CASE WHEN ${IS_FRIEND} THEN 'friends' WHEN ${SENT} THEN 'sent' WHEN ${RECEIVED} THEN 'received' ELSE 'none' END`
   } AS state`;
 
-/** Not the user, and no block either way. */
-const REACHABLE = `u.id <> ?1
-  AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker = ?1 AND b.blocked = u.id) OR (b.blocker = u.id AND b.blocked = ?1))`;
 
 /** Reachable, not a friend, no request either way, not hidden with "Ẩn". */
 const SUGGESTIBLE = `${REACHABLE} AND NOT ${IS_FRIEND} AND NOT ${SENT} AND NOT ${RECEIVED}
@@ -111,10 +110,14 @@ function requests(db: D1Database, me: string, direction: "received" | "sent") {
     .all<DatedRow>();
 }
 
+/** Spec 022: open friend invites to the user, with their sheet and its owner; bind the user and now. */
+const SHEET_INVITES = `FROM invites i JOIN sheets s ON s.id = i.sheet_id JOIN users o ON o.id = s.owner_id
+  WHERE i.to_user = ?1 AND ${openInvite("i.", "?2")}`;
+
 friends.get("/friends", async (c) => {
   const db = c.env.DB;
   const me = c.var.user.id;
-  const [list, received, sent, blocked] = await Promise.all([
+  const [list, received, sent, blocked, invited, shared] = await Promise.all([
     db
       .prepare(
         `SELECT ${columns("friends")} FROM friendships f JOIN users u ON u.id = CASE WHEN f.user_a = ?1 THEN f.user_b ELSE f.user_a END
@@ -125,21 +128,37 @@ friends.get("/friends", async (c) => {
     requests(db, me, "received"),
     requests(db, me, "sent"),
     db.prepare("SELECT COUNT(*) AS n FROM blocks WHERE blocker = ?").bind(me).first<number>("n"),
+    db
+      .prepare(
+        `SELECT i.token, i.participant_id, s.name AS sheet_name, o.display_name AS owner_name, i.role
+           ${SHEET_INVITES}
+          ORDER BY i.created_at DESC`,
+      )
+      .bind(me, Date.now())
+      .all<{ token: string; participant_id: string; sheet_name: string; owner_name: string; role: SheetInvite["role"] }>(),
+    // Received requests and friends carry the shared-sheet line; friends also the count (spec 022).
+    sharedSheets(db, me),
   ]);
-  // Only received requests carry the shared-sheet line.
-  const shared = await sharedSheets(db, me, received.results.map((r) => r.id));
   const body: FriendsList = {
-    friends: list.results.map((r) => toPerson(r)),
+    friends: list.results.map((r) => ({ ...toPerson(r, shared), sharedCount: shared.get(r.id)?.length ?? 0 })),
     received: received.results.map((r): DatedPerson => ({ ...toPerson(r, shared), at: r.at })),
     sent: sent.results.map((r): DatedPerson => ({ ...toPerson(r), at: r.at })),
     blocked: blocked ?? 0,
+    sheetInvites: invited.results.map((r) => ({ token: r.token, participantId: r.participant_id, sheetName: r.sheet_name, ownerName: r.owner_name, role: r.role })),
   };
   return c.json(body);
 });
 
-/** The navigation's count of received requests: one indexed count, cheap enough for every tab page. */
+/**
+ * The navigation's count of received requests and, since spec 022, open invites into sheets: indexed
+ * counts, cheap enough for every tab page.
+ */
 friends.get("/friends/requests/count", async (c) => {
-  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM friend_requests WHERE to_user = ?").bind(c.var.user.id).first<number>("n");
+  const n = await c.env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM friend_requests WHERE to_user = ?1) + (SELECT COUNT(*) ${SHEET_INVITES}) AS n`,
+  )
+    .bind(c.var.user.id, Date.now())
+    .first<number>("n");
   return c.json({ received: n ?? 0 });
 });
 
@@ -220,10 +239,15 @@ friends.delete("/friends/requests/:userId", async (c) => {
   return c.body(null, 204);
 });
 
-/** "Hủy kết bạn": nobody is told. */
+/** "Hủy kết bạn": nobody is told; open invites into sheets between the two close (spec 022). */
 friends.delete("/friends/:userId", async (c) => {
-  const [a, b] = pair(c.var.user.id, c.req.param("userId"));
-  await c.env.DB.prepare("DELETE FROM friendships WHERE user_a = ? AND user_b = ?").bind(a, b).run();
+  const db = c.env.DB;
+  const other = c.req.param("userId");
+  const [a, b] = pair(c.var.user.id, other);
+  await db.batch([
+    db.prepare("DELETE FROM friendships WHERE user_a = ? AND user_b = ?").bind(a, b),
+    closeFriendInvites(db, c.var.user.id, other, Date.now()),
+  ]);
   return c.body(null, 204);
 });
 
@@ -257,6 +281,7 @@ friends.post("/blocks", async (c) => {
     db.prepare("INSERT OR IGNORE INTO blocks (blocker, blocked, created_at) VALUES (?, ?, ?)").bind(me, id, Date.now()),
     db.prepare("DELETE FROM friendships WHERE user_a = ? AND user_b = ?").bind(a, b),
     db.prepare("DELETE FROM friend_requests WHERE (from_user = ?1 AND to_user = ?2) OR (from_user = ?2 AND to_user = ?1)").bind(me, id),
+    closeFriendInvites(db, me, id, Date.now()),
   ]);
   return c.body(null, 204);
 });

@@ -1,4 +1,5 @@
 // Shared by server and client: invite links and roles (spec 009).
+import { MAX_NAME_LENGTH, sameName } from "./participants";
 import type { Role } from "./types";
 
 /** Roles the owner can give; the owner role itself is never given. */
@@ -24,3 +25,14 @@ export const ROLE_CAN: Record<InviteRole, string> = {
   editor: "Bạn có thể thêm khoản chi.",
   viewer: "Bạn có thể xem sổ và báo đã trả.",
 };
+
+const cut = (s: string) => [...s].slice(0, MAX_NAME_LENGTH).join("").trim();
+
+/**
+ * Spec 022: the name of a new spot for an invited friend: their display name, or "‹tên› (@username)"
+ * when that is taken, both cut to 30 characters; null when both are taken.
+ */
+export function friendSpotName(displayName: string, username: string, taken: readonly string[]): string | null {
+  const free = (n: string) => !taken.some((t) => sameName(t, n));
+  return [cut(displayName), cut(`${displayName} (@${username})`)].find(free) ?? null;
+}

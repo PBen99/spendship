@@ -1,18 +1,21 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { localToday, shortDate } from "@shared/dates";
-import { SEARCH_MIN, searchText, type DatedPerson, type Person, type RelationState } from "@shared/friends";
-import { api, useApi } from "../api";
+import { SEARCH_MIN, searchText, type DatedPerson, type Person, type RelationState, type SheetInvite } from "@shared/friends";
+import { ROLE_LABELS } from "@shared/invites";
+import { ApiError, api, useApi } from "../api";
 import { Alert, Avatar, BottomNav, ConfirmDialog, Icon, LoadFailed, Loading, MenuButton, useSessionGuard, type MenuItem } from "../components";
 import {
   acceptRequest,
   block,
   declineRequest,
+  declineSheet,
   friendFailure,
   hideSuggestion,
   sendRequest,
   unblock,
   unfriend,
   useFriends,
+  joinSheet,
   withdrawRequest,
 } from "../friends";
 import { Link, navigate, useLocation } from "../router";
@@ -29,14 +32,15 @@ function useActions() {
   const [failed, setFailed] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
-  async function run(key: string, action: () => Promise<unknown>): Promise<boolean> {
+  /** `failure` turns an error into its line; friend actions use `friendFailure`. */
+  async function run(key: string, action: () => Promise<unknown>, failure: (err: unknown) => string = friendFailure): Promise<boolean> {
     setBusy(key);
     setFailed(null);
     try {
       await action();
       return true;
     } catch (err) {
-      if (!guard(err)) setFailed(friendFailure(err));
+      if (!guard(err)) setFailed(failure(err));
       return false;
     } finally {
       setBusy(null);
@@ -100,7 +104,8 @@ export function Friends() {
   const [tab, setTab] = useState<"friends" | "requests">(wanted);
   const { data, error, reload } = useFriends();
   const actions = useActions();
-  const received = data?.received.length ?? 0;
+  // Spec 022: invites into sheets count with the friend requests.
+  const received = (data?.received.length ?? 0) + (data?.sheetInvites.length ?? 0);
 
   // A notification opened while the page is up selects its tab; the user's own tab choice stays otherwise.
   useEffect(() => setTab(wanted), [wanted]);
@@ -127,7 +132,7 @@ export function Friends() {
       ) : tab === "friends" ? (
         <FriendsTab friends={data.friends} blocked={data.blocked} actions={actions} />
       ) : (
-        <RequestsTab received={data.received} sent={data.sent} actions={actions} />
+        <RequestsTab received={data.received} sent={data.sent} sheetInvites={data.sheetInvites} actions={actions} reload={reload} />
       )}
       {actions.dialog}
       <BottomNav current="friends" received={received} />
@@ -299,10 +304,64 @@ function RelationButton({ person, actions, onSend }: { person: Person; actions: 
 
 const requestDate = (at: number) => shortDate(localToday(new Date(at)), localToday());
 
-function RequestsTab({ received, sent, actions }: { received: DatedPerson[]; sent: DatedPerson[]; actions: Actions }) {
-  if (received.length === 0 && sent.length === 0) return <Empty title="Không có lời mời nào." />;
+function RequestsTab({
+  received,
+  sent,
+  sheetInvites,
+  actions,
+  reload,
+}: {
+  received: DatedPerson[];
+  sent: DatedPerson[];
+  sheetInvites: SheetInvite[];
+  actions: Actions;
+  reload: () => void;
+}) {
+  if (received.length === 0 && sent.length === 0 && sheetInvites.length === 0) return <Empty title="Không có lời mời nào." />;
+
+  /** Runs an answer to an invite; one that closed meanwhile says so, and the list reloads after any failure. */
+  async function answer(i: SheetInvite, action: () => Promise<unknown>) {
+    const gone = (err: unknown) =>
+      err instanceof ApiError && (err.status === 404 || err.status === 409) ? "Lời mời này không còn nữa." : friendFailure(err);
+    if (!(await actions.run(i.token, action, gone))) reload();
+  }
+
   return (
     <>
+      {sheetInvites.length > 0 ? (
+        <section aria-label="Mời vào sổ" className="friends-section">
+          <h2 className="member-head">Mời vào sổ · {sheetInvites.length}</h2>
+          <ul className="member-list">
+            {sheetInvites.map((i) => (
+              <li key={i.token} className="member friend-row">
+                <span className="sheet-invite-icon" aria-hidden="true">
+                  <Icon name="sheets" />
+                </span>
+                <div>
+                  <div className="member-name">{i.sheetName}</div>
+                  <div className="member-sub">
+                    {i.ownerName} · {ROLE_LABELS[i.role]}
+                  </div>
+                </div>
+                <span />
+                <div className="member-actions">
+                  <button type="button" className="btn secondary small" disabled={actions.busy === i.token} onClick={() => void answer(i, () => declineSheet(i.token))}>
+                    Từ chối
+                  </button>
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    disabled={actions.busy === i.token}
+                    onClick={() => void answer(i, async () => navigate(`/sheets/${encodeURIComponent(await joinSheet(i.token, i.participantId))}`))}
+                  >
+                    Tham gia
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {received.length > 0 ? (
         <section aria-label="Đã nhận" className="friends-section">
           <h2 className="member-head">Đã nhận · {received.length}</h2>

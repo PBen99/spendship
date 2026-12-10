@@ -74,8 +74,12 @@ export type Participant = {
   /** Members (spec 009) have a role and a username; name-only participants have neither. */
   role: Role | null;
   username: string | null;
+  /** The linked account, for members (spec 022 leaves them out of the friend suggestions). */
+  userId: string | null;
   /** A name-only participant with an open invite ("Đã gửi lời mời"). */
   invited: boolean;
+  /** The friend an open invite is addressed to (spec 022, "Đã mời"); null for link invites. */
+  invitedUser: { userId: string; displayName: string; username: string } | null;
   removed: boolean;
   expenseCount: number;
   /** Payments from or to this person (spec 007); someone in a payment is kept or moved, not deleted. */
@@ -141,6 +145,8 @@ export type InviteView =
   | { state: "member"; sheetId: string }
   | {
       state: "open";
+      /** "link" (spec 009): any name-only spot may be claimed; "friend" (spec 022): only the invited one. */
+      kind: "link" | "friend";
       sheetName: string;
       ownerName: string;
       role: "editor" | "viewer";

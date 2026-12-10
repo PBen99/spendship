@@ -1,4 +1,6 @@
 export const MAX_PARTICIPANTS = 20;
+export const MAX_PARTICIPANTS_MESSAGE = "Một sổ có tối đa 20 thành viên.";
+export const MAX_NAME_LENGTH = 30;
 export const PAYER_MESSAGE = "Chọn người trả.";
 
 const length = (s: string) => [...s].length;
@@ -12,9 +14,9 @@ export function sameName(a: string, b: string): boolean {
 export function checkParticipantName(name: string, taken: readonly string[], count: number): string | null {
   const t = name.trim();
   if (t === "") return "Nhập tên thành viên.";
-  if (length(t) > 30) return "Tối đa 30 ký tự.";
+  if (length(t) > MAX_NAME_LENGTH) return "Tối đa 30 ký tự.";
   if (taken.some((n) => sameName(n, t))) return `${t} đã có trong danh sách. Thêm họ hoặc biệt danh để phân biệt.`;
-  if (count >= MAX_PARTICIPANTS) return "Một sổ có tối đa 20 thành viên.";
+  if (count >= MAX_PARTICIPANTS) return MAX_PARTICIPANTS_MESSAGE;
   return null;
 }
 

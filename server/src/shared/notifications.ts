@@ -3,7 +3,8 @@
 /**
  * `friend_request` and `friend_accepted` come from spec 019 and belong to no sheet. The `recurring`
  * kinds come from spec 020: an expense added from a rule, a Draft waiting for its amount, and a rule
- * that paused by itself.
+ * that paused by itself. `sheet_invite` (spec 022) invites a friend into a sheet; its target is the
+ * invite's token.
  */
 export type NoticeKind =
   | "expense"
@@ -15,7 +16,8 @@ export type NoticeKind =
   | "friend_accepted"
   | "recurring"
   | "recurring_due"
-  | "recurring_paused";
+  | "recurring_paused"
+  | "sheet_invite";
 
 export type Notice = {
   id: string;
@@ -42,6 +44,8 @@ export function noticeHref(n: Pick<Notice, "kind" | "sheetId" | "targetId">): st
       return "/friends?tab=requests";
     case "friend_accepted":
       return "/friends";
+    case "sheet_invite":
+      return `/join/${encodeURIComponent(n.targetId)}`;
     case "expense":
     case "kept":
     case "recurring":

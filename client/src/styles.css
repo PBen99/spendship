@@ -379,7 +379,6 @@ a.cat-row:hover { background: var(--surface-2); }
 .person { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 2px 0 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; }
 .person.owner { gap: 8px; padding: 0 14px 0 4px; border-color: transparent; background: var(--primary-soft); color: var(--primary-text); }
 .person-remove { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--muted); }
-.add-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font-weight: 600; font-size: .82rem; cursor: pointer; background: var(--primary); color: var(--on-primary); }
 .menu.end { left: auto; right: 0; }
 .page-sub { margin: -12px 0 0; font-size: .78rem; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
 .member { display: grid; grid-template-columns: 40px 1fr auto; gap: 4px 12px; align-items: center; }
@@ -705,3 +704,24 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
   transition: opacity .16s ease, transform .22s var(--ease-out), visibility 0s linear .22s; }
 .menu.pop.open { opacity: 1; transform: none; visibility: visible; transition: opacity .16s ease, transform .22s var(--ease-out), visibility 0s; }
 .visibility-list { border-bottom: 0; padding-top: 4px; }
+
+/* Spec 022: "Thêm thành viên" combobox, friend invites. */
+.combo { position: relative; }
+.combo-panel { gap: 0; padding: 6px; }
+.combo-group { margin: 4px 10px 4px; font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.combo-note { margin: 4px 10px 6px; font-size: .78rem; color: var(--muted); }
+.combo-option { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; min-height: 48px; padding: 4px 10px; border-radius: 10px; cursor: pointer; }
+.combo-option.active { background: var(--surface-2); }
+.combo-option.combo-indent { padding-left: 34px; grid-template-columns: 24px 1fr; min-height: 44px; }
+.combo-option.combo-indent .combo-avatar { width: 24px; height: 24px; font-size: .6rem; }
+.combo-create { border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 2px; }
+.combo-option:first-of-type.combo-create { border-top: 0; margin-top: 0; border-radius: 10px; }
+.combo-text { min-width: 0; }
+.combo-text b { display: block; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.combo-text small { display: block; color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
+.combo-text mark { background: none; color: var(--primary-text); font-weight: 700; }
+.combo-avatar { width: 32px; height: 32px; font-size: .72rem; }
+.combo-plus { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-text); font-weight: 700; }
+.person-tag { font-size: .68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); }
+.member-badge.friend-invited { background: var(--primary-soft); color: var(--primary-text); }
+.sheet-invite-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); }

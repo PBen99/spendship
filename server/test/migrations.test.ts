@@ -217,3 +217,25 @@ describe("0012_recurring", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM recurring_rule_shares").get()).toEqual({ n: 0 });
   });
 });
+
+describe("0014_friend_invites", () => {
+  it("keeps notifications and invites, and allows sheet_invite and addressed invites", () => {
+    const { sqlite } = dbUpTo("0013_recurring_weekly_time.sql");
+    const db = sqlite.db;
+    db.exec(`INSERT INTO users (id, username, display_name, created_at) VALUES ('u1', 'linh', 'Linh Tran', 1), ('u2', 'huy', 'Huy', 1)`);
+    db.exec(`INSERT INTO sheets (id, owner_id, name, currency, created_at, activity_at) VALUES ('s1', 'u1', 'Nhà', 'VND', 1, 1)`);
+    db.exec(`INSERT INTO participants (id, sheet_id, name, user_id, role, created_at) VALUES ('p1', 's1', 'Huy', NULL, NULL, 1)`);
+    db.exec(`INSERT INTO invites (token, sheet_id, participant_id, role, created_at, expires_at) VALUES ('t1', 's1', 'p1', 'editor', 1, 9)`);
+    db.exec(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at)
+      VALUES ('n1', 'u1', 'recurring', 's1', 'r1', 't', 's', 5)`);
+
+    db.exec(readFileSync(join(import.meta.dirname, "..", "migrations", "0014_friend_invites.sql"), "utf8"));
+
+    expect(db.prepare("SELECT id, kind FROM notifications").all()).toEqual([{ id: "n1", kind: "recurring" }]);
+    expect(db.prepare("SELECT token, to_user FROM invites").all()).toEqual([{ token: "t1", to_user: null }]);
+    db.exec(`INSERT INTO notifications (id, user_id, kind, sheet_id, target_id, title, sub, created_at) VALUES ('n2', 'u2', 'sheet_invite', 's1', 't2', 't', 's', 6)`);
+    db.exec(`INSERT INTO invites (token, sheet_id, participant_id, role, created_at, expires_at, to_user) VALUES ('t2', 's1', 'p1', 'editor', 1, 9, 'u2')`);
+    db.exec("DELETE FROM users WHERE id = 'u2'");
+    expect(db.prepare("SELECT token FROM invites").all()).toEqual([{ token: "t1" }]);
+  });
+});

@@ -8,7 +8,7 @@ a link, send it through another app. That link stays, because it is the only way
 who do not use Spendship yet. This spec adds the first half of a faster way for people who do: a
 "Bạn bè" tab where the user finds other users, sends and answers friend requests, unfriends and
 blocks. Each user chooses how findable they are: "Công khai", "Chỉ qua username" or "Riêng tư".
-Picking friends when editing a sheet's members comes in a later spec and builds on this one.
+Picking friends when editing a sheet's members comes in spec 022 and builds on this one.
 
 No canvas design exists yet. The pages follow the patterns of "Thông báo" (spec 010) and
 "Cài đặt" (spec 012). UI copy is in `ui-copy-vi.md`, section "Friends (spec 019)".
@@ -181,7 +181,7 @@ No canvas design exists yet. The pages follow the patterns of "Thông báo" (spe
 
 ## Out of scope
 - Picking friends in "Thành viên" or "Sổ mới", inviting a friend into a sheet, friends claiming a
-  name-only spot (next spec). The invite link of spec 009 stays as it is.
+  name-only spot (spec 022). The invite link of spec 009 stays as it is.
 - Phone contacts, QR codes for adding friends, mutual-friend counts, friends of friends.
 - Messaging, profiles of other users beyond the row, activity feeds.
 - Reporting users, admin moderation.
