@@ -28,6 +28,7 @@ never about the user's own action (except spec 020's recurring kinds, which nobo
 | `kept` | someone resolves a conflict with "Giữ bản của bạn" (spec 011) on an expense another person changed | the person whose version was replaced (the newest change in the history before it) | "‹tên› đã giữ bản của mình cho ‹nội dung›" | "‹số tiền› · ‹sổ›" |
 
 - Spec 019 adds `friend_request` and `friend_accepted`, which belong to no sheet (see there).
+- Spec 022 adds `sheet_invite`, sent to a friend invited into a sheet before they are a member.
 - ‹tên› is the person's name in that sheet (their participant name). From the read-only link it
   is the name of the spot that made the claim.
 - ‹nội dung› is the expense's item. An expense with no item shows "Không tên".

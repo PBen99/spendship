@@ -495,3 +495,21 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Field "Giờ" next to "Bắt đầu từ"; schedules and next dates end with the time: "Hàng ngày · 8:00",
   "Lần tới: T6 · 5/12 · 8:00".
 - Errors: "Giờ này đã qua. Chọn giờ muộn hơn.", "Nhập giờ hợp lệ."
+
+## Inviting friends (spec 022)
+- Combobox on "Sổ mới" and "Thành viên": label "Thêm thành viên", placeholder "Tìm bạn bè hoặc nhập
+  tên", list label "Gợi ý thành viên"; headings "Bạn bè gợi ý" (empty field) and "Bạn bè" (typing);
+  friend sub-line "@huy.le · Chung 3 sổ"; create option "Thêm “Huy”" / "Chỉ có tên · không cần tài
+  khoản"; spot option "Mời Huy Lê vào chỗ Huy" / "Nhận 3 khoản chi của Huy" (or "Chưa có trong
+  khoản chi nào"); offline "Không tải được bạn bè. Vẫn thêm được theo tên."
+- Errors: "Huy Lê đã có trong sổ.", "Người này không còn là bạn bè của bạn."
+- "Sổ mới" intro: "Chọn bạn bè để mời họ vào sổ, hoặc nhập tên bất kỳ. Không ai cần có tài khoản.";
+  chip tag "Sẽ mời".
+- "Thành viên": badge "Đã mời", sub-line "Chờ @huy.le trả lời", button "Hủy lời mời"; confirm
+  "Hủy lời mời?" / "Huy Lê sẽ không tham gia được bằng lời mời này nữa." with "Hủy lời mời" and
+  "Giữ lại".
+- "Bạn bè · Lời mời": section "Mời vào sổ · ‹n›"; row sub-line "Linh Trần · Người chỉnh sửa";
+  buttons "Tham gia", "Từ chối".
+- Claim page, friend form: lead "Linh Trần mời bạn vào sổ này với tên Huy Lê."; buttons "Tham gia",
+  "Từ chối".
+- Notification: "Linh Trần mời bạn vào Chuyến Đà Nẵng" / "Vai trò: Người chỉnh sửa".
