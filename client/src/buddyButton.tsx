@@ -165,7 +165,7 @@ export function Buddy({ event }: { event: BuddyEvent | null }) {
           onPointerCancel={onPointerEnd}
           onClick={onClick}
         >
-          <img src={PERSONA_FACES[persona]} alt="" width={44} height={44} draggable={false} />
+          <img src={PERSONA_FACES[persona]} alt="" width={44} height={44} />
         </button>
       ) : null}
       {bubble !== null && at && !drag ? (

@@ -67,10 +67,10 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 html { background: var(--bg); }
-/* App, not web page: no link menu on long press, no text selection outside text fields. */
+/* App, not web page: no link menu on long press, no text selection outside text fields,
+   no lifting a link (with its URL) or an image by holding then moving a finger. */
 html { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
-/* No drag and drop: holding then moving a finger must not lift a link (with its URL) or an image. */
 a, img { -webkit-user-drag: none; }
 body { margin: 0; color: var(--text); font-family: var(--font); line-height: 1.4; }
 button, input { font: inherit; color: inherit; }
@@ -180,7 +180,7 @@ button.sheet-row { width: 100%; border: 0; text-align: left; cursor: pointer; }
 .persona-option:has(:focus-visible) { outline: 3px solid var(--primary-text); outline-offset: 2px; }
 .persona-face { width: 40px; height: 40px; flex: none; }
 .persona-face.small { width: 24px; height: 24px; }
-.buddy img { pointer-events: none; -webkit-user-drag: none; }
+.buddy img { pointer-events: none; }
 .settings-sub { display: block; font-size: .76rem; color: var(--muted); margin-top: 2px; }
 
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; max-width: 440px; margin: 0 auto; z-index: 10; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
