@@ -70,6 +70,8 @@ html { background: var(--bg); }
 /* App, not web page: no link menu on long press, no text selection outside text fields. */
 html { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }
+/* No drag and drop: holding then moving a finger must not lift a link (with its URL) or an image. */
+a, img { -webkit-user-drag: none; }
 body { margin: 0; color: var(--text); font-family: var(--font); line-height: 1.4; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--primary-text); outline-offset: 3px; }
