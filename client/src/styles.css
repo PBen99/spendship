@@ -82,6 +82,12 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 /* One phone-width column, centred on larger screens. */
 .screen { min-height: 100%; max-width: 440px; margin: 0 auto; padding: 16px 18px 24px; display: flex; flex-direction: column; gap: 18px; }
 .screen.center { align-items: center; justify-content: center; color: var(--muted); }
+/* Spec 023: shown instead of a white screen; the error text may be selected and copied. */
+.recovery { justify-content: center; gap: 14px; }
+.recovery h1 { margin: 0; font-size: 1.3rem; }
+.recovery p { margin: 0; color: var(--muted); line-height: 1.5; }
+.recovery details { color: var(--muted); font-size: .82rem; }
+.recovery pre { max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text; }
 
 .topbar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; }
 .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--surface-2); display: grid; place-items: center; color: var(--text); cursor: pointer; }

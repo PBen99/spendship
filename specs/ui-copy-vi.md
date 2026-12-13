@@ -513,3 +513,9 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
 - Claim page, friend form: lead "Linh Trần mời bạn vào sổ này với tên Huy Lê."; buttons "Tham gia",
   "Từ chối".
 - Notification: "Linh Trần mời bạn vào Chuyến Đà Nẵng" / "Vai trò: Người chỉnh sửa".
+
+## Recovery screen (spec 023)
+- Page failure: title "Spendship gặp lỗi"; text "Ứng dụng không mở được trang này. Hãy tải lại. Nếu
+  vẫn lỗi, xóa dữ liệu tạm trên thiết bị này: khoản chi chờ đồng bộ vẫn được giữ."; folded "Chi tiết
+  lỗi"; buttons "Tải lại" and "Xóa dữ liệu tạm và tải lại".
+- App code did not start: "Spendship không tải được." with "Xóa dữ liệu tạm và tải lại".

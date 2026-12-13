@@ -19,6 +19,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Spec 023: if the app's code never starts (nothing rendered after 8 s), offer a way out without it.
+      setTimeout(function () {
+        var root = document.getElementById("root");
+        if (!root || root.childNodes.length) return;
+        root.innerHTML =
+          '<div style="max-width:440px;margin:0 auto;padding:40vh 18px 24px;font:16px -apple-system,system-ui,sans-serif;text-align:center">' +
+          '<p>Spendship không tải được.</p>' +
+          '<button type="button" style="width:100%;min-height:52px;border:0;border-radius:14px;background:#0066ff;color:#fff;font:inherit;font-weight:600">Xóa dữ liệu tạm và tải lại</button></div>';
+        root.querySelector("button").onclick = function () {
+          var jobs = [];
+          if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.replace("/"); });
+        };
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

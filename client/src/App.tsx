@@ -28,6 +28,7 @@ import { SheetForm } from "./pages/SheetForm";
 import { SheetDetail } from "./pages/SheetDetail";
 import { SheetList } from "./pages/SheetList";
 import { Stats } from "./pages/Stats";
+import { Recovery } from "./recovery";
 import { Redirect, matchRoute, setPageLevels, useLocation } from "./router";
 
 type Params = Record<string, string>;
@@ -124,8 +125,10 @@ function Routes() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <Routes />
-    </AuthProvider>
+    <Recovery>
+      <AuthProvider>
+        <Routes />
+      </AuthProvider>
+    </Recovery>
   );
 }
