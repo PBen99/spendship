@@ -47,11 +47,12 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function navigate(to: string, options: { replace?: boolean } = {}) {
+/** Goes to `to`; `state` travels with that history entry (read it with `history.state`). */
+export function navigate(to: string, options: { replace?: boolean; state?: unknown } = {}) {
   if (to === window.location.pathname + window.location.search) return;
   // The history changes inside the transition, so nothing renders the new page before the old one is captured.
   const path = new URL(to, window.location.href).pathname;
-  update(path, () => window.history[options.replace ? "replaceState" : "pushState"](null, "", to), true);
+  update(path, () => window.history[options.replace ? "replaceState" : "pushState"](options.state ?? null, "", to), true);
 }
 
 export function useLocation(): { path: string; search: URLSearchParams } {

@@ -14,8 +14,9 @@ import {
 import { CATEGORY_KEYS, CATEGORY_LABELS, type Category } from "@shared/expense";
 import { formatMoney } from "@shared/money";
 import { sheetKindLabel } from "@shared/participants";
-import type { Sheet } from "@shared/types";
+import type { Expense, Sheet } from "@shared/types";
 import { ApiError, failureText, useApi } from "./api";
+import { CategoryIcon } from "./categoryIcons";
 import { balanceTone, signedMoney } from "./balances";
 import { useAuth } from "./auth";
 import { reducedMotion } from "./motion";
@@ -457,6 +458,57 @@ export function MonthCard({
 }
 
 /** One row of a sheet list: name, its kind (and owner, for a member) and this month's total, or the user's balance when it is not 0 (specs 007, 009). */
+/** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
+export function rowSub(e: Expense, payer: string): string {
+  if (payer && e.amount !== null) {
+    // Shared sheet with an amount: the split replaces the category text.
+    const tail = e.status === "draft" && !e.balanced ? "chưa chia đủ" : `${e.shareCount} người`;
+    return `${payer} trả · ${tail}`;
+  }
+  const label = e.category ? CATEGORY_LABELS[e.category] : "";
+  const parts = [payer ? `${payer} trả` : "", label, e.status === "draft" ? "chưa tính" : ""].filter(Boolean);
+  const sub = parts.join(" · ");
+  // A payer name is shown as typed; only the lone draft note needs its capital ("Chưa tính").
+  return payer ? sub : sub.charAt(0).toUpperCase() + sub.slice(1);
+}
+
+/** The row layout shared by saved and pending expenses, and by the chat's draft cards (spec 024) without a link. */
+export function RowShell(props: {
+  href?: string;
+  category: Category | null;
+  item: string | null;
+  badges?: ReactNode;
+  sub: string | null;
+  amount: number | null;
+  under?: string | null;
+  muted?: boolean;
+}) {
+  const v = props.muted ? " void" : "";
+  const content = (
+    <>
+      <span className="sheet-icon">{props.category ? <CategoryIcon category={props.category} /> : <Icon name="note" />}</span>
+      <div>
+        <div className={`expense-item${v}`}>
+          <span>{props.item ?? "Không tên"}</span>
+          {props.badges}
+        </div>
+        {props.sub ? <div className="sheet-sub">{props.sub}</div> : null}
+      </div>
+      <div className={`expense-amount${v}`}>
+        {props.amount === null ? "—" : formatMoney(props.amount)}
+        {props.under ? <small className="expense-share">{props.under}</small> : null}
+      </div>
+    </>
+  );
+  return props.href ? (
+    <Link className="expense-row" href={props.href}>
+      {content}
+    </Link>
+  ) : (
+    <div className="expense-row">{content}</div>
+  );
+}
+
 /** A sheet in a list: a link to the sheet (or `href`), or a button when `onPick` is given. */
 export function SheetRow({ sheet, href, onPick, disabled }: { sheet: Sheet; href?: string; onPick?: () => void; disabled?: boolean }) {
   const body = (

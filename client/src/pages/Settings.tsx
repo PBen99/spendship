@@ -8,7 +8,7 @@ import { Alert, Avatar, BottomNav, Collapse, ConfirmDialog, Icon, PasswordField,
 import { useOffline } from "../device";
 import { useLastSync, usePending } from "../sync";
 import { THEME_LABELS, THEMES, setTheme, useTheme, type ThemeChoice } from "../theme";
-import { setBuddyEnabled, setBuddyPersona, useBuddy } from "../buddy";
+import { BUDDY_COMMENTS, buddyFace, setBuddyEnabled, setBuddyPersona, useBuddy } from "../buddy";
 import { PERSONA_FACES } from "../buddyFaces";
 import { BUDDY_NAME, PERSONAS, PERSONA_IDS } from "@shared/buddy-lines";
 import { Link, navigate, useLocation } from "../router";
@@ -311,11 +311,11 @@ export function Settings() {
         <ThemePicker />
         <label className="settings-row">
           <span className="settings-name">
-            <img className="persona-face small" src={PERSONA_FACES[buddy.persona]} alt="" />
+            <img className="persona-face small" src={PERSONA_FACES[buddyFace(buddy)]} alt="" />
             <span>
               {BUDDY_NAME}
               <span className="settings-sub" id="buddy-sub">
-                {PERSONAS[buddy.persona].description}
+                {BUDDY_COMMENTS ? PERSONAS[buddy.persona].description : "Chạm để thêm khoản chi bằng chat."}
               </span>
             </span>
           </span>
@@ -328,6 +328,8 @@ export function Settings() {
             onChange={(e) => setBuddyEnabled(e.target.checked)}
           />
         </label>
+        {/* Spec 024 pauses the personalities: no "Nhân cách" list while BUDDY_COMMENTS is off. */}
+        {BUDDY_COMMENTS ? (
         <Collapse open={buddy.enabled}>
           <div className="persona-list" role="radiogroup" aria-label="Nhân cách">
             {PERSONA_IDS.map((id) => (
@@ -348,6 +350,7 @@ export function Settings() {
             ))}
           </div>
         </Collapse>
+        ) : null}
       </section>
       <PushSection />
       <SyncSection />

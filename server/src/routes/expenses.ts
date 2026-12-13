@@ -203,7 +203,15 @@ expenses.get("/sheets/:id/expenses", async (c) => {
 expenses.post("/sheets/:id/expenses", async (c) => {
   const sheet = await sheetFor(c, c.req.param("id"), "edit");
   if (sheet instanceof Response) return sheet;
-  const body = await readJson(c);
+  return createExpense(c, sheet, await readJson(c));
+});
+
+/**
+ * Creates an expense in a sheet the user may edit, from a body shaped like the request of
+ * `POST /api/sheets/:id/expenses`, and answers as that route does. Also used to save a chat draft
+ * (spec 024), whose stored body carries the draft id as `id`.
+ */
+export async function createExpense(c: AppContext, sheet: SheetAccess, body: Record<string, unknown>): Promise<Response> {
   const db = c.env.DB;
   // Spec 004: the client may name the expense, so sending a pending expense twice makes one.
   const given = body.id;
@@ -268,7 +276,7 @@ expenses.post("/sheets/:id/expenses", async (c) => {
   ]);
   pushLater(c, told);
   return c.json({ expense: toExpense(row) }, 201);
-});
+}
 
 /**
  * Names users as the viewer sees them in a sheet: "Bạn" for the viewer, the participant name of a

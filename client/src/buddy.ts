@@ -13,6 +13,13 @@ import {
   type PersonaId,
 } from "@shared/buddy-lines";
 import { api } from "./api";
+import { closeChat, toggleChat } from "./chat";
+
+/**
+ * Spec 024 pauses the comments (parts A–D) and the personalities: the button opens the chat instead.
+ * Everything below stays; turning this back on brings them back.
+ */
+export const BUDDY_COMMENTS = false;
 
 const ENABLED_KEY = "spendship-buddy";
 const POSITION_KEY = "spendship-buddy-position";
@@ -105,8 +112,12 @@ addEventListener("storage", (e) => {
 
 export function setBuddyEnabled(on: boolean) {
   store(ENABLED_KEY, on ? "on" : null);
-  set({ enabled: on, bubble: on ? greeting() : null, seq: state.seq + 1 });
+  if (!on) closeChat();
+  set({ enabled: on, bubble: on && BUDDY_COMMENTS ? greeting() : null, seq: state.seq + 1 });
 }
+
+/** The face on the button: the chosen personality, or Hớn Hở while personalities are paused. */
+export const buddyFace = (s: BuddyState): PersonaId => (BUDDY_COMMENTS ? s.persona : DEFAULT_PERSONA);
 
 const greeting = (persona: PersonaId = state.persona) => PERSONAS[persona].greeting;
 
@@ -124,6 +135,7 @@ export function setBuddyPosition(position: BuddyPosition) {
 
 /** A tap on the button: closes an open bubble, otherwise shows the last comment again, or the greeting. */
 export function buddyTap() {
+  if (!BUDDY_COMMENTS) return toggleChat();
   if (state.bubble !== null) set({ bubble: null });
   else set({ bubble: state.lastComment ?? greeting(), seq: state.seq + 1 });
 }
@@ -137,7 +149,7 @@ export function closeBuddyBubble() {
  * The server answers with an AI comment or a line from the list; offline, the client picks from the list.
  */
 export async function buddyReactTo(expense: BuddyExpense & { id: string }) {
-  if (!state.enabled) return;
+  if (!state.enabled || !BUDDY_COMMENTS) return;
   const mine = ++ticket;
   const persona = state.persona;
   startCooldown();
@@ -161,7 +173,7 @@ export async function buddyReactTo(expense: BuddyExpense & { id: string }) {
  * the buddy is off, while the bubble is open or waiting, and within the cooldown of the last comment.
  */
 export function buddyNotice(event: BuddyEvent) {
-  if (!state.enabled || state.bubble !== null || Date.now() < quietUntil) return;
+  if (!state.enabled || !BUDDY_COMMENTS || state.bubble !== null || Date.now() < quietUntil) return;
   const text = pickFrom(PERSONAS[state.persona].events[event], lastTemplate);
   lastTemplate = text;
   startCooldown();

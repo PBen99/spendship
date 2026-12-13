@@ -37,6 +37,8 @@ import {
 import { PayerChips, payerName } from "../participants";
 import { Link, Redirect, navigate, useLocation } from "../router";
 import { buddyNotice, buddyReactTo } from "../buddy";
+import { draftInHistory } from "../chat";
+import type { ChatDraft } from "@shared/chat";
 import { SplitStep } from "./SplitStep";
 
 type Values = {
@@ -56,6 +58,11 @@ function toValues(expense?: ExpenseDetail): Values {
     spentOn: expense?.spentOn ?? localToday(),
     note: expense?.note ?? "",
   };
+}
+
+/** Form values of a chat draft opened with "Sửa" (spec 024). */
+function startValues(start: ChatDraft): Values {
+  return { amount: formatAmount(start.amount), item: start.item, category: start.category, spentOn: start.spentOn, note: "" };
 }
 
 /** Form values of an expense still on the device (spec 004). */
@@ -99,6 +106,8 @@ function check(v: Values, target: "ready" | "draft"): FieldErrors {
 
 export function NewExpense({ params }: { params: Record<string, string> }) {
   const id = params.id;
+  // "Sửa" on a chat draft (spec 024) opens this form filled with the draft.
+  const [start] = useState(() => (id === undefined ? null : draftInHistory(id)));
   const { data, error, reload } = useApi<{ sheets: Sheet[] }>(`/api/sheets?month=${monthOf(localToday())}`);
   // Opened without a sheet ("/expenses/new"): the one picked in the form or at the "Chọn sổ" step.
   const [chosen, setChosen] = useState<Sheet | null>(null);
@@ -117,6 +126,7 @@ export function NewExpense({ params }: { params: Record<string, string> }) {
     <FormBody
       sheet={sheet}
       sheets={editable}
+      start={start ?? undefined}
       onSheet={(s) => navigate(`/sheets/${encodeURIComponent(s.id)}/expenses/new`, { replace: true })}
       wantReady={false}
       wantSplit={false}
@@ -265,6 +275,7 @@ function NewSheetDialog({ onClose, onCreated }: { onClose: () => void; onCreated
 function FormBody({
   expense: given,
   pending,
+  start,
   sheet,
   sheets,
   home,
@@ -275,6 +286,8 @@ function FormBody({
   expense?: ExpenseDetail;
   /** An expense (spec 004) or a change to `expense` (spec 011) saved on the device and not synced yet, opened again. */
   pending?: PendingExpense;
+  /** A chat draft to start a new expense from (spec 024). */
+  start?: ChatDraft;
   /** The sheet of a new expense; none yet when the form was opened without one. */
   sheet?: Sheet;
   sheets?: Sheet[];
@@ -308,9 +321,9 @@ function FormBody({
   const payer =
     picked?.sheetId === sheetId
       ? picked.id
-      : (pending?.body.paidBy ?? expense?.paidBy ?? people.find((p) => p.isMe)?.id ?? null);
+      : (pending?.body.paidBy ?? expense?.paidBy ?? start?.paidBy?.id ?? people.find((p) => p.isMe)?.id ?? null);
 
-  const [initial] = useState(() => (pending ? pendingValues(pending) : toValues(expense)));
+  const [initial] = useState(() => (pending ? pendingValues(pending) : start ? startValues(start) : toValues(expense)));
   const [amount, setAmount] = useState(initial.amount);
   const [item, setItem] = useState(initial.item);
   const [category, setCategory] = useState<Category | null>(initial.category);
@@ -332,7 +345,11 @@ function FormBody({
   const [creating, setCreating] = useState(false);
   // The step-2 choices, kept for going back and forth; they belong to one sheet.
   const [splitDraft, setSplitDraft] = useState<{ sheetId: string; split: SplitInput } | null>(() =>
-    pending?.body.split ? { sheetId: pending.sheetId, split: pending.body.split } : null,
+    pending?.body.split
+      ? { sheetId: pending.sheetId, split: pending.body.split }
+      : start?.paidBy
+        ? { sheetId: start.sheetId, split: { method: "equal", participants: start.splitWith.map((m) => m.id) } }
+        : null,
   );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<"offline" | "conflict" | "other" | null>(null);

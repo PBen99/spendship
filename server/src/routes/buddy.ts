@@ -5,6 +5,7 @@ import type { AppContext, AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import { BUDDY_DAILY_LIMIT, BUDDY_MODEL, BUDDY_TIMEOUT_MS, buddyMessages, replyText, type PromptExpense } from "../lib/buddy-ai";
 import { monthOf, monthRange, vietnamDay } from "../shared/dates";
+import { countUse, withDeadline } from "../lib/ai-limits";
 import { requireUser } from "../middleware/require-user";
 import { DEFAULT_PERSONA, PERSONAS, isPersona, pickLine, type PersonaId } from "../shared/buddy-lines";
 import { isCategory } from "../shared/expense";
@@ -63,30 +64,13 @@ async function monthTotal(c: AppContext, spentOn: string): Promise<number | null
 async function aiComment(c: AppContext, expense: PromptExpense, persona: PersonaId): Promise<string | null> {
   const ai = c.env.AI;
   if (!ai) return null;
-  // Counted before the call, so concurrent requests cannot slip past the limit.
-  const used = await c.env.DB.prepare(
-    `INSERT INTO buddy_usage (user_id, day, count) VALUES (?, ?, 1)
-     ON CONFLICT (user_id, day) DO UPDATE SET count = count + 1 RETURNING count`,
-  )
-    .bind(c.var.user.id, vietnamDay(Date.now()))
-    .first<number>("count");
+  const used = await countUse(c.env.DB, "buddy_usage", c.var.user.id, vietnamDay(Date.now()));
   if (used === null || used > BUDDY_DAILY_LIMIT) return null;
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), BUDDY_TIMEOUT_MS);
-  });
-  try {
-    const reply = await Promise.race([
-      ai.run(BUDDY_MODEL, { messages: buddyMessages(expense, persona), max_tokens: 160, temperature: 0.9 }),
-      timeout,
-    ]);
-    return replyText(reply);
-  } catch (err) {
-    // A failure or the provider's quota: the list answers instead.
-    console.warn("buddy: AI comment failed", err instanceof Error ? err.message : err);
-    return null;
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
+  // A failure or the provider's quota: the list answers instead.
+  const reply = await withDeadline(
+    () => ai.run(BUDDY_MODEL, { messages: buddyMessages(expense, persona), max_tokens: 160, temperature: 0.9 }),
+    BUDDY_TIMEOUT_MS,
+    "buddy: AI comment",
+  );
+  return reply === null ? null : replyText(reply);
 }

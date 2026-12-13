@@ -519,3 +519,24 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   vẫn lỗi, xóa dữ liệu tạm trên thiết bị này: khoản chi chờ đồng bộ vẫn được giữ."; folded "Chi tiết
   lỗi"; buttons "Tải lại" and "Xóa dữ liệu tạm và tải lại".
 - App code did not start: "Spendship không tải được." with "Xóa dữ liệu tạm và tải lại".
+
+## Adding expenses by chat (spec 024)
+Spec 024 pauses the buddy's comments and personalities; while paused, the copy below replaces the
+buddy's Settings sub-line and button label.
+- Settings row "Trợ lý vui vẻ": sub-line "Chạm để thêm khoản chi bằng chat."
+- Button label (screen readers): "Trợ lý vui vẻ. Kéo để di chuyển, chạm để thêm khoản chi bằng chat."
+- Panel: title "Thêm bằng chat"; sub-line "Thêm vào sổ ‹tên sổ›", or "Nhắc tên sổ trong tin nhắn"
+  without a default sheet; close "Đóng".
+- Empty panel: "Gõ khoản chi như khi nhắn tin, ví dụ:" with chips "Trưa nay ăn phở 50k", "Hôm qua đổ
+  xăng 80 nghìn", default sheet shared "Cà phê 90k với ‹tên›, chia đều".
+- Input placeholder "Nhập khoản chi…", button "Gửi"; waiting "Đang đọc…".
+- Draft card: badge "Chưa lưu"; lines "Sổ: Chuyến Đà Nẵng", "Ngày: Thứ Ba, 9/12/2026", "Người trả:
+  Bạn", "Chia đều · Bạn, Nam"; buttons "Hủy", "Sửa", "Lưu". After "Lưu": "Đã lưu Phở · 50.000 ₫.";
+  after "Sửa": badge "Đã mở trong form"; after "Hủy": badge "Không lưu"; expired: "Bản nháp đã hết
+  hạn. Hãy gửi lại khoản chi."
+- Not valid: "Mình chỉ giúp thêm khoản chi vào sổ."
+- No editable sheet: "Bạn chưa có sổ nào để thêm khoản chi. Hãy tạo sổ trước."
+- Offline: "Cần kết nối mạng để dùng chat. Bạn vẫn có thể thêm bằng form." with link "Thêm khoản chi".
+- Daily limit: "Bạn đã dùng hết 50 lượt chat hôm nay. Hãy thêm bằng form."
+- Model failure: "Trợ lý chưa trả lời được. Hãy thử lại hoặc thêm bằng form."
+- API-only: expired or dropped draft "Bản nháp đã hết hạn."

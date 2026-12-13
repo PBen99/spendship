@@ -2,6 +2,10 @@
 
 Status: done
 
+> 2026-12-13: spec 024 pauses the comments (parts A–D) and the personalities. The floating button
+> stays and opens the chat of spec 024; the code below stays, switched off in one place, so it can
+> come back.
+
 ## Goal
 Logging expenses is a chore. A small optional companion, "Trợ lý vui vẻ", floats over the app like
 iPhone's AssistiveTouch and reacts to each new expense with a short, light-hearted comment in
