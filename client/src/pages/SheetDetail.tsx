@@ -6,26 +6,12 @@ import { ROLE_LABELS } from "@shared/invites";
 import type { Balances, Expense, Participant, Role, Sheet } from "@shared/types";
 import { api, failureText, useApi } from "../api";
 import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
-import { CategoryIcon } from "../categoryIcons";
-import { Alert, BottomNav, ConfirmDialog, Icon, RecurringMark, LoadFailed, Loading, NotFound, useDismiss, useSessionGuard } from "../components";
+import { Alert, BottomNav, ConfirmDialog, Icon, RecurringMark, LoadFailed, Loading, NotFound, RowShell, rowSub, useDismiss, useSessionGuard } from "../components";
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
 import { isChange, usePending, type PendingExpense } from "../sync";
 
-/** Sub-line of a row: "‹payer› trả" first on a shared sheet (`payer` not empty), then category and draft note. */
-function rowSub(e: Expense, payer: string): string {
-  if (payer && e.amount !== null) {
-    // Shared sheet with an amount: the split replaces the category text.
-    const tail = e.status === "draft" && !e.balanced ? "chưa chia đủ" : `${e.shareCount} người`;
-    return `${payer} trả · ${tail}`;
-  }
-  const label = e.category ? CATEGORY_LABELS[e.category] : "";
-  const parts = [payer ? `${payer} trả` : "", label, e.status === "draft" ? "chưa tính" : ""].filter(Boolean);
-  const sub = parts.join(" · ");
-  // A payer name is shown as typed; only the lone draft note needs its capital ("Chưa tính").
-  return payer ? sub : sub.charAt(0).toUpperCase() + sub.slice(1);
-}
 
 /** "⋯" menu of the sheet: "Sửa sổ", "Thành viên" and "Khoản chi định kỳ" for the owner; "Thành viên" and "Rời sổ" for a member (spec 009). */
 function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
@@ -110,36 +96,6 @@ function SheetOptions({ id, sheet }: { id: string; sheet: Sheet | undefined }) {
 }
 
 type DayItem = { date: string; key: string; node: ReactNode };
-
-/** The row layout shared by saved and pending expenses. */
-function RowShell(props: {
-  href: string;
-  category: Category | null;
-  item: string | null;
-  badges: ReactNode;
-  sub: string | null;
-  amount: number | null;
-  under?: string | null;
-  muted?: boolean;
-}) {
-  const v = props.muted ? " void" : "";
-  return (
-    <Link className="expense-row" href={props.href}>
-      <span className="sheet-icon">{props.category ? <CategoryIcon category={props.category} /> : <Icon name="note" />}</span>
-      <div>
-        <div className={`expense-item${v}`}>
-          <span>{props.item ?? "Không tên"}</span>
-          {props.badges}
-        </div>
-        {props.sub ? <div className="sheet-sub">{props.sub}</div> : null}
-      </div>
-      <div className={`expense-amount${v}`}>
-        {props.amount === null ? "—" : formatMoney(props.amount)}
-        {props.under ? <small className="expense-share">{props.under}</small> : null}
-      </div>
-    </Link>
-  );
-}
 
 function ExpenseRow({ expense: e, payer }: { expense: Expense; payer: string }) {
   const muted = e.status === "void";

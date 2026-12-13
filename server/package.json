@@ -7,7 +7,8 @@
     "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply spendship --local",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "chat:eval": "esbuild scripts/chat-eval.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=.wrangler/chat-eval.mjs && node .wrangler/chat-eval.mjs"
   },
   "dependencies": {
     "@pushforge/builder": "2.0.5",

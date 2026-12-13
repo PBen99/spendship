@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { BUDDY_NAME } from "@shared/buddy-lines";
 import { BUDDY_THINKING_WORD, type BuddyEvent } from "@shared/buddy-lines";
 import {
+  BUDDY_COMMENTS,
+  buddyFace,
   buddyNotice,
   buddyTap,
   closeBuddyBubble,
@@ -13,6 +15,8 @@ import {
   type BuddyPosition,
 } from "./buddy";
 import { PERSONA_FACES } from "./buddyFaces";
+import { useChatOpen } from "./chat";
+import { ChatPanel } from "./chatPanel";
 import { useLocation } from "./router";
 
 const SIZE = 52;
@@ -36,9 +40,12 @@ function measure(probe: HTMLElement): Bounds {
   return { left: r.left, right: r.right, top: r.top, bottom: Math.max(bottom, r.top + SIZE) };
 }
 
-function place(position: BuddyPosition, b: Bounds): Point {
+function place(position: BuddyPosition, b: Bounds, chatOpen: boolean): Point {
   const x = position.side === "left" ? b.left : b.right - SIZE;
   let y = b.top + position.y * (b.bottom - SIZE - b.top);
+  // While the chat is open (spec 024) the button waits just above it instead of covering its messages.
+  const panel = chatOpen ? document.querySelector<HTMLElement>(".chat-panel") : null;
+  if (panel) return { x, y: Math.max(b.top, Math.min(y, innerHeight - panel.offsetHeight - GAP - SIZE)) };
   // Never rest on the floating "add" button: move up just above it.
   const fab = document.querySelector(".fab")?.getBoundingClientRect();
   if (fab && x < fab.right + GAP && x + SIZE > fab.left - GAP && y < fab.bottom + GAP && y + SIZE > fab.top - GAP) {
@@ -50,9 +57,11 @@ function place(position: BuddyPosition, b: Bounds): Point {
 /** `event` is what the buddy may comment on for the current page (from the route table), if anything. */
 export function Buddy({ event }: { event: BuddyEvent | null }) {
   const buddy = useBuddy();
-  const { enabled, persona, position, bubble, seq } = buddy;
+  const { enabled, position, bubble, seq } = buddy;
+  const persona = buddyFace(buddy);
   const thinking = isThinking(buddy);
   const { path } = useLocation();
+  const chatOpen = useChatOpen();
   const probe = useRef<HTMLDivElement>(null);
   const [spot, setSpot] = useState<Point | null>(null);
   const [drag, setDrag] = useState<Point | null>(null);
@@ -60,8 +69,8 @@ export function Buddy({ event }: { event: BuddyEvent | null }) {
   const justDragged = useRef(false);
 
   const relayout = useCallback(() => {
-    if (probe.current) setSpot(place(position, measure(probe.current)));
-  }, [position]);
+    if (probe.current) setSpot(place(position, measure(probe.current), chatOpen));
+  }, [position, chatOpen]);
 
   // Again after a page change: the new page's navigation and "add" button appear during its transition.
   useLayoutEffect(() => {
@@ -153,12 +162,13 @@ export function Buddy({ event }: { event: BuddyEvent | null }) {
   return (
     <>
       <div ref={probe} className="buddy-bounds" aria-hidden="true" />
+      {BUDDY_COMMENTS ? null : <ChatPanel />}
       {at ? (
         <button
           type="button"
           className={drag ? "buddy dragging" : "buddy"}
           style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
-          aria-label={`${BUDDY_NAME}. Kéo để di chuyển, chạm để xem lại bình luận.`}
+          aria-label={`${BUDDY_NAME}. Kéo để di chuyển, ${BUDDY_COMMENTS ? "chạm để xem lại bình luận" : "chạm để thêm khoản chi bằng chat"}.`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerEnd}
