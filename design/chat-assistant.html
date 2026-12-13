@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spendship · thêm khoản chi bằng chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #f6f7f5; --paper-2: #ffffff; --ink: #1d2420; --muted: #5d6762; --soft: #6b7570;
+      --accent: #0f6e73; --rule: rgba(29,36,32,0.12);
+      --sans: 'IBM Plex Sans', system-ui, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink); padding: 3rem 2rem; }
+    .frame { max-width: 1320px; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--sans); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.01em;
+      line-height: 1.2; margin-bottom: 0.5rem; }
+    .lede { color: var(--muted); max-width: 76ch; margin-bottom: 1.5rem; line-height: 1.5; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    .cards { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 16px; margin-top: 24px; }
+    .card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; }
+    .card h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
+    .card .tag { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--soft); margin-bottom: 6px; }
+    .card li { font-size: 0.88rem; line-height: 1.5; color: var(--ink); }
+    .card ul { padding-left: 1.1em; }
+    code { font-family: var(--mono); font-size: 0.82em; }
+    @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Spendship · spec 024</p>
+    <h1>Thêm khoản chi bằng chat</h1>
+    <p class="lede">Chạm nút "Trợ lý vui vẻ" để mở khung chat, gõ khoản chi như nhắn tin. Route mới <code>/api/chat</code> gửi câu chat cùng tool <code>propose_expense</code> cho Workers AI, tự kiểm tra kết quả bằng code, lưu bản nháp vào D1 rồi trả về client. Bạn bấm "Lưu" thì server tạo khoản chi từ bản nháp đã lưu, bằng cùng code với form.</p>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="chat-assistant-claude-trial-title chat-assistant-claude-trial-desc">
+        <title id="chat-assistant-claude-trial-title">Chat thêm khoản chi ngay trong Spendship</title>
+        <desc id="chat-assistant-claude-trial-desc">Nút trợ lý mở khung chat trong client Spendship; khung chat gửi câu chat tới /api/chat; route này gọi Workers AI với tool propose_expense, kiểm tra và lưu bản nháp vào D1; bạn bấm Lưu thì server tạo khoản chi từ bản nháp bằng cùng code với form; sau này một model local thay cho Workers AI.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5d6762"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0f6e73"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2f5f9e"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f6f7f5"/>
+
+        <!-- Zone: Worker -->
+        <rect x="600" y="164" width="488" height="336" rx="8" fill="rgba(29,36,32,0.02)" stroke="rgba(29,36,32,0.10)" stroke-width="0.8"/>
+        <rect x="612" y="168" width="96" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="660" y="177" fill="#6b7570" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">WORKER SPENDSHIP</text>
+
+        <!-- Arrows (before nodes) -->
+        <!-- Bạn -> client -->
+        <line x1="192" y1="336" x2="272" y2="336" stroke="#5d6762" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="216" y="316" width="32" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="232" y="325" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHAT</text>
+
+        <!-- client -> /api/chat -->
+        <path d="M456,318 H488 Q496,318 496,310 V228 Q496,220 504,220 H680" fill="none" stroke="#2f5f9e" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="548" y="200" width="84" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="590" y="209" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST /API/CHAT</text>
+
+        <!-- /api/chat -> client: draft -->
+        <path d="M680,244 H528 Q520,244 520,252 V328 Q520,336 512,336 H456" fill="none" stroke="#5d6762" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="568" y="252" width="48" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="592" y="261" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BẢN NHÁP</text>
+
+        <!-- client -> existing API: save after confirm -->
+        <path d="M456,354 H536 Q544,354 544,362 V432 Q544,440 552,440 H680" fill="none" stroke="#2f5f9e" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="576" y="420" width="72" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="612" y="429" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST …/SAVE</text>
+
+        <!-- /api/chat -> Claude API -->
+        <line x1="864" y1="220" x2="1120" y2="220" stroke="#2f5f9e" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="950" y="200" width="84" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="992" y="209" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PROMPT + TOOL</text>
+
+        <!-- /api/chat -> D1: read tools -->
+        <path d="M864,244 H996 Q1004,244 1004,252 V404" fill="none" stroke="#5d6762" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="1012" y="316" width="72" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="1048" y="325" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GHI BẢN NHÁP</text>
+
+        <!-- existing API -> D1 -->
+        <line x1="864" y1="440" x2="944" y2="440" stroke="#5d6762" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <rect x="888" y="420" width="32" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="904" y="429" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SQL</text>
+
+        <!-- /api/chat -> Ollama (later) -->
+        <path d="M772,196 V104 Q772,96 780,96 H1120" fill="none" stroke="#5d6762" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="920" y="76" width="48" height="12" rx="2" fill="#f6f7f5"/>
+        <text x="944" y="85" fill="#6b7570" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SAU NÀY</text>
+
+        <!-- Nodes -->
+        <!-- Bạn (input) -->
+        <rect x="48" y="300" width="144" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="48" y="300" width="144" height="72" rx="6" fill="rgba(93,103,98,0.10)" stroke="#6b7570" stroke-width="1"/>
+        <rect x="56" y="306" width="28" height="12" rx="2" fill="transparent" stroke="rgba(107,117,112,0.40)" stroke-width="0.8"/>
+        <text x="70" y="315" fill="#6b7570" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+        <text x="120" y="338" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">Bạn</text>
+        <text x="120" y="354" fill="#5d6762" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">gõ tiếng Việt</text>
+
+        <!-- Spendship client (focal) -->
+        <rect x="272" y="300" width="184" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="272" y="300" width="184" height="72" rx="6" fill="#dcefef" stroke="#0f6e73" stroke-width="1.2"/>
+        <rect x="280" y="306" width="24" height="12" rx="2" fill="transparent" stroke="rgba(15,110,115,0.50)" stroke-width="0.8"/>
+        <text x="292" y="315" fill="#0f6e73" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PWA</text>
+        <text x="364" y="334" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">Spendship client</text>
+        <text x="364" y="350" fill="#1d2420" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">nút trợ lý · khung chat</text>
+        <text x="364" y="362" fill="#1d2420" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">thẻ bản nháp · mới</text>
+
+        <!-- /api/chat (focal) -->
+        <rect x="680" y="196" width="184" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="680" y="196" width="184" height="72" rx="6" fill="#dcefef" stroke="#0f6e73" stroke-width="1.2"/>
+        <rect x="688" y="202" width="24" height="12" rx="2" fill="transparent" stroke="rgba(15,110,115,0.50)" stroke-width="0.8"/>
+        <text x="700" y="211" fill="#0f6e73" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="772" y="230" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">Trợ lý chat · mới</text>
+        <text x="772" y="246" fill="#1d2420" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">POST /api/chat</text>
+        <text x="772" y="258" fill="#1d2420" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">tool loop · tối đa 3 lượt</text>
+
+        <!-- Existing API (backend) -->
+        <rect x="680" y="404" width="184" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="680" y="404" width="184" height="72" rx="6" fill="#ffffff" stroke="#1d2420" stroke-width="1"/>
+        <rect x="688" y="410" width="24" height="12" rx="2" fill="transparent" stroke="rgba(29,36,32,0.40)" stroke-width="0.8"/>
+        <text x="700" y="419" fill="#5d6762" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+        <text x="772" y="442" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">Tạo khoản chi</text>
+        <text x="772" y="458" fill="#5d6762" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">chung cho form và …/save</text>
+
+        <!-- D1 (store) -->
+        <rect x="944" y="404" width="120" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="944" y="404" width="120" height="72" rx="6" fill="rgba(29,36,32,0.05)" stroke="#5d6762" stroke-width="1"/>
+        <rect x="952" y="410" width="20" height="12" rx="2" fill="transparent" stroke="rgba(93,103,98,0.40)" stroke-width="0.8"/>
+        <text x="962" y="419" fill="#5d6762" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+        <text x="1004" y="442" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">D1</text>
+        <text x="1004" y="458" fill="#5d6762" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">SQLite</text>
+
+        <!-- Claude API (external) -->
+        <rect x="1120" y="196" width="136" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="1120" y="196" width="136" height="72" rx="6" fill="rgba(29,36,32,0.03)" stroke="rgba(29,36,32,0.30)" stroke-width="1"/>
+        <rect x="1128" y="202" width="24" height="12" rx="2" fill="transparent" stroke="rgba(29,36,32,0.30)" stroke-width="0.8"/>
+        <text x="1140" y="211" fill="#5d6762" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="1188" y="234" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">Workers AI</text>
+        <text x="1188" y="250" fill="#5d6762" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">qwen3-30b-a3b-fp8</text>
+
+        <!-- Ollama (optional, later) -->
+        <rect x="1120" y="60" width="136" height="72" rx="6" fill="#f6f7f5"/>
+        <rect x="1120" y="60" width="136" height="72" rx="6" fill="rgba(29,36,32,0.02)" stroke="rgba(29,36,32,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="1128" y="66" width="24" height="12" rx="2" fill="transparent" stroke="rgba(29,36,32,0.30)" stroke-width="0.8"/>
+        <text x="1140" y="75" fill="#5d6762" font-size="7" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+        <text x="1188" y="98" fill="#1d2420" font-size="12" font-weight="600" font-family="'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">Model local</text>
+        <text x="1188" y="114" fill="#5d6762" font-size="9" font-family="'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">ThinkPad · sau này</text>
+
+        <!-- Legend -->
+        <line x1="30" y1="540" x2="1250" y2="540" stroke="rgba(29,36,32,0.10)" stroke-width="0.8"/>
+        <text x="30" y="564" fill="#5d6762" font-size="8" font-family="'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="112" y1="561" x2="144" y2="561" stroke="#2f5f9e" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="152" y="564" fill="#5d6762" font-size="9" font-family="'IBM Plex Sans', system-ui, sans-serif">Gọi HTTP</text>
+        <line x1="232" y1="561" x2="264" y2="561" stroke="#5d6762" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="272" y="564" fill="#5d6762" font-size="9" font-family="'IBM Plex Sans', system-ui, sans-serif">Nội bộ</text>
+        <line x1="336" y1="561" x2="368" y2="561" stroke="#5d6762" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <text x="376" y="564" fill="#5d6762" font-size="9" font-family="'IBM Plex Sans', system-ui, sans-serif">Trả về hoặc để sau</text>
+        <rect x="508" y="555" width="20" height="12" rx="2" fill="#dcefef" stroke="#0f6e73" stroke-width="1"/>
+        <text x="536" y="564" fill="#5d6762" font-size="9" font-family="'IBM Plex Sans', system-ui, sans-serif">Phần viết mới</text>
+        <rect x="636" y="555" width="20" height="12" rx="2" fill="rgba(29,36,32,0.02)" stroke="rgba(29,36,32,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="664" y="564" fill="#5d6762" font-size="9" font-family="'IBM Plex Sans', system-ui, sans-serif">Chưa làm (giai đoạn sau)</text>
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <p class="tag">Xác thực</p>
+        <h2>Dùng luôn session của user đang đăng nhập</h2>
+        <ul>
+          <li>Khung chat gọi <code>/api/chat</code> cùng origin, kèm cookie <code>sid</code>: <code>requireUser</code> và <code>originCheck</code> qua như mọi request khác. Không MCP, không API key.</li>
+          <li><code>userId</code> lấy từ <code>c.var.user</code>, không bao giờ từ tham số model trả về.</li>
+          <li>Model chọn sổ theo tên; code chỉ nhận sổ user có quyền sửa (owner, editor).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="tag">Ghi dữ liệu</p>
+        <h2>Model chỉ đề xuất, user mới là người lưu</h2>
+        <ul>
+          <li>Code đổi "50k", ngày, tên thành viên và kiểm tra như form; sai thì trả lỗi cho model để nó hỏi lại.</li>
+          <li>Bản nháp nằm trong D1, hết hạn sau 30 phút. "Lưu" tạo khoản chi từ bản đã lưu, id bản nháp là id khoản chi nên bấm hai lần vẫn ra một.</li>
+          <li>Prompt injection không tự ghi được gì.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="tag">Model</p>
+        <h2>Workers AI trước, model local sau</h2>
+        <ul>
+          <li>Binding <code>AI</code> đã có (spec 016): miễn phí 10.000 neuron/ngày cho cả tài khoản.</li>
+          <li>Giới hạn 50 lượt chat mỗi user mỗi ngày, timeout 15 giây.</li>
+          <li>Gọi qua interface <code>ChatModel</code>, để sau này thay bằng model local.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
