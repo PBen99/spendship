@@ -606,7 +606,7 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* iOS Safari zooms into any focused field whose text is under 16px and does not zoom back out.
    On touch screens, keep every typed field at 16px or more. */
 @media (pointer: coarse) {
-  .control input, .search input, .split-amt input, .choice-target select { font-size: 16px; }
+  .control input, .search input, .split-amt input, .choice-target select, .chat-form input { font-size: 16px; }
 }
 
 /* Motion (spec 015). */
