@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { fewestTransfers, type Transfer } from "@shared/balances";
 import { formatMoney } from "@shared/money";
 import type { Balance, Balances, Sheet } from "@shared/types";
-import { payerName } from "./participants";
+import { Avatar, payerName } from "./participants";
 
 /** A sheet shows balances while it is shared or while someone (maybe a removed person) is not even. */
 export function hasBalances(sheet: Pick<Sheet, "members" | "settled">): boolean {
@@ -25,6 +25,9 @@ export function balanceTone(n: number): "positive" | "negative" | "" {
 export function myBalanceLabel(n: number): string {
   return n > 0 ? "Bạn sẽ nhận" : n < 0 ? "Bạn nợ" : "Đã thanh toán xong";
 }
+
+/** "sẽ nhận" when the others owe this person, "cần trả" when they owe. */
+export const balanceNote = (n: number): string => (n > 0 ? "sẽ nhận" : "cần trả");
 
 /** Every participant's balance row by participant id. */
 export type People = Map<string, Balance>;
@@ -66,3 +69,19 @@ export function useSettleView(balances: Balances): { people: People; transfers: 
   }, [balances]);
 }
 
+
+/** Head of a transfer card (specs 007, 026): payer's avatar, "‹A› trả ‹B›", the group note and the amount. */
+export function TransferHead({ people, t }: { people: People; t: Transfer }) {
+  const from = people.get(t.from)!.participant;
+  const tone = transferTone(people, t);
+  return (
+    <div className="transfer-head">
+      <Avatar name={from.name} index={from.position} size={40} />
+      <div>
+        <div className="member-name">{pairTitle(people, t, "trả")}</div>
+        {tone === "" ? <div className="member-sub">Giữa các thành viên khác</div> : null}
+      </div>
+      <div className={`transfer-amount ${tone}`}>{formatMoney(t.amount)}</div>
+    </div>
+  );
+}

@@ -137,3 +137,25 @@ export function validatePaymentBody(
     },
   };
 }
+
+/** A period of a sheet's balances (spec 026): both days inclusive, either open; payments counted or not. */
+export type BalancePeriod = { from: string | null; to: string | null; payments: boolean };
+
+export const PERIOD_MESSAGES = {
+  date: "Nhập ngày hợp lệ.",
+  order: "Đến ngày phải từ ngày bắt đầu trở đi.",
+} as const;
+
+/** Reads `from`, `to` and `payments=0` from a query; empty values mean no bound. */
+export function parseBalancePeriod(
+  query: { from?: string | undefined; to?: string | undefined; payments?: string | undefined },
+): { ok: true; value: BalancePeriod } | { ok: false; errors: Record<string, string> } {
+  const from = query.from || null;
+  const to = query.to || null;
+  const errors: Record<string, string> = {};
+  if (from !== null && !isDate(from)) errors.from = PERIOD_MESSAGES.date;
+  if (to !== null && !isDate(to)) errors.to = PERIOD_MESSAGES.date;
+  if (!errors.from && !errors.to && from !== null && to !== null && to < from) errors.to = PERIOD_MESSAGES.order;
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, value: { from, to, payments: query.payments !== "0" } };
+}

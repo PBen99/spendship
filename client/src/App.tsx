@@ -21,6 +21,7 @@ import { RecurringForm, RecurringList } from "./pages/Recurring";
 import { SettleChooser } from "./pages/SettleChooser";
 import { PasswordPage, Settings } from "./pages/Settings";
 import { SettleUp } from "./pages/SettleUp";
+import { BalancePeriod } from "./pages/BalancePeriod";
 import { ShareSummary } from "./pages/ShareSummary";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
@@ -62,6 +63,7 @@ const SIGNED_IN_PAGES: [string, ComponentType<{ params: Params }>, number][] = [
   ["/sheets/:id/recurring/new", RecurringForm, 3],
   ["/sheets/:id/recurring/:rid", RecurringForm, 3],
   ["/sheets/:id/settle", SettleUp, 2],
+  ["/sheets/:id/period", BalancePeriod, 2],
   ["/sheets/:id/settle/pay", RecordPayment, 3],
   ["/sheets/:id/settle/share", ShareSummary, 3],
   ["/settle", SettleChooser, 1],

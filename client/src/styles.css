@@ -298,7 +298,7 @@ a.account-card > .i { color: var(--muted); }
 .month-card-stats { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; font-size: .78rem; color: #c3c6dc; }
 .month-card-stats b { display: block; color: #fff; font-size: .9rem; font-weight: 600; }
 
-.quick-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.quick-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; text-align: center; }
 .quick-actions a { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .74rem; color: var(--muted); text-decoration: none; }
 .quick-actions a span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text); }
 .home-sheets { gap: 6px; }
@@ -500,7 +500,6 @@ a.cat-row:hover { background: var(--surface-2); }
 .positive { color: var(--positive); }
 .negative { color: var(--negative); }
 .sheet-amount.positive small, .sheet-amount.negative small { color: inherit; }
-.quick-actions.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .form { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .label-like { font-size: .78rem; color: var(--muted); padding: 0; }
 fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -529,6 +528,14 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .btn.small { width: auto; min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: .82rem; }
 .settle-section { display: flex; flex-direction: column; gap: 10px; }
 .settle-section ul.detail-card { margin: 0; list-style: none; }
+/* "Xem trước" (spec 026). */
+.period-fields { padding-top: 4px; }
+.period-summary { margin: 0; font-size: .85rem; color: var(--muted); text-align: center; }
+.period-row { padding: 8px 0; }
+.period-row > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.period-row > span:last-child { white-space: nowrap; flex: none; }
+.period-name { color: var(--text); }
+.period-note { margin: 0; font-size: .8rem; color: var(--muted); text-align: center; }
 
 .pay-info-card { background: var(--surface); border-radius: 18px; padding: 16px; display: flex; gap: 14px; align-items: center; }
 .pay-info-card > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

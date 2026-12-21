@@ -545,3 +545,18 @@ buddy's Settings sub-line and button label.
 - On "Sửa sổ": "Đổi ảnh sổ", "Xóa ảnh"; confirmation "Xóa ảnh sổ?" / "Sổ sẽ dùng lại biểu tượng mặc
   định." with "Xóa" (danger) and "Giữ lại"; success "Đã cập nhật ảnh sổ."; unreadable file and offline
   hint as for the profile picture (spec 018).
+
+## Who owes whom in a period (spec 026)
+- Shared sheet action "Xem trước" (after "Thanh toán").
+- Page title "Xem trước"; sub-line "Chuyến Đà Nẵng · Tháng 11" / "· Toàn bộ" / "· 1/11 – 15/11".
+- Period chips (group label "Kỳ"): "Tháng này", "Tháng trước", "Toàn bộ", "Tùy chọn"; fields
+  "Từ ngày", "Đến ngày"; error "Đến ngày phải từ ngày bắt đầu trở đi.".
+- Switch "Tính các khoản đã trả"; help on "Trừ các thanh toán có ngày trong kỳ.", off "Chỉ tính
+  khoản chi đã chốt trong kỳ.".
+- Summary "3 khoản chi · tổng 1.200.000 ₫ · đã trả 300.000 ₫".
+- Sections "Ai trả ai", "Số dư từng người"; row sub-line "Đã chi 900.000 ₫ · Phần 400.000 ₫ ·
+  Đã trả 100.000 ₫" / "· Đã nhận 100.000 ₫".
+- Empty "Không có khoản chi trong kỳ này." / "Chọn kỳ khác để xem."; settled "Không ai nợ ai trong
+  kỳ này.".
+- Note "Chỉ để xem. Ghi nhận thanh toán ở trang Thanh toán.", link "Mở Thanh toán".
+- Load error "Không tải được số dư."

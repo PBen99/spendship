@@ -126,6 +126,8 @@ export type Account = { bankBin: string; bankName: string; accountNumber: string
 
 export type Balances = {
   total: number;
+  /** Ready expenses counted: the whole sheet, or the period asked for (spec 026). */
+  expenseCount: number;
   balances: Balance[];
   payments: Payment[];
   /** Bank accounts of members, by participant id. */

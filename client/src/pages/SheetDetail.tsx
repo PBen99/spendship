@@ -149,6 +149,7 @@ function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: st
     ...(sheet.role === "viewer" ? [] : [{ label: "Thêm", icon: "plus", href: `${base}/expenses/new` } as const]),
     { label: "Thành viên", icon: "user", href: `${base}/people` },
     { label: "Thanh toán", icon: "check", href: `${base}/settle` },
+    { label: "Xem trước", icon: "calendar", href: `${base}/period` },
     { label: "Thống kê", icon: "stats", href: `/stats?sheet=${encodeURIComponent(id)}` },
   ] as const;
   return (
@@ -167,7 +168,7 @@ function BalanceCard({ id, sheet, names }: { id: string; sheet: Sheet; names: st
           <b>{balancesRes.data ? <AnimatedMoney id={`trip-total:${sheet.id}`} value={balancesRes.data.total} /> : "—"}</b>
         </div>
       </section>
-      <nav className={`quick-actions${actions.length === 4 ? " four" : ""}`} aria-label={sheet.name}>
+      <nav className="quick-actions" aria-label={sheet.name}>
         {actions.map((a) => (
           <Link key={a.label} href={a.href}>
             <span>
