@@ -541,6 +541,8 @@ fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }
 .pay-info-card > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .qr { display: block; flex: none; border-radius: 12px; background: #fff; }
 .qr-preview, .qr-dialog { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qr-share { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pay-info-card .qr-share { align-items: flex-start; margin-top: 4px; }
 
 .history-row { width: 100%; display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; padding: 4px 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .history-row > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
