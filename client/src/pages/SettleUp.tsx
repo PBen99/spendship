@@ -5,7 +5,7 @@ import { formatMoney } from "@shared/money";
 import type { Account, Balance, Balances, Claim, Payment, PaymentInfo, Sheet } from "@shared/types";
 import { maskAccount, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, useApi } from "../api";
-import { balanceTone, pairTitle, signedMoney, transferTone, useSettleView, type People } from "../balances";
+import { balanceNote, balanceTone, pairTitle, signedMoney, TransferHead, transferTone, useSettleView, type People } from "../balances";
 import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, payerName } from "../participants";
 import { QrCode } from "../qr";
@@ -192,7 +192,6 @@ function SettleBody({
         <ul className="transfer-list">
           {transfers.map((t) => {
             const key = `${t.from}-${t.to}`;
-            const from = people.get(t.from)!.participant;
             const to = people.get(t.to)!.participant;
             const tone = transferTone(people, t);
             const expanded = open === key;
@@ -207,14 +206,7 @@ function SettleBody({
             const claim = sent.find((cl) => cl.to === t.to);
             return (
               <li key={key} className="transfer">
-                <div className="transfer-head">
-                  <Avatar name={from.name} index={from.position} size={40} />
-                  <div>
-                    <div className="member-name">{pairTitle(people, t, "trả")}</div>
-                    {tone === "" ? <div className="member-sub">Giữa các thành viên khác</div> : null}
-                  </div>
-                  <div className={`transfer-amount ${tone}`}>{formatMoney(t.amount)}</div>
-                </div>
+                <TransferHead people={people} t={t} />
                 {expanded ? (
                   <div className="transfer-detail" id={`td-${key}`}>
                     {[people.get(t.from)!, people.get(t.to)!].map((b) => (
@@ -271,7 +263,7 @@ function SettleBody({
               <li key={b.participant.id} className="detail-row">
                 <span>{payerName(b.participant)}</span>
                 <span className={balanceTone(b.balance)}>
-                  {signedMoney(b.balance)} {b.balance > 0 ? "sẽ nhận" : "cần trả"}
+                  {signedMoney(b.balance)} {balanceNote(b.balance)}
                 </span>
               </li>
             ))}

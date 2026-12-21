@@ -4,11 +4,11 @@ import { paymentNotices } from "./notices";
 import type { AppEnv } from "../env";
 import { notFound, readJson } from "../lib/json";
 import { requireUser } from "../middleware/require-user";
-import { PAYMENT_MESSAGES, paymentLimit, validatePaymentBody, type PaymentMethod } from "../shared/balances";
+import { PAYMENT_MESSAGES, parseBalancePeriod, paymentLimit, validatePaymentBody, type PaymentMethod } from "../shared/balances";
 import type { Account, Balance, Balances, Payment } from "../shared/types";
 import { bankName } from "../shared/vietqr";
 import { forbidden, loadSheet, sheetFor, type SheetAccess } from "./access";
-import { balanceOf, participantBalances, type BalanceRow } from "./balance-queries";
+import { balanceOf, participantBalances, periodFilter, type BalanceRow } from "./balance-queries";
 import { closeClaims } from "./links";
 import { touchSheet } from "./sheets";
 
@@ -69,21 +69,29 @@ balances.use("/payments/*", requireUser);
 balances.get("/sheets/:id/balances", async (c) => {
   const sheet = await sheetFor(c, c.req.param("id"), "read");
   if (sheet instanceof Response) return sheet;
+  // A period (spec 026): only expenses and payments dated inside it; without one, the whole sheet.
+  const parsed = parseBalancePeriod({ from: c.req.query("from"), to: c.req.query("to"), payments: c.req.query("payments") });
+  if (!parsed.ok) return c.json({ errors: parsed.errors }, 400);
+  const period = parsed.value;
+  const paymentArgs = [sheet.id];
+  const paidIn = periodFilter("paid_on", period, paymentArgs);
+  const expenseArgs = [sheet.id];
+  const spentIn = periodFilter("spent_on", period, expenseArgs);
   const db = c.env.DB;
   const me = c.var.user.id;
-  const [rows, payments, total, accounts] = await Promise.all([
-    participantBalances(db, "s.id = ?", [sheet.id]),
+  const [rows, payments, totals, accounts] = await Promise.all([
+    participantBalances(db, "s.id = ?", [sheet.id], period),
     db
       .prepare(
         `SELECT id, from_participant, to_participant, amount, method, paid_on, note, created_by, created_at
-           FROM payments WHERE sheet_id = ? ORDER BY paid_on DESC, created_at DESC, rowid DESC`,
+           FROM payments WHERE sheet_id = ?${paidIn} ORDER BY paid_on DESC, created_at DESC, rowid DESC`,
       )
-      .bind(sheet.id)
+      .bind(...paymentArgs)
       .all<PaymentRow>(),
     db
-      .prepare("SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE sheet_id = ? AND status = 'ready'")
-      .bind(sheet.id)
-      .first<number>("total"),
+      .prepare(`SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS n FROM expenses WHERE sheet_id = ? AND status = 'ready'${spentIn}`)
+      .bind(...expenseArgs)
+      .first<{ total: number; n: number }>(),
     // Members' bank accounts, for "Mã QR" between members; only members of this sheet get here.
     db
       .prepare(
@@ -94,9 +102,10 @@ balances.get("/sheets/:id/balances", async (c) => {
       .all<{ participant_id: string; bank_bin: string; account_number: string; account_name: string }>(),
   ]);
   const body: Balances = {
-    total: total ?? 0,
+    total: totals?.total ?? 0,
+    expenseCount: totals?.n ?? 0,
     balances: rows.map((r) => toBalance(r, me)),
-    payments: payments.results.map((r) => toPayment(r, mayUndo(sheet, me, r))),
+    payments: period.payments ? payments.results.map((r) => toPayment(r, mayUndo(sheet, me, r))) : [],
     accounts: Object.fromEntries(
       accounts.results.map((a): [string, Account] => [
         a.participant_id,

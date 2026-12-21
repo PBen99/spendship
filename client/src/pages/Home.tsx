@@ -108,7 +108,7 @@ export function Home() {
           />
           {hasSheets ? (
             <>
-              <div className={`quick-actions${unsettled.length > 0 ? " four" : ""}`}>
+              <div className="quick-actions">
                 <Link href="/expenses/new">
                   <span>
                     <Icon name="plus" />
