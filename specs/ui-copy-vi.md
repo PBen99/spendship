@@ -304,6 +304,9 @@ Fun = Giải trí, Shopping = Mua sắm, Health = Sức khỏe, Other = Khác.
   của bạn"; buttons "Lưu", "Xóa thông tin thanh toán"; confirmation "Xóa thông tin thanh toán?" /
   "Mã QR sẽ không còn hiện trong Thanh toán và bản tóm tắt." / "Xóa" (danger) and "Giữ lại";
   account menu item "Thông tin thanh toán"; saved "Đã lưu thông tin thanh toán."
+- Sharing the own QR (spec 027, page "Thông tin thanh toán" and the card on "Thanh toán"): button
+  "Chia sẻ mã QR", or "Tải ảnh mã QR" where the browser cannot share images; failure "Không chia sẻ
+  được ảnh. Hãy thử lại."
 - Payment info messages: "Chọn ngân hàng.", "Số tài khoản gồm 6–19 chữ số.", "Nhập tên chủ tài
   khoản.", "Tối đa 50 ký tự."
 - Bank dropdown (spec 018): placeholder "Chọn ngân hàng", search "Tìm ngân hàng", no match
