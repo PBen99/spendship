@@ -547,13 +547,15 @@ export function SheetRow({ sheet, href, onPick, disabled }: { sheet: Sheet; href
 
 /**
  * A sheet's round picture (spec 025), or the default icon without one. Decorative: the sheet's name is
- * always shown next to it. `large` is the 96 px picture of "Sửa sổ".
+ * always shown next to it. `large` is the 96 px picture of "Sửa sổ", `small` the 28 px one of the sheet
+ * page header; the default is the 42 px one of sheet rows.
  */
-export function SheetPicture({ url, large }: { url: string | null; large?: boolean }) {
+export function SheetPicture({ url, size }: { url: string | null; size?: "large" | "small" }) {
+  const large = size === "large";
   const [broken, setBroken] = useState<string | null>(null);
   const showPicture = url && broken !== url;
   return (
-    <span className={`sheet-icon${showPicture ? " has-picture" : ""}${large ? " large" : ""}`} aria-hidden="true">
+    <span className={`sheet-icon${showPicture ? " has-picture" : ""}${size ? ` ${size}` : ""}`} aria-hidden="true">
       {showPicture ? <img src={url} alt="" onError={() => setBroken(url)} /> : <Icon name="user" size={large ? 40 : undefined} />}
     </span>
   );

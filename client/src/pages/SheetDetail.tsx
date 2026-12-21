@@ -6,7 +6,7 @@ import { ROLE_LABELS } from "@shared/invites";
 import type { Balances, Expense, Participant, Role, Sheet } from "@shared/types";
 import { api, failureText, useApi } from "../api";
 import { balanceTone, hasBalances, myBalanceLabel, signedMoney } from "../balances";
-import { Alert, BottomNav, ConfirmDialog, Icon, RecurringMark, LoadFailed, Loading, NotFound, RowShell, rowSub, useDismiss, useSessionGuard } from "../components";
+import { Alert, BottomNav, ConfirmDialog, Icon, RecurringMark, LoadFailed, Loading, NotFound, RowShell, rowSub, SheetPicture, useDismiss, useSessionGuard } from "../components";
 import { AnimatedMoney } from "../motion";
 import { AvatarStack, payerName } from "../participants";
 import { Link, navigate, useLocation } from "../router";
@@ -379,7 +379,10 @@ export function SheetDetail({ params }: { params: Record<string, string> }) {
         <Link className="icon-btn" href="/sheets" aria-label="Quay lại">
           <Icon name="chevronLeft" />
         </Link>
-        <h1 className="page-title">{sheet?.name ?? ""}</h1>
+        <h1 className="page-title sheet-title">
+          {sheet?.pictureUrl ? <SheetPicture url={sheet.pictureUrl} size="small" /> : null}
+          <span>{sheet?.name ?? ""}</span>
+        </h1>
         <SheetOptions id={id} sheet={sheet} />
       </div>
       {withBalances && sheet ? (

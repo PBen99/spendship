@@ -23,7 +23,10 @@ user set their profile picture.
   - "Sổ mới" has no picture yet: the sheet needs to exist first; the owner adds one from "Sửa sổ".
 - **Where it shows.** In place of the default icon on every sheet row (Home, "Sổ", the sheet picker
   of "Thêm khoản chi", the settle-up sheet chooser), for every member of the sheet. Without a
-  picture the row keeps today's icon. The picture is decorative (the sheet name is always next to
+  picture the row keeps today's icon.
+- **Sheet page header.** With a picture, the sheet page's title shows it at 28 px, round, just
+  before the sheet name, both centred together. Without a picture the title is the name alone, as
+  before. The screen-reader name of the title stays the sheet name. The picture is decorative (the sheet name is always next to
   it) and is cached by the service worker so it still shows offline once loaded.
 - Deleting a sheet deletes its picture.
 
@@ -53,12 +56,13 @@ user set their profile picture.
 - [x] A new upload changes `pictureUrl`, and the old URL answers 404 (tests).
 - [x] "Xóa ảnh" (after confirming) brings back the default icon everywhere.
 - [x] Deleting the sheet deletes its picture (test).
+- [x] With a picture, the sheet page header shows it before the name; without one, only the name.
 - [ ] All new copy is in `ui-copy-vi.md`; light and dark themes look right on a phone.
 - [x] Typecheck, tests and build pass.
 
 ## Out of scope
 - A picture on "Sổ mới", or choosing an emoji or colour instead of a photo.
-- The picture in the sheet page header, notifications, or the read-only link (spec 008), whose
+- Notifications, or the read-only link (spec 008), whose
   visitors have no session.
 - Letting editors change the picture.
 - Cropping by hand.
@@ -68,4 +72,5 @@ user set their profile picture.
 - [x] Migration `0016_sheet_pictures.sql`; `pictureUrl` on `Sheet`; `PUT`/`DELETE`/`GET` picture
       routes; tests.
 - [x] Client: `SheetPicture` in sheet rows; picture block on "Sửa sổ"; service worker cache rule.
+- [x] Client: the picture in the sheet page header.
 - [ ] Manual check on a phone in light and dark; set `Status: done`.
