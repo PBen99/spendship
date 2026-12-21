@@ -39,6 +39,12 @@ export default defineConfig({
             handler: "CacheFirst",
             options: { cacheName: "avatars", expiration: { maxEntries: 50 }, cacheableResponse: { statuses: [200] } },
           },
+          {
+            // Sheet pictures (spec 025): versioned URLs, so a cached copy is never stale.
+            urlPattern: ({ url }) => /^\/api\/sheets\/[^/]+\/picture\/\d+$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: { cacheName: "sheet-pictures", expiration: { maxEntries: 50 }, cacheableResponse: { statuses: [200] } },
+          },
         ],
       },
     }),

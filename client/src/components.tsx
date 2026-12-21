@@ -513,9 +513,7 @@ export function RowShell(props: {
 export function SheetRow({ sheet, href, onPick, disabled }: { sheet: Sheet; href?: string; onPick?: () => void; disabled?: boolean }) {
   const body = (
     <>
-      <span className="sheet-icon">
-        <Icon name="user" />
-      </span>
+      <SheetPicture url={sheet.pictureUrl} />
       <div>
         <div className="sheet-name">{sheet.name}</div>
         <div className="sheet-sub">
@@ -544,6 +542,20 @@ export function SheetRow({ sheet, href, onPick, disabled }: { sheet: Sheet; href
     <Link className="sheet-row" href={href ?? `/sheets/${sheet.id}`}>
       {body}
     </Link>
+  );
+}
+
+/**
+ * A sheet's round picture (spec 025), or the default icon without one. Decorative: the sheet's name is
+ * always shown next to it. `large` is the 96 px picture of "Sửa sổ".
+ */
+export function SheetPicture({ url, large }: { url: string | null; large?: boolean }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const showPicture = url && broken !== url;
+  return (
+    <span className={`sheet-icon${showPicture ? " has-picture" : ""}${large ? " large" : ""}`} aria-hidden="true">
+      {showPicture ? <img src={url} alt="" onError={() => setBroken(url)} /> : <Icon name="user" size={large ? 40 : undefined} />}
+    </span>
   );
 }
 

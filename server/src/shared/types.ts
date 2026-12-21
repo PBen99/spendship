@@ -21,6 +21,8 @@ export type Sheet = {
   /** The signed-in user's role in this sheet, and the owner's display name (spec 009). */
   role: Role;
   ownerName: string;
+  /** `/api/sheets/‹id›/picture/‹version›`, or null without a picture (spec 025). */
+  pictureUrl: string | null;
 };
 
 export type Expense = {

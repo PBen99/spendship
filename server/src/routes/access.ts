@@ -12,6 +12,8 @@ export type SheetAccess = {
   created_at: number;
   activity_at: number;
   members: number;
+  /** Version of the sheet's picture, or null without one (spec 025). */
+  picture_version: number | null;
   /** The signed-in user's participant in this sheet. */
   me: string;
   role: Role;
@@ -22,6 +24,9 @@ export type Need = "read" | "edit" | "owner";
 
 /** Counts the active participants of sheet alias `s`. */
 export const MEMBERS_SQL = "(SELECT COUNT(*) FROM participants p WHERE p.sheet_id = s.id AND p.removed_at IS NULL) AS members";
+
+/** The `picture_version` column of sheet alias `s` (spec 025); never the picture bytes. */
+export const PICTURE_VERSION_SQL = "(SELECT sp.version FROM sheet_pictures sp WHERE sp.sheet_id = s.id) AS picture_version";
 
 /**
  * Sheets (alias `s`) the user is in: owned, or holding a linked participant. Bind the user id twice.
@@ -42,7 +47,7 @@ export const forbidden = (c: AppContext) => c.json({ error: "role" }, 403);
 export async function loadSheet(c: AppContext, id: string): Promise<SheetAccess | null> {
   const userId = c.var.user.id;
   const row = await c.env.DB.prepare(
-    `SELECT s.*, ${MEMBERS_SQL}, u.display_name AS owner_name, p.id AS me,
+    `SELECT s.*, ${MEMBERS_SQL}, ${PICTURE_VERSION_SQL}, u.display_name AS owner_name, p.id AS me,
             CASE WHEN s.owner_id = ?1 THEN 'owner' ELSE p.role END AS role
        FROM sheets s JOIN users u ON u.id = s.owner_id
        LEFT JOIN participants p ON p.sheet_id = s.id AND p.user_id = ?1

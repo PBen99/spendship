@@ -9,9 +9,10 @@ import { MAX_PARTICIPANTS, MAX_PARTICIPANTS_MESSAGE, checkParticipantName, sameN
 import { friendSpotName } from "../shared/invites";
 import { friendInviteWrites, invitableFriend, type FriendRow } from "../lib/friend-invites";
 import { pushLater, type NewNotice } from "../lib/notify";
+import { AVATAR_MAX_BYTES, imageType } from "./profile";
 import type { Counts, Currency, Totals } from "../shared/money";
 import type { MonthSummary, Sheet, Summary } from "../shared/types";
-import { IN_SHEET, MEMBERS_SQL, sheetFor, type SheetAccess } from "./access";
+import { IN_SHEET, MEMBERS_SQL, PICTURE_VERSION_SQL, sheetFor, type SheetAccess } from "./access";
 export { ownerParticipant } from "./access";
 import { EVEN, participantBalances, sheetBalanceSummary, type SheetBalance } from "./balance-queries";
 
@@ -86,7 +87,13 @@ function toSheet(row: SheetRow, totals: Totals = {}, balance: SheetBalance = EVE
     settled: balance.settled,
     role: row.role,
     ownerName: row.owner_name,
+    pictureUrl: row.picture_version === null ? null : pictureUrl(row.id, row.picture_version),
   };
+}
+
+/** Where a sheet's picture is served (spec 025); the version changes with every upload. */
+export function pictureUrl(sheetId: string, version: number): string {
+  return `/api/sheets/${encodeURIComponent(sheetId)}/picture/${version}`;
 }
 
 /** The user's balance and whether the sheet is settled, for one sheet. */
@@ -100,7 +107,7 @@ sheets.get("/sheets", async (c) => {
   const me = c.var.user.id;
   const [{ results }, totals, rows] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT s.*, ${MEMBERS_SQL}, u.display_name AS owner_name,
+      `SELECT s.*, ${MEMBERS_SQL}, ${PICTURE_VERSION_SQL}, u.display_name AS owner_name,
               CASE WHEN s.owner_id = ?1 THEN 'owner'
                    ELSE (SELECT rp.role FROM participants rp WHERE rp.sheet_id = s.id AND rp.user_id = ?1) END AS role
          FROM sheets s JOIN users u ON u.id = s.owner_id
@@ -194,6 +201,7 @@ sheets.post("/sheets", async (c) => {
     created_at: now,
     activity_at: now,
     members: 1 + accepted.length,
+    picture_version: null,
     role: "owner",
   };
   const addParticipant = c.env.DB.prepare(
@@ -274,4 +282,47 @@ sheets.delete("/sheets/:id", async (c) => {
   if (row instanceof Response) return row;
   await c.env.DB.prepare("DELETE FROM sheets WHERE id = ? AND owner_id = ?").bind(row.id, c.var.user.id).run();
   return c.body(null, 204);
+});
+
+/** Spec 025: the owner sets the sheet's picture; checked like a profile picture (spec 018). */
+sheets.put("/sheets/:id/picture", async (c) => {
+  const row = await sheetFor(c, c.req.param("id"), "owner");
+  if (row instanceof Response) return row;
+  const declared = Number(c.req.header("content-length") ?? 0);
+  if (declared > AVATAR_MAX_BYTES) return c.json({ error: "too_large" }, 413);
+  const body = await c.req.arrayBuffer();
+  if (body.byteLength > AVATAR_MAX_BYTES) return c.json({ error: "too_large" }, 413);
+  const type = imageType(new Uint8Array(body));
+  if (!type) return c.json({ error: "not_an_image" }, 415);
+  // A new version on every upload, so the old picture's cached URL is never reused.
+  const version = Math.max(Date.now(), (row.picture_version ?? 0) + 1);
+  await c.env.DB.prepare(
+    `INSERT INTO sheet_pictures (sheet_id, type, version, data) VALUES (?, ?, ?, ?)
+     ON CONFLICT (sheet_id) DO UPDATE SET type = excluded.type, version = excluded.version, data = excluded.data`,
+  )
+    .bind(row.id, type, version, body)
+    .run();
+  return c.json({ pictureUrl: pictureUrl(row.id, version) });
+});
+
+sheets.delete("/sheets/:id/picture", async (c) => {
+  const row = await sheetFor(c, c.req.param("id"), "owner");
+  if (row instanceof Response) return row;
+  await c.env.DB.prepare("DELETE FROM sheet_pictures WHERE sheet_id = ?").bind(row.id).run();
+  return c.body(null, 204);
+});
+
+/** Any member sees the picture; the versioned URL is cached for good. */
+sheets.get("/sheets/:id/picture/:version", async (c) => {
+  const sheet = await sheetFor(c, c.req.param("id"), "read");
+  if (sheet instanceof Response) return sheet;
+  const row = await c.env.DB.prepare("SELECT type, data FROM sheet_pictures WHERE sheet_id = ? AND version = ?")
+    .bind(sheet.id, Number(c.req.param("version")))
+    .first<{ type: string; data: ArrayBuffer | ArrayLike<number> }>();
+  if (!row) return c.json({ error: "not_found" }, 404);
+  // D1 returns a BLOB as an array of bytes; the test database as a typed array.
+  return c.body(new Uint8Array(row.data as ArrayLike<number>), 200, {
+    "content-type": row.type,
+    "cache-control": "private, max-age=31536000, immutable",
+  });
 });
