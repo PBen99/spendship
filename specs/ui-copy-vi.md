@@ -540,3 +540,8 @@ buddy's Settings sub-line and button label.
 - Daily limit: "Bạn đã dùng hết 50 lượt chat hôm nay. Hãy thêm bằng form."
 - Model failure: "Trợ lý chưa trả lời được. Hãy thử lại hoặc thêm bằng form."
 - API-only: expired or dropped draft "Bản nháp đã hết hạn."
+
+## Sheet picture (spec 025)
+- On "Sửa sổ": "Đổi ảnh sổ", "Xóa ảnh"; confirmation "Xóa ảnh sổ?" / "Sổ sẽ dùng lại biểu tượng mặc
+  định." with "Xóa" (danger) and "Giữ lại"; success "Đã cập nhật ảnh sổ."; unreadable file and offline
+  hint as for the profile picture (spec 018).

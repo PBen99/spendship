@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { checkSheetName } from "@shared/expense";
 import type { Person } from "@shared/friends";
 import { friendSpotName } from "@shared/invites";
@@ -6,7 +6,9 @@ import { MAX_PARTICIPANTS, MAX_PARTICIPANTS_MESSAGE, checkParticipantName } from
 import type { Participant, Sheet } from "@shared/types";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { useAuth } from "../auth";
-import { Alert, ConfirmDialog, Field, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
+import { avatarFromFile, UnreadableImage } from "../avatarImage";
+import { Alert, ConfirmDialog, Field, Icon, LoadError, Loading, NotFound, SheetPicture, useSessionGuard } from "../components";
+import { useOffline } from "../device";
 import { MemberCombobox } from "../combobox";
 import { useFriends } from "../friends";
 import { Avatar } from "../participants";
@@ -104,6 +106,7 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
         <h1 className="page-title">{sheet ? "Sửa sổ" : "Sổ mới"}</h1>
       </div>
       {failed ? <Alert>{failed}</Alert> : null}
+      {sheet ? <PictureEditor sheet={sheet} /> : null}
       <Field
         id="sf-name"
         label="Tên sổ"
@@ -155,6 +158,105 @@ function FormBody({ sheet }: { sheet?: Sheet }) {
         />
       ) : null}
     </form>
+  );
+}
+
+/**
+ * The sheet's picture on "Sửa sổ" (spec 025): uploaded or removed at once, apart from "Lưu thay đổi",
+ * like the profile picture (spec 018).
+ */
+function PictureEditor({ sheet }: { sheet: Sheet }) {
+  const guard = useSessionGuard();
+  const offline = useOffline();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [url, setUrl] = useState(sheet.pictureUrl);
+  const [uploading, setUploading] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const path = `/api/sheets/${encodeURIComponent(sheet.id)}/picture`;
+
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // picking the same file again still fires a change
+    if (!file) return;
+    setNotice(null);
+    setFailed(null);
+    setUploading(true);
+    try {
+      const picture = await avatarFromFile(file);
+      const res = await api<{ pictureUrl: string }>(path, { method: "PUT", body: picture });
+      setUrl(res.pictureUrl);
+      setNotice("Đã cập nhật ảnh sổ.");
+    } catch (err) {
+      if (err instanceof UnreadableImage) setFailed("Không đọc được ảnh này. Hãy chọn ảnh khác.");
+      else if (!guard(err)) setFailed(failureText(err));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function remove() {
+    setNotice(null);
+    setFailed(null);
+    setUploading(true);
+    try {
+      await api(path, { method: "DELETE" });
+      setUrl(null);
+    } catch (err) {
+      if (!guard(err)) setFailed(failureText(err));
+    } finally {
+      setConfirm(false);
+      setUploading(false);
+    }
+  }
+
+  const disabled = uploading || offline;
+  return (
+    <div className="profile-photo">
+      {failed ? <Alert>{failed}</Alert> : null}
+      {notice ? (
+        <p className="help ok" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="profile-avatar"
+        aria-label="Đổi ảnh sổ"
+        disabled={disabled}
+        aria-busy={uploading || undefined}
+        onClick={() => fileInput.current?.click()}
+      >
+        <SheetPicture url={url} large />
+        <span className="profile-badge" aria-hidden="true">
+          {uploading ? <span className="spinner" /> : <Icon name="camera" size={16} />}
+        </span>
+      </button>
+      <input ref={fileInput} type="file" accept="image/*" hidden onChange={pick} />
+      <div className="profile-photo-actions">
+        <button type="button" className="btn-link" disabled={disabled} onClick={() => fileInput.current?.click()}>
+          Đổi ảnh sổ
+        </button>
+        {url ? (
+          <button type="button" className="btn-link danger" disabled={disabled} onClick={() => setConfirm(true)}>
+            Xóa ảnh
+          </button>
+        ) : null}
+      </div>
+      {offline ? <p className="offline-note">Cần kết nối mạng để đổi ảnh.</p> : null}
+      {confirm ? (
+        <ConfirmDialog
+          title="Xóa ảnh sổ?"
+          text="Sổ sẽ dùng lại biểu tượng mặc định."
+          confirmLabel="Xóa"
+          cancelLabel="Giữ lại"
+          busy={uploading}
+          onConfirm={() => void remove()}
+          onCancel={() => setConfirm(false)}
+        />
+      ) : null}
+    </div>
   );
 }
 
