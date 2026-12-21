@@ -3,7 +3,7 @@ import type { PaymentInfo as Info } from "@shared/types";
 import { BANKS, normalizeAccountName, validatePaymentInfo, vietqrPayload } from "@shared/vietqr";
 import { api, failureText, fieldErrors, useApi, type FieldErrors } from "../api";
 import { Alert, ConfirmDialog, Field, FieldError, Icon, LoadError, Loading, useDismiss, useSessionGuard } from "../components";
-import { QrCode } from "../qr";
+import { QrCode, ShareQrButton } from "../qr";
 import { Link, navigate, useLocation } from "../router";
 
 /** The `?back=` path when it stays on this site, otherwise null. */
@@ -123,6 +123,14 @@ function PaymentInfoForm({ initial }: { initial: Info | null }) {
               payload={vietqrPayload({ bin: preview.value.bankBin, accountNumber: preview.value.accountNumber })}
               label="Mã QR thanh toán"
               size={168}
+            />
+            <ShareQrButton
+              payload={vietqrPayload({ bin: preview.value.bankBin, accountNumber: preview.value.accountNumber })}
+              caption={[
+                BANKS.find((b) => b.bin === preview.value.bankBin)?.name ?? "",
+                preview.value.accountNumber,
+                accountName.trim() ? preview.value.accountName : "",
+              ]}
             />
           </div>
         ) : null}

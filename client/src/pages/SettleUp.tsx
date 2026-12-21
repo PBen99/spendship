@@ -8,7 +8,7 @@ import { api, failureText, useApi } from "../api";
 import { balanceTone, pairTitle, signedMoney, transferTone, useSettleView, type People } from "../balances";
 import { Alert, ConfirmDialog, Dialog, DialogClose, Icon, LoadError, Loading, NotFound, useSessionGuard } from "../components";
 import { Avatar, payerName } from "../participants";
-import { QrCode } from "../qr";
+import { QrCode, ShareQrButton } from "../qr";
 import { Link, useLocation } from "../router";
 
 type Params = Record<string, string>;
@@ -293,6 +293,12 @@ function SettleBody({
           <Link className="link" href={`/payment-info?back=${encodeURIComponent(path)}`}>
             {info ? "Sửa thông tin thanh toán" : "Thêm thông tin thanh toán"}
           </Link>
+          {info ? (
+            <ShareQrButton
+              payload={vietqrPayload({ bin: info.bankBin, accountNumber: info.accountNumber })}
+              caption={[info.bankName, info.accountNumber, info.accountName]}
+            />
+          ) : null}
         </div>
       </section>
 
