@@ -228,7 +228,7 @@ function PictureEditor({ sheet }: { sheet: Sheet }) {
         aria-busy={uploading || undefined}
         onClick={() => fileInput.current?.click()}
       >
-        <SheetPicture url={url} large />
+        <SheetPicture url={url} size="large" />
         <span className="profile-badge" aria-hidden="true">
           {uploading ? <span className="spinner" /> : <Icon name="camera" size={16} />}
         </span>
